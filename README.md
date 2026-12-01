@@ -13,6 +13,10 @@ It does not change any Android or kernel setting. After a reboot it is just not 
   <a href="https://github.com/asa07-salihg/AynRamScript/releases/download/8.0/AynRamScript-8.0-auto.zip"><img src="https://img.shields.io/badge/Download-Auto-5b6b82?style=for-the-badge" alt="Download the package that picks the limits itself"></a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/asa07-salihg/AynRamScript/releases"><img src="https://img.shields.io/github/downloads/asa07-salihg/AynRamScript/total?label=total%20downloads&color=5b6b82" alt="Total downloads"></a>
+</p>
+
 > Unofficial. Not affiliated with AYN. Only download it from this repository's [Releases](https://github.com/asa07-salihg/AynRamScript/releases).
 
 ## Which package
