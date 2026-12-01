@@ -14,7 +14,7 @@ It does not change any Android or kernel setting. After a reboot it is just not 
 </p>
 
 <p align="center">
-  <a href="https://github.com/asa07-salihg/AynRamScript/releases"><img src="https://img.shields.io/github/downloads/asa07-salihg/AynRamScript/total?label=total%20downloads&color=5b6b82" alt="Total downloads"></a>
+  <a href="https://github.com/asa07-salihg/AynRamScript/releases"><img src="https://img.shields.io/github/downloads/asa07-salihg/AynRamScript/total?style=for-the-badge&label=Total%20downloads&color=2f6fed" alt="Total downloads"></a>
 </p>
 
 > Unofficial. Not affiliated with AYN. Only download it from this repository's [Releases](https://github.com/asa07-salihg/AynRamScript/releases).
