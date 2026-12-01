@@ -1,0 +1,5 @@
+# Shell scripts must keep LF endings, also on Windows. A script with CRLF does not run on the device.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.zip binary

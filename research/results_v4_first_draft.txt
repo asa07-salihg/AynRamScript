@@ -1,0 +1,33 @@
+
+=== spike x1.0  (60 sessions x 900 s each) ===
+policy        crash  drops/h   big miss MB/h  checks/h  forks/h  syncs/h bgkill  p5 free  p95 PSI
+none          57/60        0   0.0        30         0        0        0   4.52       94     1030
+v1             0/60      154   5.3      1836       720     4676      154   0.00      387      470
+v3             0/60       51   5.3      1823      1200     8706        0   0.00      394      421
+v4             2/60       15   3.4      1073      1160     1410        0   0.67      175      850
+v4_low768      6/60       12   2.6       964      1152     1399        0   1.17      141      956
+v4_low1536     0/60       37   4.9      1519      1164     1516        0   0.00      320      500
+v4_period60    0/60       34   5.6      1726      1164     1504        0   0.12      396      705
+v4 script anomalies (exit!=0 / lock left / stderr): 0 []
+
+=== spike x1.25  (60 sessions x 900 s each) ===
+policy        crash  drops/h   big miss MB/h  checks/h  forks/h  syncs/h bgkill  p5 free  p95 PSI
+none          57/60        0   0.0        30         0        0        0   4.52       93     1046
+v1             1/60       92   6.2      1687       720     4242       92   0.62      353      835
+v3             1/60       45   6.4      1768      1200     8673        0   0.55      323      834
+v4            15/60       18   3.4       922      1134     1435        0   1.80       96      904
+v4_low768     14/60       15   2.9       872      1136     1421        0   2.50       96      954
+v4_low1536     3/60       28   5.4      1421      1159     1474        0   0.77       99      843
+v4_period60    2/60       33   6.1      1659      1160     1497        0   0.55      370      884
+v4 script anomalies (exit!=0 / lock left / stderr): 0 []
+
+=== spike x1.5  (60 sessions x 900 s each) ===
+policy        crash  drops/h   big miss MB/h  checks/h  forks/h  syncs/h bgkill  p5 free  p95 PSI
+none          57/60        0   0.0        30         0        0        0   4.52       93     1050
+v1             5/60       65   6.8      1552       721     4059       65   1.47      104      900
+v3             4/60       35   7.0      1582      1200     8608        0   1.57      209      974
+v4            25/60       19   3.2       823      1122     1450        0   2.97       88      999
+v4_low768     29/60       17   2.5       645      1111     1447        0   3.73       88     1000
+v4_low1536     7/60       26   5.3      1325      1155     1468        0   2.03       97      959
+v4_period60   10/60       29   5.9      1358      1147     1488        0   1.72      214      976
+v4 script anomalies (exit!=0 / lock left / stderr): 0 []

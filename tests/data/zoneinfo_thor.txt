@@ -1,0 +1,36 @@
+Node 0, zone    DMA32
+  pages free     0
+        min      0
+        low      0
+        high     0
+        spanned  0
+        present  0
+        managed  0
+        cma      0
+        protection: (0, 0, 0)
+Node 0, zone   Normal
+  pages free     1235826
+        min      3085
+        low      10798
+        high     18511
+        spanned  11010048
+        present  3073184
+        managed  2856721
+        cma      157696
+        protection: (0, 0, 8192)
+      nr_zone_inactive_file 613773
+      nr_zone_active_file 168685
+      nr_free_cma  0
+Node 0, zone  Movable
+  pages free     86621
+        min      283
+        low      990
+        high     1697
+        spanned  262144
+        present  262144
+        managed  262144
+        cma      0
+        protection: (0, 0, 0)
+      nr_zone_inactive_file 0
+      nr_zone_active_file 0
+      nr_free_cma  0

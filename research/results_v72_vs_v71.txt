@@ -1,0 +1,24 @@
+
+=== spike x1.0  (40 sessions x 900 s each) ===
+policy        crash  drops/h   big miss MB/h  checks/h  forks/h  syncs/h bgkill  p5 free  p95 PSI
+v71            0/40       31   7.0      1626      1164     1788        0   0.00      411      421
+cur            0/40       31   7.0      1626      1164     1788        0   0.00      411      421
+v71+           0/40       19   4.8      1421      1164     1749        0   0.00      840       17
+cur+           0/40       19   4.8      1421      1164     1749        0   0.00      840       17
+real-script anomalies (exit!=0 / lock left / stderr): 0 []
+
+=== spike x1.25  (40 sessions x 900 s each) ===
+policy        crash  drops/h   big miss MB/h  checks/h  forks/h  syncs/h bgkill  p5 free  p95 PSI
+v71            0/40       32   7.9      1624      1164     1791        0   0.42      382      832
+cur            0/40       32   7.9      1624      1164     1791        0   0.42      382      832
+v71+           0/40       23   5.8      1515      1164     1767        0   0.00      678      108
+cur+           0/40       23   5.8      1515      1164     1767        0   0.00      678      108
+real-script anomalies (exit!=0 / lock left / stderr): 0 []
+
+=== spike x1.5  (40 sessions x 900 s each) ===
+policy        crash  drops/h   big miss MB/h  checks/h  forks/h  syncs/h bgkill  p5 free  p95 PSI
+v71            4/40       35   8.3      1556      1158     1811        0   1.32      322      872
+cur            4/40       35   8.3      1556      1158     1811        0   1.32      322      872
+v71+           0/40       27   6.8      1571      1164     1787        0   0.07      159      645
+cur+           0/40       27   6.8      1571      1164     1787        0   0.07      159      645
+real-script anomalies (exit!=0 / lock left / stderr): 0 []

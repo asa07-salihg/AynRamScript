@@ -1,0 +1,30 @@
+12-01 23:00:01 start v8.0 16gb plus=1 uid=0 pid=15397 sh=@(#)MIRBSD KSH R59 2020/05/16 Android offline_blocks=16
+12-01 23:00:01 ram 15621188kB limits 16gb high 2621440 cap 786432 low 1048576/131072 floor 393216/65536 apps com.droiddeck.launcher
+12-01 23:00:01 com.droiddeck.launcher started (pid 14986): onlined 16 blocks as Movable, offline now 0
+12-01 23:00:01 hb free 8310196kB filecache 3129568kB psi_full10 0.00 stall 0ms drops 0 offline_blocks 0
+12-01 23:01:01 hb free 6076924kB filecache 4358608kB psi_full10 0.00 stall 10ms drops 0 offline_blocks 0
+12-01 23:02:03 hb free 3436596kB filecache 5799340kB psi_full10 0.00 stall 94ms drops 0 offline_blocks 0
+12-01 23:02:13 drop(cache): free 2480976kB -> 6417972kB  filecache 6300676kB -> 2366736kB  psi_full10 0.00
+12-01 23:02:31 drop(cache): free 1832092kB -> 3516144kB  filecache 4631424kB -> 2548872kB  psi_full10 0.00
+12-01 23:02:56 drop(cache): free 1770620kB -> 3115008kB  filecache 3377764kB -> 2020284kB  psi_full10 0.00
+12-01 23:03:05 hb free 3056764kB filecache 2042500kB psi_full10 0.00 stall 22ms drops 3 offline_blocks 0
+12-01 23:03:11 drop(cache): free 623328kB -> 1898904kB  filecache 3298484kB -> 2006700kB  psi_full10 0.00
+12-01 23:04:06 hb free 1485944kB filecache 2073572kB psi_full10 0.00 stall 1ms drops 4 offline_blocks 0
+12-01 23:05:06 hb free 1467996kB filecache 2082188kB psi_full10 0.00 stall 0ms drops 4 offline_blocks 0
+12-01 23:06:07 hb free 1364424kB filecache 2122212kB psi_full10 0.00 stall 0ms drops 4 offline_blocks 0
+12-01 23:07:07 hb free 1354060kB filecache 2132544kB psi_full10 0.00 stall 0ms drops 4 offline_blocks 0
+12-01 23:07:16 drop(low): free 806384kB -> 1299536kB  filecache 2520976kB -> 2020660kB  psi_full10 0.00
+12-01 23:08:07 hb free 1040708kB filecache 2120148kB psi_full10 0.00 stall 0ms drops 5 offline_blocks 0
+12-01 23:08:41 drop(low): free 977724kB -> 1146544kB  filecache 2153200kB -> 1986540kB  psi_full10 0.00
+12-01 23:09:08 hb free 1080040kB filecache 2040332kB psi_full10 0.00 stall 13ms drops 6 offline_blocks 0
+12-01 23:09:39 drop(low): free 574548kB -> 905448kB  filecache 2412520kB -> 2053716kB  psi_full10 0.00
+12-01 23:09:43 drop(floor): free 212856kB -> 505964kB  filecache 2294504kB -> 1996860kB  psi_full10 0.00
+12-01 23:10:08 hb free 494088kB filecache 2022280kB psi_full10 0.00 stall 9ms drops 8 offline_blocks 0
+12-01 23:11:08 hb free 393292kB filecache 2054288kB psi_full10 0.00 stall 0ms drops 8 offline_blocks 0
+12-01 23:11:20 drop(floor): free 387844kB -> 512964kB  filecache 2083236kB -> 1954752kB  psi_full10 0.00
+12-01 23:12:08 hb free 381396kB filecache 2086392kB psi_full10 0.00 stall 11ms drops 9 offline_blocks 0
+12-01 23:13:08 hb free 329880kB filecache 2153240kB psi_full10 0.00 stall 1ms drops 9 offline_blocks 0
+12-01 23:13:20 drop(floor): free 306496kB -> 497240kB  filecache 2158332kB -> 1964576kB  psi_full10 0.00
+12-01 23:14:08 hb free 327904kB filecache 2002684kB psi_full10 0.00 stall 1ms drops 10 offline_blocks 0
+12-01 23:14:15 drop(floor): free 200236kB -> 776884kB  filecache 2480432kB -> 1904076kB  psi_full10 0.36
+12-01 23:14:20 drop(low): free 562000kB -> 819492kB  filecache 2108224kB -> 1835948kB  psi_full10 0.24

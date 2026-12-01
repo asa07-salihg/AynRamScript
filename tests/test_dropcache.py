@@ -1,0 +1,934 @@
+"""Behaviour tests for the dropcache scripts. They run the real scripts of both packages;
+see harness.py for how time and memory are played to them.
+
+    python3 tests/test_dropcache.py                      all packages under mksh
+    python3 tests/test_dropcache.py --shell dash         another shell (may be repeated)
+    python3 tests/test_dropcache.py --package auto       one package only
+
+Android's own shell is mksh, so that is the one that counts. Every test prints PASS or
+FAIL with the numbers it looked at; the exit code is 1 if anything failed."""
+import argparse
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from harness import PACKAGES, as_sh, instrument, sim_env
+
+GB = 1048576  # kB
+RESULTS = []
+PKG = "16gb"              # the package under test, set by main()
+J = os.path.join
+
+
+class Env:
+    """A scripted world: free memory, droppable cache, the watched app, the clock."""
+
+    def __init__(self, free=3 * GB, cache=0, pid="4242", alive=True, cache_rate=0, mapped=0,
+                 memtotal=15621188):
+        self.mapped = mapped          # file cache a drop cannot free (program code in use)
+        self.memtotal = memtotal
+        self.t = 0.0
+        self.free, self.cache, self.pid, self.alive = free, cache, pid, alive
+        self.cache_rate = cache_rate  # kB/s of new page cache taken from free
+        self.events = []  # (t, fn)
+        self.drops = []   # (t, before, after)
+        self.naps = []
+        self.finds = 0
+        self.drop_fail = False
+        self.garbage = False
+
+    def at(self, t, fn):
+        self.events.append((t, fn))
+        self.events.sort(key=lambda e: e[0])
+
+    def advance(self, dt):
+        end = self.t + dt
+        while self.events and self.events[0][0] <= end:
+            te, fn = self.events.pop(0)
+            self._flow(te - self.t)
+            self.t = te
+            fn(self)
+        if end > self.t:
+            self._flow(end - self.t)
+            self.t = end
+
+    def _flow(self, dt):
+        if dt <= 0:
+            return
+        mv = min(self.free, self.cache_rate * dt)
+        self.free -= mv
+        self.cache += mv
+
+
+def read(path):
+    return open(path).read() if os.path.exists(path) else ""
+
+
+def run(env, length, overrides=None, shell="mksh", actions=None, args=(), conf=None, keep=(),
+        extra_env=None, setup=None):
+    """Runs the background script against the scripted world 'env' for 'length' seconds of
+    scripted time, then asks it to stop. args: its command line; conf: text of
+    dropcache.conf; setup(wd): called before the start to prepare files."""
+    wd = tempfile.mkdtemp(prefix="ddtest_")
+    os.makedirs(J(wd, "proc"))
+    path = instrument(PACKAGES[PKG], wd, overrides, keep=keep)
+    envv = sim_env(wd, shell)
+    if extra_env:
+        envv.update(extra_env)
+    if conf is not None:
+        with open(J(wd, "dropcache.conf"), "w", newline="") as f:
+            f.write(conf)
+    if setup:
+        setup(wd)
+    # fake sysfs: env.blocks = {n: (state, valid_zones)}
+    for n, (st_, vz) in getattr(env, "blocks", {352: ("online", "Movable"), 360: ("offline", "Movable Normal")}).items():
+        d = J(wd, "sys", f"memory{n}")
+        os.makedirs(d, exist_ok=True)
+        open(J(d, "state"), "w").write(st_ + "\n")
+        open(J(d, "valid_zones"), "w").write(vz + "\n")
+
+    def write():
+        with open(J(wd, "meminfo"), "w") as f:
+            if env.garbage:
+                f.write("garbage line\nMemFree: notanumber kB\n")
+            else:
+                f.write(f"MemTotal:       {int(env.memtotal):>8d} kB\nMemFree:        {int(env.free):>8d} kB\n"
+                        f"MemAvailable:   {int(env.free + env.cache):>8d} kB\n"
+                        f"Active(file):   {int((env.cache + env.mapped) / 2):>8d} kB\nInactive(file): {int((env.cache + env.mapped) / 2):>8d} kB\n")
+        with open(J(wd, "clock"), "w") as f:
+            f.write(f"{100000 + int(env.t)}\n")
+        with open(J(wd, "psi"), "w") as f:
+            tot = int(env.t * 2000)  # 2 ms of full stall per second
+            f.write(f"some avg10=0.30 avg60=0.10 avg300=0.00 total={tot}\nfull avg10=0.20 avg60=0.10 avg300=0.00 total={tot}\n")
+        with open(J(wd, "psi_io"), "w") as f:
+            f.write("some avg10=0.12 avg60=0.00 avg300=0.00 total=1\nfull avg10=0.05 avg60=0.00 avg300=0.00 total=1\n")
+        if getattr(env, "zones", True) and not env.garbage:
+            # /proc/zoneinfo as on the Thor: an empty DMA32, Normal, Movable. Free memory is
+            # put in Normal except for env.movable_free.
+            mov = min(getattr(env, "movable_free", 0), env.free)
+            with open(J(wd, "zoneinfo"), "w") as f:
+                f.write("Node 0, zone    DMA32\n  pages free     0\n        min      0\n        low      0\n        high     0\n"
+                        "        spanned  0\n        present  0\n        managed  0\n        cma      0\n        protection: (0, 0, 0)\n"
+                        f"Node 0, zone   Normal\n  pages free     {int(env.free - mov) // 4}\n        min      3085\n        low      10798\n"
+                        "        high     18511\n        spanned  11010048\n        present  3073184\n        managed  2856721\n"
+                        f"        cma      157696\n        protection: (0, 0, {getattr(env, 'protection', 8192)})\n      nr_free_cma  0\n"
+                        "  pagesets\n    cpu: 0\n              count: 180\n              high:  378\n              batch: 63\n"
+                        f"Node 0, zone  Movable\n  pages free     {int(mov) // 4}\n        min      283\n        low      990\n"
+                        "        high     1697\n        spanned  262144\n        present  262144\n        managed  262144\n"
+                        "        cma      0\n        protection: (0, 0, 0)\n")
+        for d in os.listdir(J(wd, "proc")):
+            if (d != env.pid or not env.alive) and not getattr(env, "keep_procdir", False):
+                os.rmdir(J(wd, "proc", d))
+        if env.alive and env.pid and not os.path.isdir(J(wd, "proc", env.pid)):
+            os.makedirs(J(wd, "proc", env.pid))
+
+    env.wd = wd
+    write()
+    sh = as_sh(shell)
+    p = subprocess.Popen([sh, path, *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                         stderr=subprocess.PIPE, text=True, bufsize=1, env=envv)
+    env.proc, env.path, env.envv, env.sh = p, path, envv, sh
+    stopping = False
+    t0 = time.time()
+
+    def say(text):
+        # a copy that was just told to stop may be gone before the answer is written
+        try:
+            p.stdin.write(text)
+            p.stdin.flush()
+            return True
+        except (BrokenPipeError, OSError):
+            return False
+
+    while True:
+        line = p.stdout.readline()
+        if not line:
+            break
+        c = line.split()
+        ok = True
+        if c[0] == "S":
+            env.naps.append((env.t, float(c[1])))
+            if not stopping:
+                env.advance(float(c[1]))
+                if actions:
+                    actions(env)
+                if env.t >= length:
+                    stopping = True
+                    open(J(wd, "dropcache_stop"), "w").close()
+            write()
+            ok = say("ok\n")
+        elif c[0] == "D":
+            before = env.free
+            if env.drop_fail:
+                ok = say("fail\n")
+            else:
+                env.free += env.cache
+                env.cache = 0
+                env.drops.append((env.t, before, env.free))
+                write()
+                ok = say("ok\n")
+        elif c[0] == "P":
+            env.finds += 1
+            ok = say((env.pid if env.alive else "") + "\n")
+        if not ok:
+            break
+        if time.time() - t0 > 60:
+            p.kill()
+            raise RuntimeError("test runner timeout")
+    p.wait(timeout=10)
+    env.exit = p.returncode
+    env.stderr = p.stderr.read()
+    env.log = read(J(wd, "dropcache_log.txt"))
+    env.lock_left = os.path.exists(J(wd, "dropcache.lock"))
+    return env
+
+
+def check(name, cond, detail=""):
+    RESULTS.append((name, bool(cond)))
+    print(f"{'PASS' if cond else 'FAIL'}  {name}" + (f"   [{detail}]" if detail else ""))
+
+
+def clean(env):
+    shutil.rmtree(env.wd, ignore_errors=True)
+
+
+def loop_tests(shell):
+    """The background loop: when it drops, when it does not, and how it starts and stops."""
+    sfx = f" ({PKG}, {shell})"
+    # T1 the app never runs for 1 h: no drops, one check per 30 s
+    e = run(Env(alive=False, free=1 * GB // 2, cache=4 * GB), 3600, shell=shell)
+    gaps = {d for (_, d) in e.naps}
+    check("T1 idle 1 h: no drops, polls every 30 s" + sfx, not e.drops and gaps == {30.0} and 115 <= len(e.naps) <= 125,
+          f"drops={len(e.drops)} naps={len(e.naps)} gaps={gaps}")
+    check("T1 idle: clean exit, lock removed, no stderr" + sfx, e.exit == 0 and not e.lock_left and not e.stderr.strip(),
+          f"exit={e.exit} lock={e.lock_left} err={e.stderr.strip()[:80]}")
+    clean(e)
+
+    # T2 the app starts at t=100 -> detected within 30 s, then 3 s polling
+    e = Env(alive=False)
+    e.at(100, lambda s: setattr(s, "alive", True))
+    e = run(e, 200, shell=shell)
+    first3 = next((t for (t, d) in e.naps if d == 3.0), None)
+    check("T2 the app start detected within 30 s" + sfx, first3 is not None and 100 <= first3 <= 130, f"first 3 s poll at t={first3}")
+    clean(e)
+
+    # T3 steady low MemFree (0.7 GB) with a trickle of new cache (3 MB/s): only useful drops
+    e = run(Env(free=int(0.7 * GB), cache=0, cache_rate=3 * 1024), 3600, shell=shell)
+    gains = [(a - b) // 1024 for (t, b, a) in e.drops]
+    check("T3 steady low free + trickle: every drop frees >=100 MB, <=90 drops/h" + sfx,
+          len(e.drops) <= 90 and all(g >= 100 for g in gains[1:]), f"drops/h={len(e.drops)} min gain={min(gains[1:]) if len(gains) > 1 else None} MB")
+    clean(e)
+
+    # T4 spike between polls: free 1.5 GB -> 0.3 GB with 2 GB cache at t=50.5 -> drop within 3 s
+    e = Env(free=int(1.5 * GB), cache=0)
+    def spike(s):
+        s.free = int(0.3 * GB); s.cache = 2 * GB
+    e.at(50.5, spike)
+    e = run(e, 80, shell=shell)
+    d = [x for x in e.drops if x[0] >= 50.5]
+    check("T4 sudden spike caught at next check (<=3 s) as 'floor'" + sfx,
+          d and d[0][0] - 50.5 <= 3.0 and "drop(floor)" in e.log, f"first drop at t={d[0][0] if d else None}")
+    clean(e)
+
+    # T5 memory used by the game itself (no new cache) -> no pointless drop; new cache -> drop
+    e = Env(free=int(0.9 * GB), cache=0)
+    e.at(10.0, lambda s: setattr(s, "free", s.free - 300 * 1024))
+    def addcache(s):
+        s.free -= 300 * 1024; s.cache += 300 * 1024
+    e.at(30.5, addcache)
+    e = run(e, 50, shell=shell)
+    times = [x[0] for x in e.drops]
+    check("T5 no drop for game memory, drop within 3 s once 300 MB of cache appears" + sfx,
+          times and all(x >= 30.5 for x in times) and times[0] - 30.5 <= 3.0, f"drop times={times}")
+    clean(e)
+
+    # T6 stop file while gaming -> exits within 3 s; while idle -> within 30 s
+    e = Env(free=3 * GB)
+    e.at(30.0, lambda s: open(os.path.join(s.wd, "dropcache_stop"), "w").close())
+    e = run(e, 1000, shell=shell)
+    check("T6 stop file honoured within one 3 s check" + sfx, e.t <= 33.0 and e.exit == 0 and not e.lock_left and "stopped" in e.log,
+          f"exited at t={e.t} exit={e.exit} lock={e.lock_left}")
+    clean(e)
+    e = Env(alive=False)
+    e.at(30.0, lambda s: open(os.path.join(s.wd, "dropcache_stop"), "w").close())
+    e = run(e, 1000, shell=shell)
+    check("T6b stop file honoured while idle (<=30 s)" + sfx, e.t <= 60.0 and e.exit == 0 and not e.lock_left, f"exited at t={e.t}")
+    clean(e)
+
+    # T7 a second copy refuses to start while the first runs
+    state = {}
+    def second(s):
+        if s.t >= 9 and "done" not in state:
+            state["done"] = True
+            r = subprocess.run([s.sh, s.path], env=s.envv, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10)
+            state["rc"] = r.returncode
+    e = run(Env(free=3 * GB), 30, shell=shell, actions=second)
+    check("T7 second copy refuses (exit 0, 'already running'), first keeps going" + sfx,
+          state.get("rc") == 0 and "already running" in e.log and e.exit == 0 and e.t >= 30,
+          f"second rc={state.get('rc')} first ran to t={e.t}")
+    clean(e)
+
+    # T8/T9 stale lock from before a reboot (pid now belongs to another process / no such pid)
+    for label, stale_pid in (("other process", str(os.getpid())), ("dead pid", "999999")):
+        def stale(wd, pid=stale_pid):
+            os.makedirs(os.path.join(wd, "dropcache.lock"))
+            with open(os.path.join(wd, "dropcache.lock", "pid"), "w") as f:
+                f.write(pid + "\n")
+        e = run(Env(free=3 * GB), 20, shell=shell, setup=stale)
+        check(f"T8 stale lock ({label}) is replaced and script runs" + sfx, re.search(r"start v[\d.]+", e.log) is not None and e.t >= 20 and e.exit == 0,
+              f"t={e.t} log={e.log.splitlines()[:1]}")
+        clean(e)
+
+    # T10 drop_caches not writable -> 3 failures, then gives up cleanly (no tight loop)
+    e = Env(free=int(0.5 * GB), cache=GB)
+    e.drop_fail = True
+    e = run(e, 3600, shell=shell)
+    check("T10 drop failure: gives up after 3 tries, exit 0, lock removed" + sfx,
+          e.log.count("drop failed") == 3 and "giving up" in e.log and e.exit == 0 and not e.lock_left,
+          f"fails={e.log.count('drop failed')} t_end={e.t}")
+    clean(e)
+
+    # T11 unreadable/garbage meminfo -> never drops, keeps running
+    e = Env(free=int(0.2 * GB), cache=GB)
+    e.garbage = True
+    e = run(e, 120, shell=shell)
+    check("T11 garbage meminfo: no drops, no errors, keeps running" + sfx, not e.drops and e.t >= 120 and e.exit == 0,
+          f"drops={len(e.drops)} err={e.stderr.strip()[:60]}")
+    clean(e)
+
+    # T12 log rotation (LOGMAX forced to 3000 bytes)
+    e = run(Env(free=int(0.7 * GB), cache=0, cache_rate=10 * 1024), 3600, overrides={"LOGMAX": 3000}, shell=shell)
+    size = len(e.log.encode())
+    check("T12 log stays bounded and keeps the newest lines" + sfx, size <= 3000 + 200 and "stopped" in e.log, f"log bytes={size}")
+    clean(e)
+
+    # T13 suspend / clock jump of 2 h inside one nap -> no burst of drops afterwards
+    e = Env(free=int(1.5 * GB), cache=0, cache_rate=1024)
+    e.at(60.0, lambda s: setattr(s, "t", s.t + 7200))
+    e = run(e, 7400, shell=shell)
+    after = [x for x in e.drops if 7260 <= x[0] <= 7300]
+    check("T13 clock jump (suspend): no drop burst" + sfx, len(after) <= 1, f"drops right after jump={len(after)}")
+    clean(e)
+
+    # T14 the app restarts with a new pid -> followed
+    e = Env(free=int(0.5 * GB), cache=GB)
+    e.at(30.0, lambda s: (setattr(s, "alive", False)))
+    def back(s):
+        s.alive = True; s.pid = "5555"; s.cache = GB; s.free = int(0.5 * GB)
+    e.at(70.0, back)
+    e = run(e, 130, shell=shell)
+    later = [x for x in e.drops if x[0] >= 70]
+    check("T14 the app restart (new pid) is followed" + sfx, bool(later) and later[0][0] <= 70 + 30 + 3, f"first drop after restart t={later[0][0] if later else None}")
+    clean(e)
+
+    # T15 pid reuse: The app dies but its /proc/<pid> stays (pid reused) -> noticed within 20 checks
+    e = Env(free=int(3 * GB))
+    def die_keep_dir(s):
+        s.keep_procdir = True; s.alive = False
+    e.at(30.0, die_keep_dir)
+    e = run(e, 200, shell=shell)
+    idle = next((t for (t, d) in e.naps if d == 30.0 and t >= 30), None)
+    check("T15 reused pid noticed within ~60 s (back to idle polling)" + sfx, idle is not None and idle <= 30 + 63,
+          f"idle polling from t={idle}")
+    clean(e)
+
+    # T17 cache cap: 1.5 GB free, 1 GB of mapped (non-droppable) files, new cache at 50 MB/s
+    e = run(Env(free=int(1.9 * GB), cache=0, mapped=GB, cache_rate=50 * 1024), 120, overrides={"CAP_KB": 524288}, shell=shell)
+    gains = [(round(t), (a - b) // 1024) for (t, b, a) in e.drops]
+    first_cache = re.search(r"drop\(cache\)", e.log)
+    check("T17 cache cap: one learning drop, then a drop per ~512 MB of new cache; the 1 GB mapped part is ignored" + sfx,
+          first_cache and len(gains) >= 4 and gains[0][1] == 0 and all(400 <= g <= 700 for (_, g) in gains[1:6])
+          and all(9 <= b[0] - a[0] <= 15 for a, b in zip(gains[1:6], gains[2:6])),
+          f"drops (t, MB freed)={gains[:5]}")
+    clean(e)
+
+    # T18 no cap drops while MemFree >= HIGH (2.5 GB), however large the cache
+    e = run(Env(free=int(2.6 * GB), cache=4 * GB), 300, shell=shell)
+    check("T18 no drops while MemFree >= 2.5 GB" + sfx, not e.drops, f"drops={len(e.drops)}")
+    clean(e)
+
+    # T19 telemetry: one status line per minute while gaming, with PSI; none while idle
+    e = run(Env(free=3 * GB), 600, shell=shell)
+    hb = re.findall(r"hb free (\d+)kB filecache (\d+)kB psi_full10 ([\d.]+) stall (\d+)ms drops (\d+)", e.log)
+    check("T19 heartbeat every 60 s with PSI + stall ms" + sfx, 9 <= len(hb) <= 11 and hb[1][2] == "0.20" and 100 <= int(hb[2][3]) <= 140,
+          f"lines={len(hb)} sample={hb[2] if len(hb) > 2 else None}")
+    clean(e)
+    e = run(Env(alive=False), 600, shell=shell)
+    check("T19b no heartbeat while the app is closed" + sfx, " hb " not in e.log, "")
+    clean(e)
+
+    # T20 without plus: never touches memory blocks; start + heartbeat report offline block count
+    e = Env(free=3 * GB)
+    e.blocks = {352: ("online", "Movable"), 360: ("offline", "Movable Normal"), 361: ("offline", "Movable Normal"), 200: ("online", "Normal")}
+    e = run(e, 130, shell=shell)
+    states = {n: open(os.path.join(e.wd, "sys", f"memory{n}", "state")).read().strip() for n in (360, 361)}
+    check("T20 without plus: blocks untouched, offline count logged" + sfx,
+          states == {360: "offline", 361: "offline"} and "offline_blocks=2" in e.log and "offline_blocks 2" in e.log,
+          f"states={states}")
+    clean(e)
+
+    # T21 plus: onlines only offline blocks that allow Movable, once per the app start
+    e = Env(free=3 * GB)
+    e.blocks = {352: ("online", "Movable"), 360: ("offline", "Movable Normal"), 361: ("offline", "Normal"), 362: ("offline", "Movable Normal")}
+    def reoffline(s):
+        open(os.path.join(s.wd, "sys", "memory360", "state"), "w").write("offline\n")
+    e.at(50.0, reoffline)  # driver puts one back offline mid-game: script must NOT fight it
+    e = run(e, 120, args=("plus",), shell=shell)
+    st_ = {n: open(os.path.join(e.wd, "sys", f"memory{n}", "state")).read().strip() for n in (360, 361, 362)}
+    check("T21 plus: onlines Movable-capable offline blocks once, skips Normal-only, does not fight the driver" + sfx,
+          st_ == {360: "offline", 361: "offline", 362: "online_movable"} and e.log.count("onlined 2 blocks") == 1
+          and "com.droiddeck.launcher started (pid 4242)" in e.log,
+          f"states={st_} log={[l for l in e.log.splitlines() if 'onlined' in l]}")
+    clean(e)
+
+    # T22 plus runs again after the app restarts
+    e = Env(free=3 * GB)
+    e.blocks = {360: ("offline", "Movable Normal")}
+    e.at(30.0, lambda s: setattr(s, "alive", False))
+    def back2(s):
+        s.alive = True; s.pid = "6000"
+        open(os.path.join(s.wd, "sys", "memory360", "state"), "w").write("offline\n")
+    e.at(70.0, back2)
+    e = run(e, 140, args=("plus",), shell=shell)
+    check("T22 plus repeats when the app restarts" + sfx, e.log.count("started (pid") == 2, f"{e.log.count('started (pid')} starts logged")
+    clean(e)
+
+    # T23 real-device case (12:50-12:55 log): MemFree ~300 MB for 5 min, nothing left to drop
+    e = run(Env(free=300 * 1024, cache=0, cache_rate=3 * 1024), 300, shell=shell)
+    gaps = [b[0] - a[0] for a, b in zip(e.drops, e.drops[1:])]
+    gains = [(a - b) // 1024 for (t_, b, a) in e.drops]
+    check("T23 low MemFree with only a trickle of cache: no 'floor' storm (<=15 drops/5 min, each >=50 MB; v7: ~50 x 15 MB)" + sfx,
+          len(e.drops) <= 15 and all(g >= 50 for g in gains[1:]), f"drops={len(e.drops)} gains={gains[:6]} (first = start-up learning drop)")
+    clean(e)
+
+    # T24 ...but a new spike during that state is still caught right away
+    e = Env(free=300 * 1024, cache=0, cache_rate=3 * 1024)
+    def spike2(s):
+        s.free = 100 * 1024; s.cache += 600 * 1024
+    e.at(100.5, spike2)
+    e = run(e, 130, shell=shell)
+    d = [x for x in e.drops if x[0] >= 100.5]
+    check("T24 spike during low state still caught within 3 s" + sfx, d and d[0][0] - 100.5 <= 3.0, f"first drop after spike t={d[0][0] if d else None}")
+    clean(e)
+
+    # T25 script file replaced while it runs (the v7 -> v7.1 update case): still stops cleanly, no stray waits
+    def replace_then_stop(s):
+        if s.t >= 20 and not getattr(s, "replaced", False):
+            s.replaced = True
+            body = open(s.path).read()
+            with open(s.path, "w") as f:
+                f.write("# " + "x" * 300 + "\n" + body + "\n      nap 60\n    fi\n  nap $POLL\ndone\n")
+        if s.t >= 30 and not getattr(s, "stopped", False):
+            s.stopped = True
+            open(os.path.join(s.wd, "dropcache_stop"), "w").close()
+    e = run(Env(free=3 * GB), 1000, shell=shell, actions=replace_then_stop)
+    late = [d for (t_, d) in e.naps if t_ >= 30]
+    check("T25 file replaced while running: exits within one check after stop, no stray 'nap 60'" + sfx,
+          e.exit == 0 and not e.lock_left and e.t <= 36 and 60.0 not in late, f"exit={e.exit} t_end={e.t} naps after stop={late}")
+    clean(e)
+
+    # T16 SIGTERM -> exits 0, lock removed
+    def term(s):
+        if s.t >= 15 and not getattr(s, "termd", False):
+            s.termd = True
+            s.proc.send_signal(signal.SIGTERM)
+    e = run(Env(free=3 * GB), 100, shell=shell, actions=term)
+    check("T16 SIGTERM: clean exit, lock removed" + sfx, e.exit == 0 and not e.lock_left, f"exit={e.exit} lock={e.lock_left} t={e.t}")
+    clean(e)
+
+
+def tuning_limits(pkg):
+    """The numbers written at the top of a package's tuning file, in kB."""
+    text = read(J(PACKAGES[pkg], "dropcache_tuning.sh"))
+    return {k: int(v) for k, v in re.findall(r"^([A-Z_]+)=(\d+)(?=\s|$)", text, re.M)}
+
+
+def limits_tests(shell):
+    """Each package must really decide with the limits written in its own tuning file."""
+    sfx = f" ({PKG}, {shell})"
+    L = tuning_limits(PKG)
+    ram = {"16gb": 15621188, "12gb": 11500000, "8gb": 7800000, "auto": 15621188}[PKG]
+    high, cap, low, floor = L["HIGH_KB"], L["CAP_KB"], L["LOW_KB"], L["FLOOR_KB"]
+
+    # L1 above HIGH nothing is dropped, however large the cache
+    e = run(Env(free=high + 100 * 1024, cache=4 * GB, memtotal=ram), 120, shell=shell)
+    check("L1 free memory above the package's HIGH: no drops" + sfx, not e.drops, f"drops={len(e.drops)} high={high // 1024} MB")
+    clean(e)
+
+    # L2 between LOW and HIGH the cache rule drops once more than CAP has built up
+    mid = (low + high) // 2
+    e = run(Env(free=mid, cache=0, cache_rate=30 * 1024, memtotal=ram), 300, shell=shell,
+            actions=lambda s_: setattr(s_, "free", mid))
+    gains = [(a - b) // 1024 for (t_, b, a) in e.drops]
+    check("L2 between LOW and HIGH: 'cache' drops, each a little over the package's CAP" + sfx,
+          len(gains) >= 2 and "drop(cache)" in e.log and "drop(low)" not in e.log
+          and all(cap // 1024 < g <= cap // 1024 + 100 for g in gains),
+          f"cap={cap // 1024} MB gains={gains[:4]}")
+    clean(e)
+
+    # L3 just under FLOOR: 70 MB of new cache is dropped at once, by the floor rule
+    e = Env(free=floor - 20 * 1024, cache=0, memtotal=ram)
+    def some_cache(s_):
+        s_.free -= 70 * 1024; s_.cache += 70 * 1024
+    e.at(20.5, some_cache)
+    e = run(e, 60, shell=shell)
+    d = [x for x in e.drops if x[0] >= 20.5]
+    check("L3 just under the package's FLOOR: 70 MB of new cache dropped at the next check, as 'floor'" + sfx,
+          d and d[0][0] - 20.5 <= 3.0 and "drop(floor)" in e.log, f"floor={floor // 1024} MB first drop t={d[0][0] if d else None}")
+    clean(e)
+
+    # L4 just above FLOOR (and under LOW) the same 70 MB is left alone: too little for 'low'
+    e = Env(free=floor + 90 * 1024, cache=0, memtotal=ram)
+    e.at(20.5, some_cache)
+    e = run(e, 60, shell=shell)
+    check("L4 just above FLOOR: 70 MB of new cache is not worth a drop" + sfx, len(e.drops) <= 1 and all(t_ < 20 for (t_, b, a) in e.drops),
+          f"drops={[(round(t_), (a - b) // 1024) for (t_, b, a) in e.drops]}")
+    clean(e)
+
+
+def pace_tests(shell):
+    """The two optional refinements: checking faster while memory is short, and leaving
+    alone files that are read straight back in. Both are off unless switched on."""
+    FAST = {"FAST_POLL": 1}
+    REREAD = {"REREAD_KB": 131072}
+    sfx = f" ({PKG}, {shell})"
+    MBk = 1024
+
+    # F1 the pace follows free memory
+    e = run(Env(free=int(0.7 * GB)), 30, shell=shell, overrides=FAST)
+    e2 = run(Env(free=3 * GB), 30, shell=shell, overrides=FAST)
+    e3 = run(Env(free=int(0.7 * GB)), 30, shell=shell)
+    check("F1 FAST_POLL=1: a check every second under LOW, every 3 s above; as shipped it is 3 s everywhere" + sfx,
+          {d for (_, d) in e.naps} == {1.0} and {d for (_, d) in e2.naps} == {3.0} and {d for (_, d) in e3.naps} == {3.0},
+          f"low={ {d for (_, d) in e.naps} } high={ {d for (_, d) in e2.naps} } off={ {d for (_, d) in e3.naps} }")
+    clean(e); clean(e2); clean(e3)
+
+    # F2 a loading burst while memory is short is answered within a second
+    def burst(s_):
+        s_.free = int(0.25 * GB); s_.cache += 600 * MBk
+    e = Env(free=int(0.9 * GB), cache=0)
+    e.at(50.5, burst)
+    e = run(e, 80, shell=shell, overrides=FAST)
+    d = [x for x in e.drops if x[0] >= 50.5]
+    check("F2 FAST_POLL=1, burst while under LOW: dropped within 1 s (as shipped: up to 3 s)" + sfx, d and d[0][0] - 50.5 <= 1.0,
+          f"first drop {d[0][0] - 50.5 if d else None} s after the burst")
+    clean(e)
+
+    # R1 the 19:43-19:44 pattern of the 12-01 log: under FLOOR, the same ~66 MB of files come
+    #    back about 30 s after every drop
+    def hot_files(s_):
+        over = s_.cache - 66 * MBk
+        if over > 0:
+            s_.cache -= over; s_.free += over
+    world = lambda: Env(free=350 * MBk, cache=0, mapped=1350 * MBk, cache_rate=int(2.2 * MBk))
+    on = run(world(), 300, shell=shell, actions=hot_files, overrides=REREAD)
+    off = run(world(), 300, shell=shell, actions=hot_files)
+    check("R1 REREAD on: files read straight back in are not dropped over and over (only the 2-minute fallback remains)" + sfx,
+          len(on.drops) <= 4 and len(off.drops) >= 8, f"drops in 5 min: {len(on.drops)} (as shipped: {len(off.drops)})")
+    clean(on); clean(off)
+
+    # R2 ... but cache that is really new is still dropped at once
+    e = world()
+    def more(s_):
+        s_.added = True; s_.free -= 300 * MBk; s_.cache += 300 * MBk
+    e.at(100.5, more)
+    def hot_plus(s_):
+        if not getattr(s_, "added", False):
+            hot_files(s_)
+    e = run(e, 130, shell=shell, actions=hot_plus, overrides=REREAD)
+    d = [x for x in e.drops if x[0] >= 100.5]
+    check("R2 REREAD on: new cache on top of the re-read files is still dropped at the next check" + sfx,
+          d and d[0][0] - 100.5 <= 3.0 and (d[0][2] - d[0][1]) // MBk >= 300, f"first drop {d[0][0] - 100.5 if d else None} s later, freed {(d[0][2] - d[0][1]) // MBk if d else None} MB")
+    clean(e)
+
+
+def lmkd_tests(shell):
+    """What the script measures about lmkd's watermark. It only goes into the log."""
+    sfx = f" ({PKG}, {shell})"
+    boost4 = lambda wd: open(J(wd, "perfconfigstore.xml"), "w").write(
+        '<Prop Name="ro.lmk.nstrat_psi_complete_ms" Value="70" />\n    <Prop Name="ro.lmk.nstrat_wmark_boost_factor" Value="4" />\n')
+
+    # Z1 the Thor's numbers: boost 4, high 18511 pages, protection 8192 pages -> 427248 kB
+    e = Env(free=int(0.6 * GB), cache=0, cache_rate=30 * 1024)
+    e.movable_free = 200 * 1024
+    e = run(e, 130, shell=shell, setup=boost4)
+    start = [l for l in e.log.splitlines() if "lmkd line" in l]
+    hb = re.findall(r" hb free (\d+)kB .* normal_free (\d+)kB io_some10 ([\d.]+)$", e.log, re.M)
+    dr = re.findall(r"drop\(\w+\): free (\d+)kB -> .* normal_free (\d+)kB$", e.log, re.M)
+    check("Z1 lmkd's line worked out as on the Thor (427248 kB); free outside Movable and storage pressure are logged" + sfx,
+          start and "lmkd line 427248kB = boost 4 x (high 18511 + protection 8192 pages)" in start[0]
+          and hb and all(abs(int(f) - int(n) - 200 * 1024) <= 4 for f, n, io in hb) and hb[0][2] == "0.12"
+          and dr and all(abs(int(f) - int(n) - 200 * 1024) <= 4 for f, n in dr) and not e.stderr.strip(),
+          f"{start[:1]} hb={hb[:1]} drop={dr[:1]} err={e.stderr.strip()[:60]}")
+    clean(e)
+
+    # Z2 no vendor file: boost 1 (lmkd's default). No zoneinfo: says so and carries on.
+    e = run(Env(free=3 * GB), 70, shell=shell)
+    e2 = Env(free=int(0.6 * GB), cache=0, cache_rate=30 * 1024)
+    e2.zones = False
+    e2 = run(e2, 70, shell=shell, setup=boost4)
+    check("Z2 no vendor settings: boost 1; no zoneinfo: 'unknown' in the log, drops go on as usual" + sfx,
+          "lmkd line 106812kB = boost 1 x" in e.log and "lmkd line unknown" in e2.log and "normal_free -kB" in e2.log
+          and len(e2.drops) >= 1 and not e.stderr.strip() and not e2.stderr.strip(),
+          f"{[l.split(' lmkd ')[-1][:40] for l in (e.log + e2.log).splitlines() if 'lmkd line' in l]} drops={len(e2.drops)} err={e2.stderr.strip()[:60]}")
+    clean(e); clean(e2)
+
+    # Z4 the zone lines exactly as the Thor printed them (tests/data/zoneinfo_thor.txt)
+    real = read(J(os.path.dirname(os.path.abspath(__file__)), "data", "zoneinfo_thor.txt"))
+    e = Env(free=3 * GB)
+    e.zones = False
+    def thor(wd):
+        boost4(wd)
+        open(J(wd, "zoneinfo"), "w").write(real)
+    e = run(e, 10, shell=shell, setup=thor)
+    check("Z4 the Thor's own /proc/zoneinfo: 427248 kB, and 4943304 kB free outside Movable" + sfx,
+          "lmkd line 427248kB = boost 4 x (high 18511 + protection 8192 pages), free outside Movable 4943304kB" in e.log
+          and not e.stderr.strip(), f"{[l.split(' lmkd ')[-1] for l in e.log.splitlines() if 'lmkd line' in l][:1]} err={e.stderr.strip()[:60]}")
+    clean(e)
+
+    # Z3 plus: the line is written again after blocks were switched on
+    e = Env(free=3 * GB)
+    e.blocks = {360: ("offline", "Movable Normal")}
+    e = run(e, 20, shell=shell, args=("plus",), setup=boost4)
+    check("Z3 plus: lmkd's line is logged again once blocks were switched on" + sfx, e.log.count("lmkd line 427248kB") == 2,
+          f"{e.log.count('lmkd line')} lines")
+    clean(e)
+
+
+def settings_tests(shell):
+    """dropcache.conf, the RAM size, several apps, and the launchers from before 8.0."""
+    sfx = f" ({PKG}, {shell})"
+
+    # S1 dropcache.conf: CRLF, spaces, comments; bad or hostile lines are ignored, never run
+    marker = J(tempfile.gettempdir(), f"dd_marker_{os.getpid()}")
+    conf = ("# my settings\r\n"
+            "APPS = com.example.one, app.two_x\r\n"
+            "LOW_MB=2000   # with a comment behind it\r\n"
+            "FLOOR_NEW_MB = 32\r\n"
+            f"HIGH_MB=$(touch {marker})\r\n"
+            f"APPS=a;touch {marker}\r\n"
+            f"CAP_MB=`touch {marker}`\r\n"
+            "NOPE=1\r\n"
+            "CAP_MB=123456\r\n"
+            "just text\r\n")
+    own = tuning_limits(PKG)
+    e = run(Env(free=3 * GB), 20, shell=shell, conf=conf)
+    ram = [l for l in e.log.splitlines() if " ram " in l]
+    check("S1 config: values applied, CRLF accepted, 6 bad lines ignored, nothing executed" + sfx,
+          ram and "low 2048000/131072" in ram[0] and f"floor {own['FLOOR_KB']}/32768" in ram[0]
+          and f"high {own['HIGH_KB']} cap {own['CAP_KB']}" in ram[0]
+          and ram[0].endswith("apps com.example.one app.two_x") and e.log.count("ignored") == 6
+          and not os.path.exists(marker) and not e.stderr.strip(),
+          f"ram line={ram[:1]} ignored={e.log.count('ignored')} executed={os.path.exists(marker)} err={e.stderr.strip()[:60]}")
+    clean(e)
+
+    # S2 the RAM size: auto picks the set for the device, the fixed packages keep theirs
+    #    and say so in the log when the device does not match
+    own = tuning_limits(PKG)
+    sets = {name: tuning_limits(name) for name in ("16gb", "12gb", "8gb")}
+    line = lambda name: (f"limits {name} high {sets[name]['HIGH_KB']} cap {sets[name]['CAP_KB']} "
+                         f"low {sets[name]['LOW_KB']}/131072 floor {sets[name]['FLOOR_KB']}/65536")
+    rams = {"16gb": 15621188, "16gb after a reboot": 15585348, "24gb": 23900000, "12gb": 11500000, "8gb": 7800000}
+    got = {}
+    for label, kb in rams.items():
+        e = run(Env(free=3 * GB, memtotal=kb), 10, shell=shell)
+        got[label] = ([l for l in e.log.splitlines() if " ram " in l] or [""])[0], "note:" in e.log, e.stderr.strip()
+        clean(e)
+    if PKG == "auto":
+        want = {"16gb": "16gb", "16gb after a reboot": "16gb", "24gb": "16gb", "12gb": "12gb", "8gb": "8gb"}
+        check("S2 auto: 16, 12 and 8 GB devices get their own set; a few MB less after a reboot changes nothing; no notes" + sfx,
+              all(line(want[k]) in got[k][0] and not got[k][1] and not got[k][2] for k in rams),
+              f"{ {k: v[0].split(' limits ')[-1][:40] for k, v in got.items()} }")
+    else:
+        fits = {"16gb": ("16gb", "16gb after a reboot", "24gb"), "12gb": ("12gb",), "8gb": ("8gb",)}[PKG]
+        check(f"S2 {PKG}: always its own limits; a note in the log exactly when the device is another size" + sfx,
+              all(line(PKG) in got[k][0] and got[k][1] == (k not in fits) and not got[k][2] for k in rams),
+              f"notes={ {k: v[1] for k, v in got.items()} } line={got['16gb'][0].split(' limits ')[-1][:60]}")
+    e = run(Env(free=3 * GB, memtotal=0), 10, shell=shell)
+    check("S2b RAM size unreadable: keeps running on the limits of the file" + (" (16 GB set, with a note)" if PKG == "auto" else "") + sfx,
+          (line("16gb") if PKG == "auto" else line(PKG)) in e.log and not e.stderr.strip() and (("note:" in e.log) == (PKG == "auto")),
+          f"{[l for l in e.log.splitlines() if ' ram ' in l][:1]}")
+    clean(e)
+
+    # S3 the real app lookup with several apps (pidof replaced by a stub on PATH)
+    tmpbin = tempfile.mkdtemp(prefix="ddbin_")
+    with open(J(tmpbin, "pidof"), "w") as f:
+        f.write('#!/bin/sh\ncat "$SIMDIR/pidof_$1" 2>/dev/null\n')
+    os.chmod(J(tmpbin, "pidof"), 0o755)
+    stub_first = lambda envv: {"PATH": tmpbin + os.pathsep + envv["PATH"]}
+    e = run(Env(free=3 * GB, pid="777"), 40, shell=shell, keep=("findapp",), conf="APPS=app.first,app.second\n",
+            extra_env=stub_first(sim_env("x", shell)),
+            setup=lambda wd: open(J(wd, "pidof_app.second"), "w").write("777 778\n"))
+    polls = {d for (_, d) in e.naps}
+    check("S3 several apps: the second one in the list is found by name, its first pid is used" + sfx,
+          "app.second started (pid 777)" in e.log and 3.0 in polls and not e.stderr.strip(),
+          f"log={[l for l in e.log.splitlines() if 'started' in l]} polls={polls} err={e.stderr.strip()[:60]}")
+    clean(e)
+    e = run(Env(free=3 * GB, alive=False), 70, shell=shell, keep=("findapp",), conf="APPS=app.first,app.second\n",
+            extra_env=stub_first(sim_env("x", shell)))
+    check("S3b several apps, none open: idle polling only" + sfx, {d for (_, d) in e.naps} == {30.0} and "started" not in e.log,
+          f"polls={ {d for (_, d) in e.naps} }")
+    clean(e)
+    shutil.rmtree(tmpbin, ignore_errors=True)
+
+    # S4 how it is started: "plus" argument, ONLINE_MOVABLE=1 (launchers before 8.0), or neither
+    e = run(Env(free=3 * GB), 10, shell=shell, extra_env={"ONLINE_MOVABLE": "1"})
+    e2 = run(Env(free=3 * GB), 10, shell=shell, args=("plus",))
+    e3 = run(Env(free=3 * GB), 10, shell=shell)
+    check("S4 plus from the argument and from ONLINE_MOVABLE=1; basic without either; package named in the log" + sfx,
+          "plus=1" in e.log and "plus=1" in e2.log and "plus=0" in e3.log
+          and re.search(rf"start v[\d.]+ {re.escape(PKG)} plus=0 uid=", e3.log) is not None, f"{e3.log.splitlines()[:1]}")
+    clean(e); clean(e2); clean(e3)
+
+    # S6 the two 8.0 additions can be set from dropcache.conf
+    under_low = own["LOW_KB"] - 50 * 1024
+    e = run(Env(free=under_low), 30, shell=shell, conf="FAST_POLL=1\nREREAD_MB=128\n")
+    e2 = run(Env(free=under_low), 30, shell=shell, conf="FAST_POLL=0\nFAST_POLL=abc\nREREAD_MB=64\n")
+    check("S6 config: FAST_POLL=1 gives 1 s checks under LOW; 0 and text are refused and the default (3 s) stays" + sfx,
+          {d for (_, d) in e.naps} == {1.0} and "ignored" not in e.log
+          and {d for (_, d) in e2.naps} == {3.0} and e2.log.count("ignored") == 2,
+          f"polls={ {d for (_, d) in e.naps} }/{ {d for (_, d) in e2.naps} } ignored={e2.log.count('ignored')}")
+    clean(e); clean(e2)
+
+    # S5 the tuning file is missing (only the body was copied): says so and exits, no lock left
+    e = run(Env(free=3 * GB), 10, shell=shell, setup=lambda wd: os.remove(J(wd, "dropcache_tuning.sh")))
+    check("S5 tuning file missing: one clear log line, exit 1, nothing left running" + sfx,
+          "cannot start" in e.log and "dropcache_tuning.sh is missing" in e.log and e.exit == 1 and not e.lock_left and not e.naps,
+          f"exit={e.exit} log={e.log.strip()[:90]} err={e.stderr.strip()[:60]}")
+    clean(e)
+
+
+class Device:
+    """A scripted install for the control script: a 'user folder' with the package in it
+    and an empty install directory. The background script runs for real here (real sleep
+    and clock) and watches an app that does not exist, so it just idles."""
+
+    def __init__(self, shell, conf=None, boot=None):
+        self.wd = tempfile.mkdtemp(prefix="ddctl_")
+        self.user = J(self.wd, "user")
+        os.makedirs(self.user)
+        os.makedirs(J(self.wd, "proc"))
+        instrument(PACKAGES[PKG], self.user, overrides={"APPS": "no.such.app.here"},
+                   keep=("nap", "drop", "stamp", "findapp", "now"))
+        with open(J(self.wd, "meminfo"), "w") as f:
+            f.write("MemTotal:       15621188 kB\nMemFree:         3000000 kB\n")
+        if conf is not None:
+            open(J(self.user, "dropcache.conf"), "w").write(conf)
+        self.boot = J(self.wd, "boot_start.sh")
+        if boot is not None:
+            open(self.boot, "w").write(boot)
+        self.env = sim_env(self.wd, shell)
+        self.sh = as_sh(shell)
+
+    def ctl(self, *args):
+        return subprocess.run([self.sh, J(self.user, "dropcache_ctl.sh"), *args], env=self.env,
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=90)
+
+    def f(self, name):
+        return read(J(self.wd, name))
+
+    def status(self):
+        return read(J(self.user, "dropcache_status.txt"))
+
+    def pid(self):
+        """pid of the running copy, or None."""
+        p = self.f("dropcache.lock/pid").strip()
+        return p if p and still_ours(p) else None
+
+    def close(self):
+        self.ctl("stop")
+        shutil.rmtree(self.wd, ignore_errors=True)
+
+
+def last_start(log):
+    """The newest 'start v...' line of a log."""
+    return ([l for l in log.splitlines() if " start v" in l] or [""])[-1]
+
+
+def still_ours(pid):
+    """Is this pid a live copy of the background script?"""
+    try:
+        return b"dropcache_body" in open(f"/proc/{pid}/cmdline", "rb").read()
+    except OSError:
+        return False
+
+
+def control_tests(shell):
+    """dropcache_ctl.sh: install and start, restart, stop, autostart, report, uninstall."""
+    sfx = f" ({PKG}, {shell})"
+
+    # C1 start plus from the user folder
+    d = Device(shell, conf="APPS=no.such.app.here\n")
+    r = d.ctl("start", "plus")
+    pid1 = d.pid()
+    check("C1 start plus: body, tuning and config installed, running, status and mode say so" + sfx,
+          r.returncode == 0 and pid1 and d.f("dropcache_body.sh") == read(J(d.user, "dropcache_body.sh"))
+          and d.f("dropcache_tuning.sh") == read(J(d.user, "dropcache_tuning.sh"))
+          and d.f("dropcache.conf") == "APPS=no.such.app.here\n" and d.f("dropcache.mode").strip() == "plus"
+          and f"running (pid {pid1}), plus" in d.status() and f"{PKG} plus=1" in d.f("dropcache_log.txt")
+          and not r.stderr.strip(),
+          f"rc={r.returncode} pid={pid1} status={d.status().splitlines()[1:2]} err={r.stderr.strip()[:80]}")
+
+    # C2 start again without plus and without a config: the old copy goes, a new one comes
+    os.remove(J(d.user, "dropcache.conf"))
+    t1 = time.time()
+    r = d.ctl("start")
+    took = time.time() - t1
+    pid2 = d.pid()
+    log = d.f("dropcache_log.txt")
+    check("C2 start while running: old copy stopped, new copy basic, old config removed, within 8 s" + sfx,
+          r.returncode == 0 and pid2 and pid2 != pid1 and not still_ours(pid1)
+          and f"stopped (pid {pid1})" in log and log.count("start v") == 2 and "plus=0" in last_start(log)
+          and not os.path.exists(J(d.wd, "dropcache.conf")) and d.f("dropcache.mode").strip() == "basic"
+          and f"running (pid {pid2}), basic" in d.status() and took < 8,
+          f"rc={r.returncode} pids={pid1}->{pid2} took={took:.1f}s status={d.status().splitlines()[1:2]}")
+
+    # C3 report while running
+    r = d.ctl("report")
+    rep = read(J(d.user, "dropcache_report.txt"))
+    check("C3 report: state, installed version and package, config, exit-info section and the log are in it" + sfx,
+          r.returncode == 0 and f"running (pid {pid2})" in rep and f"installed: VERSION=8.0 TUNING={PKG}" in rep
+          and "last start: basic" in rep and "(none, defaults in use)" in rep and "-- com.droiddeck.launcher" in rep
+          and "== log" in rep and "start v8.0" in rep and "report written" in d.status(),
+          f"rc={r.returncode} len={len(rep)} err={r.stderr.strip()[:80]}")
+
+    # C4 stop: quick, even though the copy sits in a 30 s sleep
+    t1 = time.time()
+    r = d.ctl("stop")
+    took = time.time() - t1
+    check("C4 stop: copy gone within 5 s, no lock or stop file left, status 'stopped'" + sfx,
+          r.returncode == 0 and took < 5 and d.pid() is None and not os.path.exists(J(d.wd, "dropcache.lock"))
+          and not os.path.exists(J(d.wd, "dropcache_stop")) and "  stopped" in d.status()
+          and f"stopped (pid {pid2})" in d.f("dropcache_log.txt"),
+          f"rc={r.returncode} took={took:.1f}s status={d.status().splitlines()[1:2]}")
+    r = d.ctl("stop")
+    check("C4b stop with nothing running: exit 0, status 'not running'" + sfx,
+          r.returncode == 0 and "not running" in d.status() and not r.stderr.strip(), f"rc={r.returncode}")
+    d.close()
+
+    # C5 autostart: only our own line in the shared boot file is added, replaced, removed
+    d = Device(shell, boot="sh /data/other_tool.sh &\n")
+    body = J(d.wd, "dropcache_body.sh")
+    r1 = d.ctl("autostart", "on")                      # never started: plus
+    on1 = read(d.boot)
+    r2 = d.ctl("autostart", "on")
+    on2 = read(d.boot)
+    st_on = d.status()
+    d.ctl("start")                                     # basic: the boot line follows
+    on3 = read(d.boot)
+    d.ctl("stop")
+    r3 = d.ctl("autostart", "off")
+    off = read(d.boot)
+    check("C5 autostart on (twice): one line, script installed; it follows the last start; off leaves the other tool" + sfx,
+          on1 == on2 == f"sh /data/other_tool.sh &\nsh {body} plus > /dev/null 2>&1 &\n"
+          and on3 == f"sh /data/other_tool.sh &\nsh {body} > /dev/null 2>&1 &\n"
+          and off == "sh /data/other_tool.sh &\n" and os.path.exists(body) and "autostart: on" in st_on
+          and "autostart: off" in d.status() and (r1.returncode, r2.returncode, r3.returncode) == (0, 0, 0),
+          f"on={on1!r} after basic start={on3!r} off={off!r}")
+    os.remove(d.boot)
+    d.ctl("autostart", "on")
+    only = read(d.boot)
+    d.ctl("autostart", "off")
+    check("C5b boot file with only our line: created by 'on', removed again by 'off'" + sfx,
+          only.count("\n") == 1 and "dropcache_body.sh" in only and not os.path.exists(d.boot), f"on={only!r} left={os.path.exists(d.boot)}")
+    # the boot line itself starts the script (this is what the firmware runs at boot)
+    d.ctl("autostart", "on")
+    subprocess.run([d.sh, d.boot], env=d.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+    time.sleep(1.5)
+    check("C5c running the boot file starts the script in the saved mode" + sfx,
+          d.pid() is not None and "plus=0" in last_start(d.f("dropcache_log.txt")),
+          f"pid={d.pid()} log={last_start(d.f('dropcache_log.txt'))[:60]}")
+
+    # C6 uninstall while running, with a boot line and another tool's line present
+    with open(d.boot, "a") as f:
+        f.write("sh /data/other_tool.sh &\n")
+    r = d.ctl("uninstall")
+    left = sorted(f for f in os.listdir(d.wd) if f.startswith("dropcache"))
+    check("C6 uninstall: copy stopped, nothing left in the install dir, the other boot line kept, user folder kept" + sfx,
+          r.returncode == 0 and left == [] and d.pid() is None and read(d.boot) == "sh /data/other_tool.sh &\n"
+          and "uninstalled" in d.status() and os.path.exists(J(d.user, "dropcache_body.sh")),
+          f"left={left} boot={read(d.boot)!r} rc={r.returncode} err={r.stderr.strip()[:80]}")
+    d.close()
+
+    # C7 a broken copy of the folder: start fails with a clear status instead of half an install
+    d = Device(shell)
+    os.remove(J(d.user, "dropcache_tuning.sh"))
+    r = d.ctl("start")
+    check("C7 folder without the tuning file: start fails and says so, nothing is running" + sfx,
+          r.returncode == 1 and "start failed: could not copy" in d.status() and d.pid() is None,
+          f"rc={r.returncode} status={d.status().splitlines()[1:2]}")
+    r = d.ctl("frobnicate")
+    check("C8 unknown command: usage text" + sfx, "usage:" in r.stdout, f"out={r.stdout.strip()[:50]}")
+    d.close()
+
+
+def package_tests():
+    """The packages must stay the same script with different tuning, and the launchers must
+    fit what 'Run script as Root' can run."""
+    base = PACKAGES["16gb"]
+    names = sorted(os.listdir(base))
+    shared = [n for n in names if n != "dropcache_tuning.sh"]
+    differ = [f"{p}/{n}" for p in PACKAGES for n in shared if read(J(PACKAGES[p], n)) != read(J(base, n))]
+    check("P1 all packages hold the same files; all but dropcache_tuning.sh are identical",
+          all(sorted(os.listdir(PACKAGES[p])) == names for p in PACKAGES) and not differ, f"differ: {differ}")
+    L = {p: tuning_limits(p) for p in PACKAGES}
+    ram_keys = ("HIGH_KB", "CAP_KB", "LOW_KB", "FLOOR_KB")
+    other = [k for k in L["16gb"] if k not in ram_keys]
+    auto_text = read(J(PACKAGES["auto"], "dropcache_tuning.sh"))
+    in_auto = lambda p: "; ".join(f"{k}={L[p][k]}" for k in ram_keys) in auto_text
+    check("P2 tuning: timings are the same everywhere; 12 and 8 GB limits are 3/4 and 1/2 of the 16 GB ones; auto holds all three sets",
+          all(L[p][k] == L["16gb"][k] for p in PACKAGES for k in other)
+          and all(L["12gb"][k] * 4 == L["16gb"][k] * 3 and L["8gb"][k] * 2 == L["16gb"][k] for k in ram_keys)
+          and all(L["auto"][k] == L["16gb"][k] for k in ram_keys) and in_auto("12gb") and in_auto("8gb")
+          and all(f"TUNING={p}\n" in read(J(PACKAGES[p], "dropcache_tuning.sh")) for p in PACKAGES),
+          f"16gb={ {k: L['16gb'][k] // 1024 for k in ram_keys} } MB")
+    launchers = [n for n in names if n.startswith("dropcache_") and n.endswith(".sh")
+                 and n not in ("dropcache_body.sh", "dropcache_ctl.sh", "dropcache_tuning.sh")]
+    bad = []
+    for n in launchers:
+        lines = read(J(base, n)).splitlines()
+        cmds = [l for l in lines if l and not l.startswith("#")]
+        # one command line, well under the 200 characters the runner was seen to handle,
+        # nothing in the comment that a shell could act on, ctl path spelled right
+        if (len(cmds) != 1 or max(map(len, lines)) > 120 or any(c in l for l in lines if l.startswith("#") for c in "<>&|;$`")
+                or not cmds[0].startswith("sh /sdcard/Download/AYNRAMSCRIPT/dropcache_ctl.sh ") or not cmds[0].endswith(" > /dev/null 2>&1 &")):
+            bad.append(n)
+    check("P3 launchers: 7 files, each one short command line that calls dropcache_ctl.sh in the background",
+          len(launchers) == 7 and not bad, f"launchers={len(launchers)} bad={bad}")
+    crlf = [f"{p}/{n}" for p in PACKAGES for n in names if b"\r" in open(J(PACKAGES[p], n), "rb").read()]
+    check("P4 no file in the packages has Windows line endings", not crlf, f"{crlf}")
+
+
+def main():
+    global PKG
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--shell", action="append", help="shell to test with (default: mksh)")
+    ap.add_argument("--package", action="append", choices=sorted(PACKAGES), help="default: all")
+    ap.add_argument("--only", choices=("loop", "pace", "limits", "lmkd", "settings", "control", "packages"), help="one group of tests")
+    a = ap.parse_args()
+    groups = {"loop": loop_tests, "pace": pace_tests, "limits": limits_tests, "lmkd": lmkd_tests,
+              "settings": settings_tests, "control": control_tests}
+    # the loop and pace tests are written in the 16 GB numbers, which is what the 16gb and
+    # auto packages use on the simulated 16 GB device; limits_tests covers every package
+    sixteen_only = ("loop", "pace", "lmkd")
+    if a.only in (None, "packages"):
+        package_tests()
+    for shell in a.shell or ["mksh"]:
+        for PKG in a.package or ["16gb", "12gb", "8gb", "auto"]:
+            for name, fn in groups.items():
+                if a.only not in (None, name) or (name in sixteen_only and PKG not in ("16gb", "auto")):
+                    continue
+                fn(shell)
+    bad = [n for n, ok in RESULTS if not ok]
+    print(f"\n{len(RESULTS) - len(bad)}/{len(RESULTS)} passed" + (f"; FAILED: {bad}" if bad else ""))
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()

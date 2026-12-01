@@ -1,0 +1,9 @@
+scenario                   none       v1  current   drops/h v1 / current   script anomalies
+baseline                40/40     0/40     0/40        165 / 31            0
+download 20MB/s         40/40     0/40     0/40        168 / 91            0
+download 60MB/s         40/40     0/40     0/40        229 / 207           0
+restart the app       37/40     0/40     0/40         64 / 27            0
+sleep 10min + reload    39/40     0/40     0/40        288 / 15            0
+3GB offline at start    37/40     0/40     0/40        203 / 36            0
+3GB online at start     39/40     0/40     0/40         15 / 19            0
+spike x1.25+download    40/40     1/40     0/40        121 / 89            0

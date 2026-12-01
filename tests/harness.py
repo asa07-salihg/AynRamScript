@@ -1,0 +1,103 @@
+"""Test harness for the dropcache scripts.
+
+The tests run the real scripts. A copy is made in which
+  - the lines marked '# HOOK:...' are swapped, so that Python can play time, memory and
+    the watched app to the script, and
+  - the paths at the top point into a temporary directory.
+Nothing else is changed; the decision logic under test is the shipped one.
+"""
+import os
+import re
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PACKAGES = {name: os.path.join(ROOT, name, "AYNRAMSCRIPT") for name in ("16gb", "12gb", "8gb", "auto")}
+SCRIPT = PACKAGES["16gb"]                  # what research/ simulates by default
+
+# What a hooked line turns into. S, D and P are a tiny protocol on stdout/stdin:
+# the script says "S 3" (I want to sleep 3 s), "D" (drop now) or "P" (which pid has the
+# app?) and waits for the answer.
+HOOKS = {
+    "nap": "nap() { printf 'S %s\\n' \"$1\"; read -r _ack; }",
+    "drop": "dropnow() { printf 'D\\n'; read -r _ack; [ \"$_ack\" = ok ]; }",
+    "stamp": "stamp() { read -r _t < \"$SIMCLOCK\"; echo \"t=$_t\"; }",
+    "findapp": "findapp() { printf 'P\\n'; read -r app_pid; apid=$app_pid; app_name=${APPS%% *}; }",
+    "now": "    read -r now < \"$SIMCLOCK\"",
+}
+
+PATHS = {
+    "DIR=": 'DIR="$SIMDIR"',
+    "BOOTF=": 'BOOTF="$SIMBOOT"',
+    "MEMINFO=": 'MEMINFO="$SIMMEM"',
+    "PROCD=": 'PROCD="$SIMPROC"',
+    "PSIF=": 'PSIF="$SIMPSI"',
+    "IOPSIF=": 'IOPSIF="$SIMDIR/psi_io"',
+    "ZONEF=": 'ZONEF="$SIMDIR/zoneinfo"',
+    "PERFCONF=": 'PERFCONF="$SIMDIR/perfconfigstore.xml"',
+    "MEMSYS=": 'MEMSYS="$SIMSYS"',
+}
+
+
+def instrument_file(src, dst, overrides=None, keep=(), shell_drop_fail=False):
+    """Copies one script to dst with hooks and paths swapped. 'overrides' replaces the
+    value of 'KEY=value' lines; 'keep' names hooks to leave as shipped."""
+    out = []
+    for line in open(src).read().splitlines():
+        m = re.search(r"# HOOK:(\w+)", line)
+        if m and m.group(1) not in keep:
+            out.append(HOOKS[m.group(1)])
+            continue
+        for prefix, repl in PATHS.items():
+            if line.startswith(prefix):
+                line = repl
+        if line.startswith("DROPF=") and shell_drop_fail:
+            line = "DROPF=/nonexistent/drop_caches"
+        for k, v in (overrides or {}).items():
+            if re.match(rf"^{k}=", line):
+                line = re.sub(rf"^{k}=\S+", f"{k}={v}", line)
+        out.append(line)
+    with open(dst, "w", newline="\n") as f:
+        f.write("\n".join(out) + "\n")
+    return dst
+
+
+def instrument(src, workdir, overrides=None, shell_drop_fail=False, keep=()):
+    """Puts a hooked copy of the script into workdir and returns the path to run.
+    'src' is a package folder (body + tuning + ctl) or, for the old single-file
+    versions kept under research/data, one script file."""
+    dst = os.path.join(workdir, "dropcache_body.sh")
+    if os.path.isdir(src):
+        for name in ("dropcache_body.sh", "dropcache_tuning.sh", "dropcache_ctl.sh"):
+            instrument_file(os.path.join(src, name), os.path.join(workdir, name), overrides, keep, shell_drop_fail)
+    else:
+        instrument_file(src, dst, overrides, keep, shell_drop_fail)
+    return dst
+
+
+def sim_env(workdir, shell=None):
+    """Environment the hooked scripts read their paths from. With 'shell', a folder with
+    that shell under the name 'sh' is put first on PATH: on Android the scripts are
+    always run as 'sh', and dropcache_ctl.sh starts the body with 'sh' as well."""
+    env = dict(os.environ, SIMDIR=workdir, SIMBOOT=os.path.join(workdir, "boot_start.sh"),
+               SIMMEM=os.path.join(workdir, "meminfo"), SIMPROC=os.path.join(workdir, "proc"),
+               SIMCLOCK=os.path.join(workdir, "clock"), SIMPSI=os.path.join(workdir, "psi"),
+               SIMSYS=os.path.join(workdir, "sys"))
+    if shell:
+        env["PATH"] = os.path.dirname(as_sh(shell)) + os.pathsep + env["PATH"]
+    return env
+
+
+_SH = {}
+
+
+def as_sh(shell):
+    """Returns the path of a link named 'sh' that points at the given shell."""
+    if shell not in _SH:
+        import shutil
+        real = shutil.which(shell)
+        if not real:
+            raise SystemExit(f"shell not found: {shell}")
+        d = tempfile.mkdtemp(prefix="ddsh_")
+        os.symlink(real, os.path.join(d, "sh"))
+        _SH[shell] = os.path.join(d, "sh")
+    return _SH[shell]

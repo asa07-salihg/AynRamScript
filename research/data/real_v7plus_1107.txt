@@ -1,0 +1,238 @@
+11-28 11:07:28 start v7 uid=0 pid=32011 sh=@(#)MIRBSD KSH R59 2020/05/16 Android offline_blocks=16 online_movable=1
+11-28 11:07:28 DroidDeck started (pid 31591): onlined 16 blocks as Movable, offline now 0
+11-28 11:07:28 hb free 3400804kB filecache 5578772kB psi_full10 0.00 stall 0ms drops 0 offline_blocks 0
+11-28 11:08:28 hb free 3515572kB filecache 5578808kB psi_full10 0.00 stall 0ms drops 0 offline_blocks 0
+11-28 11:09:29 hb free 2866548kB filecache 5828936kB psi_full10 0.00 stall 34ms drops 0 offline_blocks 0
+11-28 11:09:51 drop(cache): free 2566252kB -> 6982168kB  filecache 5857404kB -> 1527760kB  psi_full10 0.00
+11-28 11:10:42 DroidDeck started (pid 4240): onlined 0 blocks as Movable, offline now 0
+11-28 11:10:42 hb free 6589216kB filecache 2002328kB psi_full10 0.00 stall 8ms drops 1 offline_blocks 0
+11-28 11:11:22 drop(cache): free 2346636kB -> 4411556kB  filecache 3821428kB -> 1747380kB  psi_full10 0.00
+11-28 11:11:35 drop(cache): free 1195336kB -> 3435664kB  filecache 3722004kB -> 1368568kB  psi_full10 0.00
+11-28 11:11:44 hb free 3322568kB filecache 1399868kB psi_full10 0.00 stall 0ms drops 3 offline_blocks 0
+11-28 11:12:15 drop(cache): free 2077556kB -> 2847608kB  filecache 2177216kB -> 1392012kB  psi_full10 0.00
+11-28 11:12:45 hb free 2802236kB filecache 1417300kB psi_full10 0.00 stall 2ms drops 4 offline_blocks 0
+11-28 11:12:48 drop(cache): free 1025236kB -> 2137576kB  filecache 2394656kB -> 1370888kB  psi_full10 0.00
+11-28 11:13:46 hb free 1949312kB filecache 1435224kB psi_full10 0.00 stall 6ms drops 5 offline_blocks 0
+11-28 11:14:46 hb free 1931980kB filecache 1439392kB psi_full10 0.00 stall 0ms drops 5 offline_blocks 0
+11-28 11:15:46 hb free 1949148kB filecache 1452376kB psi_full10 0.00 stall 0ms drops 5 offline_blocks 0
+11-28 11:16:47 hb free 1926028kB filecache 1456820kB psi_full10 0.00 stall 0ms drops 5 offline_blocks 0
+11-28 11:17:47 hb free 1897440kB filecache 1458548kB psi_full10 0.00 stall 0ms drops 5 offline_blocks 0
+11-28 11:18:47 hb free 1888336kB filecache 1462744kB psi_full10 0.00 stall 0ms drops 5 offline_blocks 0
+11-28 11:19:48 hb free 1844376kB filecache 1480876kB psi_full10 0.00 stall 0ms drops 5 offline_blocks 0
+11-28 11:20:48 hb free 1794804kB filecache 1490548kB psi_full10 0.00 stall 0ms drops 5 offline_blocks 0
+11-28 11:21:37 drop(floor): free 228184kB -> 1355424kB  filecache 2455484kB -> 1357976kB  psi_full10 0.36
+11-28 11:21:49 hb free 1249108kB filecache 1379792kB psi_full10 0.10 stall 51ms drops 6 offline_blocks 0
+11-28 11:22:49 hb free 1288096kB filecache 1385024kB psi_full10 0.00 stall 0ms drops 6 offline_blocks 0
+11-28 11:23:50 hb free 1281428kB filecache 1387740kB psi_full10 0.00 stall 0ms drops 6 offline_blocks 0
+11-28 11:24:50 hb free 998676kB filecache 1588336kB psi_full10 0.00 stall 1ms drops 6 offline_blocks 0
+11-28 11:24:50 drop(low): free 998676kB -> 1180688kB  filecache 1588336kB -> 1401064kB  psi_full10 0.00
+11-28 11:24:54 drop(low): free 1039224kB -> 1051448kB  filecache 1413200kB -> 1400460kB  psi_full10 0.00
+11-28 11:25:15 drop(low): free 1024016kB -> 1036744kB  filecache 1414348kB -> 1400004kB  psi_full10 0.00
+11-28 11:25:51 hb free 1066728kB filecache 1415736kB psi_full10 0.00 stall 0ms drops 9 offline_blocks 0
+11-28 11:26:00 drop(low): free 909716kB -> 1145220kB  filecache 1609912kB -> 1366248kB  psi_full10 0.00
+11-28 11:26:52 hb free 1142828kB filecache 1387336kB psi_full10 0.00 stall 0ms drops 10 offline_blocks 0
+11-28 11:27:40 drop(low): free 885564kB -> 1131188kB  filecache 1636048kB -> 1387508kB  psi_full10 0.00
+11-28 11:27:44 drop(low): free 730716kB -> 1177364kB  filecache 1812324kB -> 1363856kB  psi_full10 0.00
+11-28 11:27:53 hb free 1130628kB filecache 1377908kB psi_full10 0.00 stall 7ms drops 12 offline_blocks 0
+11-28 11:28:53 hb free 1128868kB filecache 1379224kB psi_full10 0.00 stall 0ms drops 12 offline_blocks 0
+11-28 11:29:53 hb free 1095520kB filecache 1380832kB psi_full10 0.00 stall 0ms drops 12 offline_blocks 0
+11-28 11:30:54 hb free 1093536kB filecache 1381696kB psi_full10 0.00 stall 0ms drops 12 offline_blocks 0
+11-28 11:31:18 drop(low): free 967432kB -> 932656kB  filecache 1406460kB -> 1422776kB  psi_full10 0.00
+11-28 11:31:43 drop(low): free 1043852kB -> 1153824kB  filecache 1479704kB -> 1365088kB  psi_full10 0.00
+11-28 11:31:55 hb free 1153468kB filecache 1377032kB psi_full10 0.00 stall 0ms drops 14 offline_blocks 0
+11-28 11:32:55 hb free 1157556kB filecache 1378296kB psi_full10 0.00 stall 0ms drops 14 offline_blocks 0
+11-28 11:33:55 hb free 1150852kB filecache 1386496kB psi_full10 0.00 stall 0ms drops 14 offline_blocks 0
+11-28 11:34:29 drop(low): free 880004kB -> 1080420kB  filecache 1569036kB -> 1386644kB  psi_full10 0.00
+11-28 11:34:32 drop(low): free 621416kB -> 1203344kB  filecache 1946624kB -> 1362456kB  psi_full10 0.00
+11-28 11:34:56 hb free 1157944kB filecache 1379648kB psi_full10 0.00 stall 2ms drops 16 offline_blocks 0
+11-28 11:35:57 hb free 1153460kB filecache 1384476kB psi_full10 0.00 stall 0ms drops 16 offline_blocks 0
+11-28 11:36:39 drop(floor): free 243708kB -> 1179388kB  filecache 2270808kB -> 1328544kB  psi_full10 0.18
+11-28 11:36:46 drop(low): free 989992kB -> 1011988kB  filecache 1344532kB -> 1325296kB  psi_full10 0.09
+11-28 11:36:58 hb free 1001044kB filecache 1339864kB psi_full10 0.02 stall 24ms drops 18 offline_blocks 0
+11-28 11:37:07 drop(low): free 965804kB -> 986080kB  filecache 1341220kB -> 1325576kB  psi_full10 0.01
+11-28 11:37:49 drop(low): free 987668kB -> 1052760kB  filecache 1388408kB -> 1326256kB  psi_full10 0.00
+11-28 11:37:58 hb free 1054072kB filecache 1339036kB psi_full10 0.00 stall 1ms drops 20 offline_blocks 0
+11-28 11:38:02 drop(low): free 434228kB -> 942556kB  filecache 1851780kB -> 1346076kB  psi_full10 0.00
+11-28 11:38:05 drop(low): free 362084kB -> 1065148kB  filecache 2024620kB -> 1321112kB  psi_full10 0.00
+11-28 11:38:08 drop(low): free 1034884kB -> 1045980kB  filecache 1336968kB -> 1320464kB  psi_full10 0.00
+11-28 11:38:30 drop(low): free 1020896kB -> 1037684kB  filecache 1336564kB -> 1320552kB  psi_full10 0.00
+11-28 11:39:00 hb free 1015692kB filecache 1335384kB psi_full10 0.00 stall 5ms drops 24 offline_blocks 0
+11-28 11:39:12 drop(low): free 1012320kB -> 1047268kB  filecache 1336152kB -> 1320288kB  psi_full10 0.00
+11-28 11:40:00 hb free 989904kB filecache 1335000kB psi_full10 0.00 stall 0ms drops 25 offline_blocks 0
+11-28 11:40:34 drop(low): free 989668kB -> 1001556kB  filecache 1335604kB -> 1320308kB  psi_full10 0.00
+11-28 11:41:01 hb free 910180kB filecache 1390668kB psi_full10 0.00 stall 0ms drops 26 offline_blocks 0
+11-28 11:42:01 hb free 903960kB filecache 1395880kB psi_full10 0.00 stall 0ms drops 26 offline_blocks 0
+11-28 11:42:35 drop(low): free 893180kB -> 968824kB  filecache 1396760kB -> 1322588kB  psi_full10 0.00
+11-28 11:43:02 hb free 952212kB filecache 1335624kB psi_full10 0.00 stall 0ms drops 27 offline_blocks 0
+11-28 11:44:03 hb free 510828kB filecache 1626332kB psi_full10 0.00 stall 10ms drops 27 offline_blocks 0
+11-28 11:44:03 drop(low): free 510828kB -> 906776kB  filecache 1626332kB -> 1350588kB  psi_full10 0.00
+11-28 11:45:03 hb free 853200kB filecache 1381416kB psi_full10 0.00 stall 0ms drops 28 offline_blocks 0
+11-28 11:46:04 hb free 839500kB filecache 1384572kB psi_full10 0.00 stall 0ms drops 28 offline_blocks 0
+11-28 11:46:04 drop(low): free 839500kB -> 872700kB  filecache 1384572kB -> 1353580kB  psi_full10 0.00
+11-28 11:47:04 hb free 871852kB filecache 1373240kB psi_full10 0.00 stall 0ms drops 29 offline_blocks 0
+11-28 11:47:29 drop(low): free 561160kB -> 848548kB  filecache 1671496kB -> 1376424kB  psi_full10 0.00
+11-28 11:47:32 drop(low): free 552940kB -> 898824kB  filecache 1696180kB -> 1352784kB  psi_full10 0.00
+11-28 11:47:44 drop(floor): free 303616kB -> 1082668kB  filecache 2085160kB -> 1301048kB  psi_full10 0.00
+11-28 11:48:00 drop(low): free 1047664kB -> 1068844kB  filecache 1319104kB -> 1300128kB  psi_full10 0.04
+11-28 11:48:06 hb free 1067160kB filecache 1312408kB psi_full10 0.02 stall 39ms drops 33 offline_blocks 0
+11-28 11:48:21 drop(low): free 1038216kB -> 1054708kB  filecache 1315944kB -> 1300056kB  psi_full10 0.00
+11-28 11:49:03 drop(low): free 1039352kB -> 1055520kB  filecache 1319248kB -> 1300076kB  psi_full10 0.00
+11-28 11:49:06 hb free 1065992kB filecache 1304080kB psi_full10 0.00 stall 0ms drops 35 offline_blocks 0
+11-28 11:50:07 hb free 816772kB filecache 1512088kB psi_full10 0.00 stall 0ms drops 35 offline_blocks 0
+11-28 11:50:10 drop(low): free 691140kB -> 1083808kB  filecache 1697328kB -> 1300624kB  psi_full10 0.00
+11-28 11:50:37 drop(low): free 1046872kB -> 1063792kB  filecache 1318540kB -> 1300076kB  psi_full10 0.00
+11-28 11:50:59 drop(low): free 1021788kB -> 1043848kB  filecache 1321156kB -> 1300652kB  psi_full10 0.00
+11-28 11:51:08 hb free 1052404kB filecache 1312460kB psi_full10 0.00 stall 0ms drops 38 offline_blocks 0
+11-28 11:51:44 drop(low): free 1041000kB -> 1053228kB  filecache 1314248kB -> 1300728kB  psi_full10 0.00
+11-28 11:52:08 hb free 1044520kB filecache 1314024kB psi_full10 0.00 stall 0ms drops 39 offline_blocks 0
+11-28 11:53:06 drop(low): free 1027692kB -> 1046588kB  filecache 1321844kB -> 1302604kB  psi_full10 0.00
+11-28 11:53:09 hb free 1033388kB filecache 1314308kB psi_full10 0.00 stall 0ms drops 40 offline_blocks 0
+11-28 11:54:10 hb free 1004240kB filecache 1366628kB psi_full10 0.00 stall 0ms drops 40 offline_blocks 0
+11-28 11:55:07 drop(low): free 965900kB -> 1035780kB  filecache 1373296kB -> 1303356kB  psi_full10 0.00
+11-28 11:55:10 hb free 1048588kB filecache 1307524kB psi_full10 0.00 stall 0ms drops 41 offline_blocks 0
+11-28 11:56:11 hb free 1032888kB filecache 1322324kB psi_full10 0.00 stall 0ms drops 41 offline_blocks 0
+11-28 11:56:38 drop(low): free 736932kB -> 933580kB  filecache 1565640kB -> 1335776kB  psi_full10 0.00
+11-28 11:56:41 drop(cache): free 238576kB -> 1195868kB  filecache 2238644kB -> 1282472kB  psi_full10 0.00
+11-28 11:57:12 hb free 1133028kB filecache 1301924kB psi_full10 0.00 stall 13ms drops 43 offline_blocks 0
+11-28 11:58:09 drop(low): free 1046088kB -> 1121548kB  filecache 1355484kB -> 1282428kB  psi_full10 0.00
+11-28 11:58:12 hb free 1123032kB filecache 1286836kB psi_full10 0.00 stall 0ms drops 44 offline_blocks 0
+11-28 11:59:13 hb free 1095488kB filecache 1299072kB psi_full10 0.00 stall 0ms drops 44 offline_blocks 0
+11-28 12:00:13 hb free 1086088kB filecache 1300312kB psi_full10 0.00 stall 0ms drops 44 offline_blocks 0
+11-28 12:01:13 hb free 1076392kB filecache 1301088kB psi_full10 0.00 stall 0ms drops 44 offline_blocks 0
+11-28 12:02:14 hb free 1094008kB filecache 1302200kB psi_full10 0.00 stall 0ms drops 44 offline_blocks 0
+11-28 12:03:14 hb free 840040kB filecache 1602280kB psi_full10 0.00 stall 2ms drops 44 offline_blocks 0
+11-28 12:03:14 drop(low): free 840040kB -> 1159568kB  filecache 1602280kB -> 1281656kB  psi_full10 0.00
+11-28 12:04:15 hb free 1125452kB filecache 1302628kB psi_full10 0.00 stall 0ms drops 45 offline_blocks 0
+11-28 12:04:27 drop(low): free 398768kB -> 996976kB  filecache 1978060kB -> 1281092kB  psi_full10 0.00
+11-28 12:04:49 drop(low): free 947088kB -> 968048kB  filecache 1304624kB -> 1282132kB  psi_full10 0.00
+11-28 12:05:16 hb free 987064kB filecache 1298296kB psi_full10 0.00 stall 0ms drops 47 offline_blocks 0
+11-28 12:05:28 drop(low): free 983488kB -> 994924kB  filecache 1298792kB -> 1282408kB  psi_full10 0.00
+11-28 12:06:16 hb free 938972kB filecache 1302680kB psi_full10 0.00 stall 0ms drops 48 offline_blocks 0
+11-28 12:06:50 drop(low): free 950068kB -> 970148kB  filecache 1305536kB -> 1282084kB  psi_full10 0.00
+11-28 12:07:17 hb free 215404kB filecache 2065532kB psi_full10 0.00 stall 9ms drops 49 offline_blocks 0
+11-28 12:07:17 drop(floor): free 215404kB -> 1028480kB  filecache 2065532kB -> 1279772kB  psi_full10 0.00
+11-28 12:08:18 hb free 993980kB filecache 1298844kB psi_full10 0.00 stall 0ms drops 50 offline_blocks 0
+11-28 12:08:36 drop(low): free 647644kB -> 1016148kB  filecache 1647356kB -> 1278176kB  psi_full10 0.00
+11-28 12:09:18 hb free 1021624kB filecache 1300316kB psi_full10 0.00 stall 1ms drops 51 offline_blocks 0
+11-28 12:10:19 hb free 1027696kB filecache 1300532kB psi_full10 0.00 stall 0ms drops 51 offline_blocks 0
+11-28 12:10:37 drop(low): free 1018184kB -> 1038020kB  filecache 1301596kB -> 1278192kB  psi_full10 0.00
+11-28 12:11:19 hb free 1030100kB filecache 1291380kB psi_full10 0.00 stall 0ms drops 52 offline_blocks 0
+11-28 12:12:17 drop(floor): free 262944kB -> 1019828kB  filecache 2036424kB -> 1278376kB  psi_full10 0.00
+11-28 12:12:20 hb free 1014852kB filecache 1289976kB psi_full10 0.00 stall 3ms drops 53 offline_blocks 0
+11-28 12:13:20 hb free 966212kB filecache 1328812kB psi_full10 0.00 stall 0ms drops 53 offline_blocks 0
+11-28 12:14:18 drop(low): free 925532kB -> 983668kB  filecache 1332812kB -> 1278452kB  psi_full10 0.00
+11-28 12:14:21 hb free 997892kB filecache 1287136kB psi_full10 0.00 stall 0ms drops 54 offline_blocks 0
+11-28 12:15:21 hb free 958164kB filecache 1293168kB psi_full10 0.00 stall 0ms drops 54 offline_blocks 0
+11-28 12:16:19 drop(floor): free 195652kB -> 1502752kB  filecache 2529576kB -> 1276964kB  psi_full10 0.00
+11-28 12:16:22 hb free 1333544kB filecache 1293020kB psi_full10 0.14 stall 37ms drops 55 offline_blocks 0
+11-28 12:16:50 drop(low): free 786776kB -> 1347184kB  filecache 1684704kB -> 1277016kB  psi_full10 0.00
+11-28 12:17:23 hb free 1300260kB filecache 1295148kB psi_full10 0.00 stall 7ms drops 56 offline_blocks 0
+11-28 12:18:23 hb free 1306556kB filecache 1295468kB psi_full10 0.00 stall 0ms drops 56 offline_blocks 0
+11-28 12:19:24 hb free 1305936kB filecache 1295808kB psi_full10 0.00 stall 0ms drops 56 offline_blocks 0
+11-28 12:20:24 hb free 1305760kB filecache 1296244kB psi_full10 0.00 stall 0ms drops 56 offline_blocks 0
+11-28 12:20:46 drop(low): free 715564kB -> 1387448kB  filecache 1948580kB -> 1276496kB  psi_full10 0.00
+11-28 12:21:25 hb free 1384368kB filecache 1295680kB psi_full10 0.00 stall 7ms drops 57 offline_blocks 0
+11-28 12:22:25 hb free 1344056kB filecache 1301124kB psi_full10 0.00 stall 0ms drops 57 offline_blocks 0
+11-28 12:23:17 drop(low): free 1010032kB -> 1282436kB  filecache 1590916kB -> 1312976kB  psi_full10 0.00
+11-28 12:23:20 drop(low): free 1029444kB -> 1456160kB  filecache 1705316kB -> 1275520kB  psi_full10 0.00
+11-28 12:23:26 hb free 1424620kB filecache 1288208kB psi_full10 0.00 stall 11ms drops 59 offline_blocks 0
+11-28 12:24:27 hb free 1425056kB filecache 1299440kB psi_full10 0.00 stall 0ms drops 59 offline_blocks 0
+11-28 12:25:27 hb free 1454652kB filecache 1306348kB psi_full10 0.00 stall 0ms drops 59 offline_blocks 0
+11-28 12:26:27 hb free 1416948kB filecache 1310784kB psi_full10 0.00 stall 0ms drops 59 offline_blocks 0
+11-28 12:26:55 drop(low): free 718088kB -> 1178036kB  filecache 1805292kB -> 1339672kB  psi_full10 0.00
+11-28 12:26:58 drop(low): free 861280kB -> 1187300kB  filecache 1605400kB -> 1275464kB  psi_full10 0.00
+11-28 12:27:01 drop(low): free 1010164kB -> 1016824kB  filecache 1287304kB -> 1275760kB  psi_full10 0.00
+11-28 12:27:23 drop(low): free 805272kB -> 886376kB  filecache 1442552kB -> 1361672kB  psi_full10 0.00
+11-28 12:27:29 hb free 864728kB filecache 1374072kB psi_full10 0.00 stall 9ms drops 63 offline_blocks 0
+11-28 12:28:02 drop(low): free 798692kB -> 829264kB  filecache 1399076kB -> 1368136kB  psi_full10 0.00
+11-28 12:28:29 hb free 833240kB filecache 1381112kB psi_full10 0.00 stall 2ms drops 64 offline_blocks 0
+11-28 12:29:24 drop(low): free 808204kB -> 919548kB  filecache 1381252kB -> 1276184kB  psi_full10 0.00
+11-28 12:29:30 hb free 921620kB filecache 1286248kB psi_full10 0.00 stall 0ms drops 65 offline_blocks 0
+11-28 12:30:30 hb free 924472kB filecache 1293240kB psi_full10 0.00 stall 0ms drops 65 offline_blocks 0
+11-28 12:31:25 drop(low): free 858680kB -> 943352kB  filecache 1367708kB -> 1283212kB  psi_full10 0.00
+11-28 12:31:31 hb free 921148kB filecache 1297208kB psi_full10 0.00 stall 0ms drops 66 offline_blocks 0
+11-28 12:32:31 hb free 899136kB filecache 1304712kB psi_full10 0.00 stall 0ms drops 66 offline_blocks 0
+11-28 12:33:26 drop(low): free 870216kB -> 892884kB  filecache 1305028kB -> 1283696kB  psi_full10 0.00
+11-28 12:33:32 hb free 928864kB filecache 1295624kB psi_full10 0.00 stall 0ms drops 67 offline_blocks 0
+11-28 12:34:32 hb free 916548kB filecache 1303344kB psi_full10 0.00 stall 0ms drops 67 offline_blocks 0
+11-28 12:35:27 drop(low): free 897352kB -> 918972kB  filecache 1306060kB -> 1284864kB  psi_full10 0.00
+11-28 12:35:33 hb free 919100kB filecache 1298428kB psi_full10 0.00 stall 0ms drops 68 offline_blocks 0
+11-28 12:35:42 drop(floor): free 298088kB -> 1053348kB  filecache 2046124kB -> 1285304kB  psi_full10 0.00
+11-28 12:35:46 drop(low): free 1026088kB -> 1037732kB  filecache 1298868kB -> 1284048kB  psi_full10 0.00
+11-28 12:36:07 drop(low): free 1013732kB -> 1031760kB  filecache 1301076kB -> 1283404kB  psi_full10 0.00
+11-28 12:36:34 hb free 1013228kB filecache 1300300kB psi_full10 0.00 stall 12ms drops 71 offline_blocks 0
+11-28 12:36:49 drop(low): free 1028080kB -> 1046812kB  filecache 1300704kB -> 1283284kB  psi_full10 0.00
+11-28 12:37:35 hb free 1026324kB filecache 1298208kB psi_full10 0.00 stall 0ms drops 72 offline_blocks 0
+11-28 12:37:53 drop(floor): free 378840kB -> 925616kB  filecache 1830284kB -> 1282956kB  psi_full10 0.00
+11-28 12:38:35 hb free 851280kB filecache 1307044kB psi_full10 0.00 stall 4ms drops 73 offline_blocks 0
+11-28 12:39:36 hb free 838408kB filecache 1316252kB psi_full10 0.00 stall 1ms drops 73 offline_blocks 0
+11-28 12:39:54 drop(low): free 822328kB -> 848388kB  filecache 1316276kB -> 1286636kB  psi_full10 0.00
+11-28 12:40:36 hb free 877716kB filecache 1312104kB psi_full10 0.00 stall 0ms drops 74 offline_blocks 0
+11-28 12:41:37 hb free 859360kB filecache 1314172kB psi_full10 0.00 stall 0ms drops 74 offline_blocks 0
+11-28 12:41:55 drop(low): free 866612kB -> 890132kB  filecache 1314180kB -> 1288456kB  psi_full10 0.00
+11-28 12:41:58 drop(low): free 359532kB -> 897072kB  filecache 1824856kB -> 1287156kB  psi_full10 0.00
+11-28 12:42:38 hb free 1036172kB filecache 1301452kB psi_full10 0.00 stall 1ms drops 76 offline_blocks 0
+11-28 12:43:38 hb free 1046088kB filecache 1301784kB psi_full10 0.00 stall 0ms drops 76 offline_blocks 0
+11-28 12:43:59 drop(low): free 1021312kB -> 1039324kB  filecache 1302460kB -> 1287096kB  psi_full10 0.00
+11-28 12:44:39 hb free 972864kB filecache 1341676kB psi_full10 0.00 stall 0ms drops 77 offline_blocks 0
+11-28 12:45:39 hb free 932264kB filecache 1350912kB psi_full10 0.00 stall 0ms drops 77 offline_blocks 0
+11-28 12:46:00 drop(low): free 932244kB -> 1021672kB  filecache 1350932kB -> 1287228kB  psi_full10 0.00
+11-28 12:46:40 hb free 996224kB filecache 1304904kB psi_full10 0.00 stall 0ms drops 78 offline_blocks 0
+11-28 12:46:43 drop(floor): free 189832kB -> 1080944kB  filecache 1967384kB -> 1279500kB  psi_full10 0.00
+11-28 12:46:46 drop(low): free 612852kB -> 687100kB  filecache 1341260kB -> 1280292kB  psi_full10 0.00
+11-28 12:47:08 drop(low): free 633364kB -> 660488kB  filecache 1308572kB -> 1280296kB  psi_full10 0.00
+11-28 12:47:41 hb free 670820kB filecache 1294896kB psi_full10 0.00 stall 22ms drops 81 offline_blocks 0
+11-28 12:47:47 drop(low): free 645684kB -> 664596kB  filecache 1300556kB -> 1281420kB  psi_full10 0.00
+11-28 12:48:41 hb free 568692kB filecache 1347852kB psi_full10 0.00 stall 0ms drops 82 offline_blocks 0
+11-28 12:49:09 drop(low): free 507432kB -> 619928kB  filecache 1392348kB -> 1282636kB  psi_full10 0.00
+11-28 12:49:42 hb free 574176kB filecache 1345420kB psi_full10 0.00 stall 0ms drops 83 offline_blocks 0
+11-28 12:50:19 drop(floor): free 390660kB -> 484628kB  filecache 1374000kB -> 1282556kB  psi_full10 0.00
+11-28 12:50:43 hb free 484020kB filecache 1299564kB psi_full10 0.00 stall 0ms drops 84 offline_blocks 0
+11-28 12:51:07 drop(floor): free 264604kB -> 301544kB  filecache 1320516kB -> 1278656kB  psi_full10 0.00
+11-28 12:51:13 drop(floor): free 293948kB -> 313512kB  filecache 1296440kB -> 1279916kB  psi_full10 0.00
+11-28 12:51:20 drop(floor): free 273920kB -> 293616kB  filecache 1296140kB -> 1278228kB  psi_full10 0.00
+11-28 12:51:26 drop(floor): free 329144kB -> 345924kB  filecache 1295560kB -> 1278944kB  psi_full10 0.00
+11-28 12:51:32 drop(floor): free 309732kB -> 326396kB  filecache 1298168kB -> 1278800kB  psi_full10 0.00
+11-28 12:51:38 drop(floor): free 313220kB -> 330136kB  filecache 1295640kB -> 1278480kB  psi_full10 0.00
+11-28 12:51:44 hb free 320892kB filecache 1295640kB psi_full10 0.00 stall 6ms drops 90 offline_blocks 0
+11-28 12:51:44 drop(floor): free 320892kB -> 337084kB  filecache 1295640kB -> 1278684kB  psi_full10 0.00
+11-28 12:51:51 drop(floor): free 300488kB -> 317720kB  filecache 1296984kB -> 1278492kB  psi_full10 0.00
+11-28 12:51:57 drop(floor): free 296620kB -> 311208kB  filecache 1296020kB -> 1279080kB  psi_full10 0.00
+11-28 12:52:03 drop(floor): free 340188kB -> 357088kB  filecache 1296940kB -> 1278536kB  psi_full10 0.00
+11-28 12:52:09 drop(floor): free 325824kB -> 340580kB  filecache 1297416kB -> 1278108kB  psi_full10 0.00
+11-28 12:52:16 drop(floor): free 327860kB -> 343696kB  filecache 1297420kB -> 1278880kB  psi_full10 0.00
+11-28 12:52:22 drop(floor): free 330564kB -> 345292kB  filecache 1295996kB -> 1280488kB  psi_full10 0.00
+11-28 12:52:28 drop(floor): free 320456kB -> 330944kB  filecache 1296504kB -> 1279420kB  psi_full10 0.00
+11-28 12:52:34 drop(floor): free 311080kB -> 327560kB  filecache 1297756kB -> 1278744kB  psi_full10 0.00
+11-28 12:52:41 drop(floor): free 321832kB -> 339144kB  filecache 1296452kB -> 1278760kB  psi_full10 0.00
+11-28 12:52:44 hb free 337664kB filecache 1293468kB psi_full10 0.00 stall 0ms drops 100 offline_blocks 0
+11-28 12:52:47 drop(floor): free 337628kB -> 354920kB  filecache 1297396kB -> 1278632kB  psi_full10 0.00
+11-28 12:52:53 drop(floor): free 344336kB -> 361004kB  filecache 1296556kB -> 1278556kB  psi_full10 0.00
+11-28 12:52:59 drop(floor): free 328140kB -> 345564kB  filecache 1296528kB -> 1278980kB  psi_full10 0.00
+11-28 12:53:06 drop(floor): free 329148kB -> 345040kB  filecache 1298628kB -> 1278696kB  psi_full10 0.00
+11-28 12:53:12 drop(floor): free 340200kB -> 356260kB  filecache 1296292kB -> 1278928kB  psi_full10 0.00
+11-28 12:53:18 drop(floor): free 335368kB -> 356464kB  filecache 1297320kB -> 1279096kB  psi_full10 0.00
+11-28 12:53:24 drop(floor): free 322712kB -> 337840kB  filecache 1296344kB -> 1280764kB  psi_full10 0.00
+11-28 12:53:30 drop(floor): free 322820kB -> 339356kB  filecache 1296020kB -> 1280376kB  psi_full10 0.00
+11-28 12:53:37 drop(floor): free 330924kB -> 347060kB  filecache 1297608kB -> 1278744kB  psi_full10 0.00
+11-28 12:53:43 drop(floor): free 310164kB -> 326860kB  filecache 1296472kB -> 1278832kB  psi_full10 0.00
+11-28 12:53:46 hb free 318836kB filecache 1286124kB psi_full10 0.00 stall 0ms drops 110 offline_blocks 0
+11-28 12:53:49 drop(floor): free 324124kB -> 341536kB  filecache 1297392kB -> 1278932kB  psi_full10 0.00
+11-28 12:53:55 drop(floor): free 319776kB -> 340732kB  filecache 1296020kB -> 1278884kB  psi_full10 0.00
+11-28 12:54:02 drop(floor): free 301252kB -> 318868kB  filecache 1297328kB -> 1278608kB  psi_full10 0.00
+11-28 12:54:08 drop(floor): free 335960kB -> 353924kB  filecache 1296824kB -> 1278924kB  psi_full10 0.00
+11-28 12:54:14 drop(floor): free 324084kB -> 335116kB  filecache 1295500kB -> 1278900kB  psi_full10 0.00
+11-28 12:54:20 drop(floor): free 325404kB -> 342588kB  filecache 1295724kB -> 1279084kB  psi_full10 0.00
+11-28 12:54:26 drop(floor): free 339192kB -> 346236kB  filecache 1290460kB -> 1279100kB  psi_full10 0.00
+11-28 12:54:33 drop(floor): free 322224kB -> 335928kB  filecache 1290464kB -> 1280480kB  psi_full10 0.00
+11-28 12:54:39 drop(floor): free 329084kB -> 341816kB  filecache 1291960kB -> 1279912kB  psi_full10 0.00
+11-28 12:54:45 drop(floor): free 330904kB -> 342628kB  filecache 1290376kB -> 1278936kB  psi_full10 0.00
+11-28 12:54:48 hb free 325580kB filecache 1290136kB psi_full10 0.00 stall 0ms drops 120 offline_blocks 0
+11-28 12:54:51 drop(floor): free 305664kB -> 316736kB  filecache 1291840kB -> 1280060kB  psi_full10 0.00
+11-28 12:54:58 drop(floor): free 310912kB -> 321632kB  filecache 1290668kB -> 1278952kB  psi_full10 0.00
+11-28 12:55:01 drop(cache): free 156632kB -> 1044188kB  filecache 2082452kB -> 1196244kB  psi_full10 0.36
+11-28 12:55:07 drop(floor): free 324132kB -> 335160kB  filecache 1225544kB -> 1196420kB  psi_full10 0.19
+11-28 12:55:13 drop(floor): free 307468kB -> 329828kB  filecache 1215732kB -> 1194916kB  psi_full10 0.10
+11-28 12:55:20 drop(floor): free 288788kB -> 305856kB  filecache 1210868kB -> 1195068kB  psi_full10 0.05
+11-28 12:55:26 drop(floor): free 335024kB -> 513496kB  filecache 1361872kB -> 1182288kB  psi_full10 0.03
+11-28 12:55:50 hb free 5278192kB filecache 1375236kB psi_full10 0.00 stall 86ms drops 127 offline_blocks 0

@@ -1,0 +1,401 @@
+#!/system/bin/sh
+# dropcache_body.sh - the part that stays running in the background.
+#
+# WHAT IT DOES
+#   While a watched app (see APPS below) is open, it looks at the
+#   memory every few seconds. When free memory is getting low and file cache has piled
+#   up, it tells the kernel to throw that cache away:
+#       echo 1 > /proc/sys/vm/drop_caches
+#   Only clean copies of files that are still on storage are dropped, so nothing is lost.
+#   Started with "plus", it also switches on RAM that the chipset keeps parked.
+#
+# WHAT IT LEAVES ALONE
+#   No setting is changed and none of your files is touched. It writes a log and a lock
+#   folder to /data/local/tmp, and a reboot undoes everything it did.
+#
+# HOW IT GETS STARTED
+#   dropcache_ctl.sh copies it to /data/local/tmp and runs:  sh dropcache_body.sh [plus]
+#
+# WHERE THINGS ARE
+#   The limits and timings:   dropcache_tuning.sh (next to this file)
+#   Your own settings:        dropcache.conf      (optional)
+#   In this file:  1 paths   2 helpers   3 reading the system   4 settings
+#                  5 the decision   6 acting   7 the main loop
+
+VERSION=8.0
+umask 022                         # the log has to be readable over adb
+
+# ---- 1. Paths -------------------------------------------------------------------------
+DIR=/data/local/tmp
+MEMINFO=/proc/meminfo
+DROPF=/proc/sys/vm/drop_caches
+PROCD=/proc
+PSIF=/proc/pressure/memory
+IOPSIF=/proc/pressure/io
+ZONEF=/proc/zoneinfo
+MEMSYS=/sys/devices/system/memory
+PERFCONF=/vendor/etc/perf/perfconfigstore.xml     # Qualcomm's settings for lmkd, read only
+
+LOG=$DIR/dropcache_log.txt
+STOP=$DIR/dropcache_stop          # creating this file stops the script
+LOCKD=$DIR/dropcache.lock         # exists while the script runs and holds its pid
+CONF=$DIR/dropcache.conf
+TUNEF=$DIR/dropcache_tuning.sh
+
+# Apps to watch. The process name of an Android app is its package name.
+# The default is DroidDeck. More can be listed in dropcache.conf.
+APPS=com.droiddeck.launcher
+
+# plus = also switch parked RAM on. "ONLINE_MOVABLE=1" is how launchers before 8.0 ask for it.
+PLUS=${ONLINE_MOVABLE:-0}
+[ "$1" = plus ] && PLUS=1
+
+# ---- 2. Helpers -----------------------------------------------------------------------
+# The lines marked HOOK are replaced by the tests, so that they can play time and memory
+# to the script. Keep each of them on one line.
+nap() { sleep "$1"; }                                         # HOOK:nap
+dropnow() { echo 1 > "$DROPF"; }                              # HOOK:drop
+stamp() { date '+%m-%d %T'; }                                 # HOOK:stamp
+findapp() { app_pid=; for app_name in $APPS; do set -- $(pidof "$app_name" 2>/dev/null); [ -n "$1" ] && { app_pid=$1; return 0; }; done; app_name=; }  # HOOK:findapp
+
+# Adds a line to the log. The size is counted here instead of asking "wc" every time.
+log() {
+  line="$(stamp) $*"
+  echo "$line" >> "$LOG"
+  log_bytes=$((log_bytes + ${#line} + 1))
+  if [ $log_bytes -gt $LOGMAX ]; then
+    tail -c $((LOGMAX / 2)) "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
+    log_bytes=$((LOGMAX / 2))
+  fi
+}
+
+# Is pid $1 a running copy of this script? A pid that now belongs to something else
+# (after a reboot) does not count.
+is_our_copy() {
+  [ -r "/proc/$1/cmdline" ] && grep -q dropcache_body "/proc/$1/cmdline" 2>/dev/null
+}
+
+# ---- 3. Reading the system (shell builtins only, so a check starts no process) ---------
+# -> $free_kb (MemFree) and $cache_kb (file cache: active + inactive file pages)
+read_memory() {
+  free_kb=; cache_kb=0
+  [ -r "$MEMINFO" ] || return 1
+  while read -r key value rest; do
+    case $key in
+      MemFree:) free_kb=$value ;;
+      'Active(file):'|'Inactive(file):') cache_kb=$((cache_kb + value)) ;;
+    esac
+  done < "$MEMINFO"
+  case $free_kb in ''|*[!0-9]*) return 1 ;; esac
+  return 0
+}
+
+# -> $ram_kb (MemTotal), 0 if it cannot be read
+read_ram() {
+  ram_kb=0
+  [ -r "$MEMINFO" ] || return 0
+  while read -r key value rest; do
+    if [ "$key" = MemTotal: ]; then ram_kb=$value; break; fi
+  done < "$MEMINFO"
+  case $ram_kb in ''|*[!0-9]*) ram_kb=0 ;; esac
+}
+
+# Memory pressure (PSI) -> $psi_full10 (% of the last 10 s everything was stalled on
+# memory) and $psi_total (stalled time since boot, in microseconds)
+read_pressure() {
+  psi_full10=-; psi_total=0
+  [ -r "$PSIF" ] || return 1
+  while read -r kind avg10 avg60 avg300 total; do
+    case $kind in
+      full) psi_full10=${avg10#avg10=}; psi_total=${total#total=} ;;
+    esac
+  done < "$PSIF"
+  case $psi_total in ''|*[!0-9]*) psi_total=0 ;; esac
+  return 0
+}
+
+# Storage pressure -> $io_some10 (% of the last 10 s some task waited for storage). After a
+# drop the game reads files back in; if that hurts, it shows here.
+read_io_pressure() {
+  io_some10=-
+  [ -r "$IOPSIF" ] || return 1
+  while read -r kind avg10 rest; do
+    [ "$kind" = some ] && io_some10=${avg10#avg10=}
+  done < "$IOPSIF"
+  return 0
+}
+
+# The kernel keeps memory in zones. Android's low memory killer (lmkd) compares the free
+# pages of the zones it counts with a watermark: the largest "high" value plus the largest
+# "protection" value, times a boost factor set by the vendor. Games ask for GPU memory,
+# which cannot come from the Movable zone, so the free memory outside Movable is the
+# number that matters. This only measures; no decision in this script depends on it yet.
+# -> $normal_free_kb (free outside the Movable zone), $zone_high, $zone_prot (pages)
+read_zones() {
+  normal_free_kb=-; zone_high=0; zone_prot=0
+  [ -r "$ZONEF" ] || return 1
+  nonmovable=0; zone=; z_free=0; z_high=0; z_present=0
+  while read -r a b c rest; do
+    case $a in
+      Node) zone=$rest ;;                               # "Node 0, zone Normal"
+      pages) [ "$b" = free ] && z_free=$c ;;            # "pages free 1235826"
+      high) z_high=$b ;;
+      present)
+        z_present=$b
+        [ "$zone" != Movable ] && nonmovable=$((nonmovable + z_free)) ;;
+      protection:)                                      # "protection: (0, 0, 8192)"
+        if [ "$z_present" -gt 0 ]; then
+          [ $z_high -gt $zone_high ] && zone_high=$z_high
+          old_ifs=$IFS; IFS=' ,()'; set -- $b $c $rest; IFS=$old_ifs
+          for pages in "$@"; do
+            case $pages in ''|*[!0-9]*) continue ;; esac
+            [ $pages -gt $zone_prot ] && zone_prot=$pages
+          done
+        fi ;;
+    esac
+  done < "$ZONEF"
+  normal_free_kb=$((nonmovable * 4))                    # 4 kB pages
+  return 0
+}
+
+# Writes lmkd's watermark for this device to the log. It moves when memory blocks are
+# switched on, because "protection" grows with the size of the Movable zone.
+log_lmkd_line() {
+  if read_zones; then
+    log "lmkd line $((lmkd_boost * (zone_high + zone_prot) * 4))kB = boost $lmkd_boost x (high $zone_high + protection $zone_prot pages), free outside Movable ${normal_free_kb}kB"
+  else
+    log "lmkd line unknown: cannot read $ZONEF"
+  fi
+}
+
+# RAM is split into blocks (128 MB each on the Thor). Qualcomm's mem-offline driver keeps
+# some of them switched off to save power. -> $offline_blocks
+count_offline_blocks() {
+  offline_blocks=0
+  for block in "$MEMSYS"/memory*; do
+    [ -r "$block/state" ] || continue
+    read -r state < "$block/state"
+    [ "$state" = offline ] && offline_blocks=$((offline_blocks + 1))
+  done
+}
+
+# ---- 4. Settings ----------------------------------------------------------------------
+is_number() { case $1 in ''|*[!0-9]*) return 1 ;; esac; [ ${#1} -le 5 ]; }
+
+# Reads KEY=VALUE lines from dropcache.conf. The file is never run as a script: only the
+# keys listed here are accepted, and only digits (or package names for APPS) as values.
+read_config() {
+  [ -r "$CONF" ] || return 0
+  cr=$(printf '\r')
+  line_no=0
+  while IFS= read -r text || [ -n "$text" ]; do
+    line_no=$((line_no + 1))
+    text=${text%"$cr"}                               # file saved on Windows
+    case $text in ''|'#'*) continue ;; esac
+    key=${text%%=*}; value=${text#*=}
+    value=${value%%#*}                               # a comment may follow the value
+    key=${key%"${key##*[! ]}"}                       # cut spaces around both
+    value=${value#"${value%%[! ]*}"}; value=${value%"${value##*[! ]}"}
+    ok=1
+    case $key in
+      APPS)
+        case $value in
+          ''|*[!A-Za-z0-9._,\ ]*) ok=0 ;;
+          *) old_ifs=$IFS; IFS=' ,'; set -- $value; IFS=$old_ifs; APPS=$* ;;
+        esac ;;
+      HIGH_MB)      if is_number "$value"; then HIGH_KB=$((value * 1024)); else ok=0; fi ;;
+      CAP_MB)       if is_number "$value"; then CAP_KB=$((value * 1024)); else ok=0; fi ;;
+      LOW_MB)       if is_number "$value"; then LOW_KB=$((value * 1024)); else ok=0; fi ;;
+      LOW_NEW_MB)   if is_number "$value"; then LOW_NEW_KB=$((value * 1024)); else ok=0; fi ;;
+      FLOOR_MB)     if is_number "$value"; then FLOOR_KB=$((value * 1024)); else ok=0; fi ;;
+      FLOOR_NEW_MB) if is_number "$value"; then FLOOR_NEW_KB=$((value * 1024)); else ok=0; fi ;;
+      REREAD_MB)    if is_number "$value"; then REREAD_KB=$((value * 1024)); else ok=0; fi ;;
+      FAST_POLL)    if is_number "$value" && [ "$value" -ge 1 ] && [ "$value" -le 60 ]; then FAST_POLL=$value; else ok=0; fi ;;
+      *) ok=0 ;;
+    esac
+    [ $ok = 0 ] && log "dropcache.conf: line $line_no ignored"
+  done < "$CONF"
+  return 0
+}
+
+# ---- 5. The decision ------------------------------------------------------------------
+# Should the cache be dropped now? Sets $why to floor, cache or low, or leaves it empty.
+#
+# A drop can only free what was cached since the last drop. What a drop leaves behind
+# ($kept_kb) is program code that is in use; asking again does not free it. So every rule
+# looks at $new_kb, the cache on top of that, and a drop that cannot help is skipped.
+decide() {
+  why=
+  [ $cache_kb -lt $kept_kb ] && kept_kb=$cache_kb
+
+  # Files that are read back in. If the last drop freed only a little and the cache has
+  # since climbed back to where it was before that drop, the game read the same files
+  # again. Dropping them once more would only make it read them a third time, so they
+  # are counted as kept from here on.
+  if [ $last_freed_kb -lt $REREAD_KB ] && [ $cache_kb -le $((cache_at_drop_kb + REREAD_KB / 4)) ]; then
+    kept_kb=$cache_kb
+  fi
+
+  new_kb=$((cache_kb - kept_kb))
+  quiet_for=$((now - last_drop))
+
+  if [ $free_kb -lt $FLOOR_KB ] && { [ $new_kb -ge $FLOOR_NEW_KB ] || [ $quiet_for -ge $FALLBACK ]; }; then
+    why=floor
+  elif [ $free_kb -lt $HIGH_KB ] && [ $new_kb -gt $CAP_KB ]; then
+    why=cache
+  elif [ $free_kb -lt $LOW_KB ] && [ $new_kb -ge $LOW_NEW_KB ] && [ $quiet_for -ge $LOW_GAP ]; then
+    why=low
+  fi
+}
+
+# ---- 6. Acting ------------------------------------------------------------------------
+# Drops the cache and logs what that freed. Returns 1 if the kernel refused.
+drop_cache() {
+  before_kb=$free_kb; cache_before_kb=$cache_kb
+  read_zones; normal_before_kb=$normal_free_kb
+  dropnow 2>/dev/null || return 1
+  read_memory || free_kb=$before_kb
+  kept_kb=$cache_kb; last_drop=$now; drops=$((drops + 1))
+  cache_at_drop_kb=$cache_before_kb; last_freed_kb=$((cache_before_kb - cache_kb))
+  read_pressure
+  log "drop($why): free ${before_kb}kB -> ${free_kb}kB  filecache ${cache_before_kb}kB -> ${cache_kb}kB  psi_full10 ${psi_full10} normal_free ${normal_before_kb}kB"
+  return 0
+}
+
+# plus: switches parked blocks on, in the Movable zone. This is the operation the
+# mem-offline driver does itself once memory is short; here it happens before the game
+# needs it. The driver parks the blocks again later by itself. -> $onlined
+online_parked_blocks() {
+  onlined=0
+  for block in "$MEMSYS"/memory*; do
+    [ -r "$block/state" ] || continue
+    read -r state < "$block/state"
+    [ "$state" = offline ] || continue
+    zones=
+    [ -r "$block/valid_zones" ] && read -r zones < "$block/valid_zones"
+    case " $zones " in *" Movable "*) ;; *) continue ;; esac
+    if echo online_movable > "$block/state" 2>/dev/null; then onlined=$((onlined + 1)); fi
+  done
+}
+
+# One status line per minute while an app is open.
+heartbeat() {
+  [ $HEARTBEAT -gt 0 ] && [ $((now - last_beat)) -ge $HEARTBEAT ] || return 0
+  read_pressure
+  read_io_pressure
+  read_zones
+  count_offline_blocks
+  stall_ms=$(( (psi_total - beat_total) / 1000 ))
+  [ $beat_total -eq 0 ] && stall_ms=0
+  log "hb free ${free_kb}kB filecache ${cache_kb}kB psi_full10 ${psi_full10} stall ${stall_ms}ms drops ${drops} offline_blocks ${offline_blocks} normal_free ${normal_free_kb}kB io_some10 ${io_some10}"
+  last_beat=$now; beat_total=$psi_total
+}
+
+# ---- 7. The main loop -----------------------------------------------------------------
+# Only one copy may run. The lock is a folder because creating a folder either works or
+# fails as a whole. A lock left over from before a reboot is replaced.
+take_lock() {
+  if ! mkdir "$LOCKD" 2>/dev/null; then
+    old_pid=
+    [ -r "$LOCKD/pid" ] && read -r old_pid < "$LOCKD/pid"
+    case $old_pid in ''|*[!0-9]*) old_pid=0 ;; esac
+    if is_our_copy "$old_pid"; then
+      log "already running (pid $old_pid), not starting again"
+      return 1
+    fi
+    rm -rf "$LOCKD"
+    mkdir "$LOCKD" 2>/dev/null || return 1
+  fi
+  echo $$ > "$LOCKD/pid"
+  chmod 777 "$LOCKD" 2>/dev/null; chmod 666 "$LOCKD/pid" 2>/dev/null   # so adb can clean it up
+  trap 'rm -rf "$LOCKD"' EXIT
+  trap 'exit 0' INT TERM HUP
+  return 0
+}
+
+main() {
+  if [ ! -r "$TUNEF" ]; then
+    echo "$(stamp) cannot start: $TUNEF is missing. Copy the whole AYNRAMSCRIPT folder again." >> "$LOG"
+    return 1
+  fi
+  . "$TUNEF"                       # the limits and timings
+  log_bytes=0
+  [ -r "$LOG" ] && log_bytes=$(wc -c < "$LOG")
+  case $log_bytes in ''|*[!0-9]*) log_bytes=0 ;; esac
+
+  take_lock || return 0
+  rm -f "$STOP"
+  read_ram
+  tune
+  read_config
+  count_offline_blocks
+  log "start v$VERSION $TUNING plus=$PLUS uid=$(id -u) pid=$$ sh=${KSH_VERSION:-unknown} offline_blocks=$offline_blocks"
+  log "ram ${ram_kb}kB limits ${limits} high ${HIGH_KB} cap ${CAP_KB} low ${LOW_KB}/${LOW_NEW_KB} floor ${FLOOR_KB}/${FLOOR_NEW_KB} apps $APPS"
+  [ -n "$tune_note" ] && log "note: $tune_note"
+  lmkd_boost=$(sed -n 's/.*ro\.lmk\.nstrat_wmark_boost_factor" *Value="\([0-9][0-9]*\)".*/\1/p' "$PERFCONF" 2>/dev/null)
+  case $lmkd_boost in ''|*[!0-9]*) lmkd_boost=1 ;; esac      # lmkd's own default
+  log_lmkd_line
+
+  app_pid=; app_name=; seen_pid=; checks=0
+  kept_kb=0; last_drop=-100000; drops=0; failed=0
+  cache_at_drop_kb=0; last_freed_kb=$REREAD_KB       # no drop yet, nothing to compare with
+  last_beat=-100000; beat_total=0
+
+  while :; do
+    if [ -f "$STOP" ]; then
+      log "stopped"
+      break
+    fi
+
+    # Is a watched app open? Its pid is looked up again now and then, in case it restarted.
+    checks=$((checks + 1))
+    [ $((checks % RECHECK)) -eq 0 ] && app_pid=
+    if [ -z "$app_pid" ] || [ ! -d "$PROCD/$app_pid" ]; then
+      findapp
+    fi
+    if [ -z "$app_pid" ]; then
+      seen_pid=
+      nap $IDLE_POLL
+      continue
+    fi
+
+    if [ "$seen_pid" != "$app_pid" ]; then          # the app was just (re)started
+      seen_pid=$app_pid
+      if [ "$PLUS" = 1 ]; then
+        online_parked_blocks
+        count_offline_blocks
+        log "$app_name started (pid $app_pid): onlined $onlined blocks as Movable, offline now $offline_blocks"
+        [ $onlined -gt 0 ] && log_lmkd_line
+      else
+        log "$app_name started (pid $app_pid)"
+      fi
+    fi
+
+    wait=$POLL
+    if read_memory; then
+      now=${SECONDS:-$(date +%s)}                               # HOOK:now
+      decide
+      heartbeat
+      if [ -n "$why" ]; then
+        if drop_cache; then
+          failed=0
+        else
+          failed=$((failed + 1))
+          log "drop failed ($failed)"
+          if [ $failed -ge 3 ]; then
+            log "giving up: cannot write $DROPF"
+            break
+          fi
+          nap 60
+        fi
+      fi
+      # optionally check sooner while free memory is short (FAST_POLL in the tuning file)
+      [ $free_kb -lt $LOW_KB ] && wait=$FAST_POLL
+    fi
+    nap $wait
+  done
+}
+
+# The shell reads this last line as a whole before it runs it. Replacing the file while
+# the script runs (an update) therefore cannot make it read half of a new version.
+main "$@"; exit $?

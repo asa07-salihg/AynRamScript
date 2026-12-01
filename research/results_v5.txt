@@ -1,0 +1,30 @@
+
+=== spike x1.0  (60 sessions x 900 s each) ===
+policy        crash  drops/h   big miss MB/h  checks/h  forks/h  syncs/h bgkill  p5 free  p95 PSI
+none          57/60        0   0.0        30         0        0        0   4.52       94     1030
+v1             0/60      154   5.3      1836       720     4676      154   0.00      387      470
+v3             0/60       51   5.3      1823      1200     8706        0   0.00      394      421
+v5             0/60       30   7.0      1600      1164     1483        0   0.00      394      421
+v5_cap256      0/60       39   5.6      1726      1164     1526        0   0.00      394      346
+v5_cap1024     0/60       25   5.7      1475      1164     1456        0   0.00      402      555
+real-script anomalies (exit!=0 / lock left / stderr): 0 []
+
+=== spike x1.25  (60 sessions x 900 s each) ===
+policy        crash  drops/h   big miss MB/h  checks/h  forks/h  syncs/h bgkill  p5 free  p95 PSI
+none          57/60        0   0.0        30         0        0        0   4.52       93     1046
+v1             1/60       92   6.2      1687       720     4242       92   0.62      353      835
+v3             1/60       45   6.4      1768      1200     8673        0   0.55      323      834
+v5             0/60       32   7.6      1614      1164     1490        0   0.50      356      834
+v5_cap256      0/60       38   6.6      1714      1164     1520        0   0.53      356      834
+v5_cap1024     0/60       26   6.2      1492      1164     1461        0   0.55      356      834
+real-script anomalies (exit!=0 / lock left / stderr): 0 []
+
+=== spike x1.5  (60 sessions x 900 s each) ===
+policy        crash  drops/h   big miss MB/h  checks/h  forks/h  syncs/h bgkill  p5 free  p95 PSI
+none          57/60        0   0.0        30         0        0        0   4.52       93     1050
+v1             5/60       65   6.8      1552       721     4059       65   1.47      104      900
+v3             4/60       35   7.0      1582      1200     8608        0   1.57      209      974
+v5             6/60       31   7.5      1508      1160     1489        0   1.53      209      930
+v5_cap256      5/60       34   7.3      1547      1160     1504        0   1.60      209      930
+v5_cap1024     7/60       28   6.3      1380      1155     1477        0   1.53      104      930
+real-script anomalies (exit!=0 / lock left / stderr): 0 []

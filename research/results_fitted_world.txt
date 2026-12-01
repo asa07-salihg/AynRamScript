@@ -1,0 +1,12 @@
+
+--- fitted world, Qualcomm onlining on PSI>=300ms/s ---
+spike x1.0   | v1    0/60 ( 0.0- 6.0%)  435/h | cur   0/60 ( 0.0- 6.0%)   63/h | cur+  0/60 ( 0.0- 6.0%)   21/h
+spike x1.25  | v1    7/60 ( 5.8-22.2%)  392/h | cur   5/60 ( 3.6-18.1%)   65/h | cur+  0/60 ( 0.0- 6.0%)   24/h
+spike x1.5   | v1   14/60 (14.4-35.4%)  343/h | cur  17/60 (18.5-40.8%)   80/h | cur+  2/60 ( 0.9-11.4%)   29/h
+
+--- fitted world, Qualcomm onlining off ---
+spike x1.0   | v1   20/60 (22.7-45.9%)  513/h | cur  19/60 (21.3-44.2%)   82/h | cur+  0/60 ( 0.0- 6.0%)   21/h
+spike x1.25  | v1   40/60 (54.1-77.3%)  509/h | cur  38/60 (50.7-74.4%)  118/h | cur+  0/60 ( 0.0- 6.0%)   24/h
+spike x1.5   | v1   52/60 (75.8-93.1%)  452/h | cur  49/60 (70.1-89.4%)  164/h | cur+  2/60 ( 0.9-11.4%)   29/h
+
+--- crash forensics for the scripts (what was left to drop when lmkd killed the app) ---
