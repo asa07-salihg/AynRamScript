@@ -22,7 +22,7 @@
 #   In this file:  1 paths   2 helpers   3 reading the system   4 settings
 #                  5 the decision   6 acting   7 the main loop
 
-VERSION=8.0
+VERSION=8.1
 umask 022                         # the log has to be readable over adb
 
 # ---- 1. Paths -------------------------------------------------------------------------
@@ -46,7 +46,7 @@ TUNEF=$DIR/dropcache_tuning.sh
 # The default is DroidDeck. More can be listed in dropcache.conf.
 APPS=com.droiddeck.launcher
 
-# plus = also switch parked RAM on. "ONLINE_MOVABLE=1" is how launchers before 8.0 ask for it.
+# plus = also switch parked RAM on. "ONLINE_MOVABLE=1" is how the start files before 8.0 ask for it.
 PLUS=${ONLINE_MOVABLE:-0}
 [ "$1" = plus ] && PLUS=1
 

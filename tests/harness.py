@@ -35,6 +35,7 @@ PATHS = {
     "ZONEF=": 'ZONEF="$SIMDIR/zoneinfo"',
     "PERFCONF=": 'PERFCONF="$SIMDIR/perfconfigstore.xml"',
     "MEMSYS=": 'MEMSYS="$SIMSYS"',
+    "PKGDIR=": 'PKGDIR="$SIMDIR/data_data"',
 }
 
 

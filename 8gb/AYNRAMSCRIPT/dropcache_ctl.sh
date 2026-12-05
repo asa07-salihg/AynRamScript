@@ -1,9 +1,10 @@
 #!/system/bin/sh
-# dropcache_ctl.sh - installs, starts, stops and reports. The launchers call this file.
+# dropcache_ctl.sh - installs, starts, stops and reports. The files the user picks call this file.
 #
 #   start [plus]       copy the script to /data/local/tmp and (re)start it
 #   stop               stop it
 #   report             write dropcache_report.txt into this folder
+#   apps               write dropcache_apps.txt: package names of the apps on this device
 #   autostart on|off   start it at every boot, or stop doing that
 #   uninstall          stop it and remove everything outside this folder
 #
@@ -25,6 +26,8 @@ CONF=$DIR/dropcache.conf
 MODEF=$DIR/dropcache.mode         # remembers "plus" or "basic" from the last start
 STATUS=$HERE/dropcache_status.txt
 REPORT=$HERE/dropcache_report.txt
+APPSF=$HERE/dropcache_apps.txt
+PKGDIR=/data/data                 # one folder per installed app, if 'pm' cannot be used
 
 log() { echo "$(date '+%m-%d %T') $*" >> "$LOG"; }
 
@@ -35,8 +38,8 @@ say() {
     echo "$(date '+%Y-%m-%d %H:%M:%S')  $1"
     echo "autostart: $(autostart_state)"
     echo
-    echo "This file is rewritten every time a launcher is run. After a reboot the script"
-    echo "is not running, unless autostart is on."
+    echo "This file is rewritten every time one of the files in this folder is run. After a"
+    echo "reboot the script is not running, unless autostart is on."
     echo
     echo "Last lines of the log:"
     tail -n 25 "$LOG" 2>/dev/null
@@ -220,6 +223,34 @@ cmd_report() {
   say "report written to $REPORT"
 }
 
+cmd_apps() {
+  installed=$(pm list packages -3 2>/dev/null | sed -n 's/^package://p' | tr -d '\r' | sort)
+  title="The apps you installed, by package name:"
+  if [ -z "$installed" ]; then              # 'pm' did not answer: use the app data folders
+    installed=$(ls "$PKGDIR" 2>/dev/null | sort)
+    title="All apps on this device, by package name:"
+  fi
+  if [ -z "$installed" ]; then
+    say "apps failed: could not read the list of installed apps"
+    return 1
+  fi
+  {
+    echo "AYNRAMSCRIPT apps, $(date '+%Y-%m-%d %H:%M:%S')"
+    echo
+    echo "To have the script watch apps other than DroidDeck: copy dropcache.conf.example"
+    echo "to dropcache.conf, write their package names from the list below into the APPS"
+    echo "line, separated by commas, then start again with dropcache_run_plus.sh. For example:"
+    echo
+    echo "APPS=com.droiddeck.launcher,another.package.name"
+    echo
+    echo "The script only acts while one of them is open. Only DroidDeck has been tested."
+    echo
+    echo "$title"
+    printf '%s\n' "$installed" | sed 's/^/  /'
+  } > "$APPSF" 2>&1
+  say "app list written to $APPSF"
+}
+
 cmd_autostart() {
   case $1 in
     on)
@@ -258,7 +289,8 @@ case $1 in
   start)     cmd_start "$2" ;;
   stop)      cmd_stop ;;
   report)    cmd_report ;;
+  apps)      cmd_apps ;;
   autostart) cmd_autostart "$2" ;;
   uninstall) cmd_uninstall ;;
-  *) echo "usage: dropcache_ctl.sh start [plus] | stop | report | autostart on|off | uninstall" ;;
+  *) echo "usage: dropcache_ctl.sh start [plus] | stop | report | apps | autostart on|off | uninstall" ;;
 esac

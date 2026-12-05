@@ -5,7 +5,8 @@
 
 # Apps to watch, by package name, separated by commas. The script only acts while one of
 # them is open. The default is DroidDeck, the only one tested. The second name below
-# is a made-up example.
+# is a made-up example. Run dropcache_apps.sh to get the package names of the apps on
+# this device.
 #APPS=com.droiddeck.launcher,com.example.other
 
 # Limits in MB. Leave them alone unless you know why you are changing one.

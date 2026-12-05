@@ -2,29 +2,29 @@
   <img alt="AynRamScript" src="artwork/banner.svg" width="100%">
 </p>
 
-Heavy games on AYN handhelds can get closed in the middle of a loading screen while several GB of RAM still show as available. AynRamScript is a small background script written to stop that. It is started from AYN's own **Run script as Root** setting, so it needs no rooting, no bootloader unlock and no computer.
+Heavy games on AYN & Retroid handhelds can get closed in the middle of a loading screen while several GB of RAM still show as available. AynRamScript is a small background script written to stop that. It is started from the handheld's own **Run script as Root** setting, so it needs no rooting, no bootloader unlock and no computer.
 
 It does not change any Android or kernel setting. After a reboot it is just not running any more, unless autostart was turned on.
 
 <p align="center">
-  <a href="https://github.com/asa07-salihg/AynRamScript/releases/download/8.0/AynRamScript-8.0-16gb.zip"><img src="https://img.shields.io/badge/Download-16%20GB-2f6fed?style=for-the-badge" alt="Download the package for 16 GB devices"></a>
-  <a href="https://github.com/asa07-salihg/AynRamScript/releases/download/8.0/AynRamScript-8.0-12gb.zip"><img src="https://img.shields.io/badge/Download-12%20GB-2f6fed?style=for-the-badge" alt="Download the package for 12 GB devices"></a>
-  <a href="https://github.com/asa07-salihg/AynRamScript/releases/download/8.0/AynRamScript-8.0-8gb.zip"><img src="https://img.shields.io/badge/Download-8%20GB-2f6fed?style=for-the-badge" alt="Download the package for 8 GB devices"></a>
-  <a href="https://github.com/asa07-salihg/AynRamScript/releases/download/8.0/AynRamScript-8.0-auto.zip"><img src="https://img.shields.io/badge/Download-Auto-5b6b82?style=for-the-badge" alt="Download the package that picks the limits itself"></a>
+  <a href="https://github.com/asa07-salihg/AynRamScript/releases/latest/download/AynRamScript-16gb.zip"><img src="https://img.shields.io/badge/Download-16%20GB-2f6fed?style=for-the-badge" alt="Download the package for 16 GB devices"></a>
+  <a href="https://github.com/asa07-salihg/AynRamScript/releases/latest/download/AynRamScript-12gb.zip"><img src="https://img.shields.io/badge/Download-12%20GB-2f6fed?style=for-the-badge" alt="Download the package for 12 GB devices"></a>
+  <a href="https://github.com/asa07-salihg/AynRamScript/releases/latest/download/AynRamScript-8gb.zip"><img src="https://img.shields.io/badge/Download-8%20GB-2f6fed?style=for-the-badge" alt="Download the package for 8 GB devices"></a>
+  <a href="https://github.com/asa07-salihg/AynRamScript/releases/latest/download/AynRamScript-auto.zip"><img src="https://img.shields.io/badge/Download-Auto-5b6b82?style=for-the-badge" alt="Download the package that picks the limits itself"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/asa07-salihg/AynRamScript/releases"><img src="https://img.shields.io/github/downloads/asa07-salihg/AynRamScript/total?style=for-the-badge&label=Total%20downloads&color=2f6fed" alt="Total downloads"></a>
 </p>
 
-> Unofficial. Not affiliated with AYN. Only download it from this repository's [Releases](https://github.com/asa07-salihg/AynRamScript/releases).
+> Unofficial. Not affiliated with AYN or Retroid. Only download it from this repository's [Releases](https://github.com/asa07-salihg/AynRamScript/releases).
 
 ## Which package
 
 | Package | For | Limits | Tested |
 |---|---|---|---|
 | **16gb** | 16 GB of RAM, such as the Thor Max | as measured on a Thor Max | yes |
-| **12gb** | 12 GB, such as the Thor Pro | the 16 GB limits times 3/4 | not yet |
+| **12gb** | 12 GB, such as the Thor Pro | the 16 GB limits times 3/4 | yes |
 | **8gb** | 8 GB, such as the Thor Base | the 16 GB limits times 1/2 | not yet |
 | **auto** | any of the above | reads the RAM at start and uses the matching set | on a Thor Max |
 
@@ -33,7 +33,7 @@ All four are the same script, only the numbers in `dropcache_tuning.sh` differ. 
 ## Install
 
 1. On the handheld, download the zip and unpack it into `Download`. You should end up with a folder named exactly `Download/AYNRAMSCRIPT`.
-2. Open **Settings → Handheld Settings → Run script as Root** (called Odin Settings or Thor Settings on some firmware) and pick `Download/AYNRAMSCRIPT/dropcache_run_plus.sh`.
+2. Open **Settings → Handheld Settings → Run script as Root** (called Odin Settings or Thor Settings on some firmware, and under **Advanced** on Retroid) and pick `Download/AYNRAMSCRIPT/dropcache_run_plus.sh`.
 3. Open `dropcache_status.txt` in the same folder. It should say `running`.
 4. Play. After a reboot, do step 2 again, or run `dropcache_autostart_on.sh` once and it starts by itself.
 
@@ -57,12 +57,14 @@ Everything works the same way: open **Run script as Root**, pick one file from `
 | Have it start by itself after every reboot | `dropcache_autostart_on.sh` |
 | Undo that | `dropcache_autostart_off.sh` |
 | Get a report to attach to an issue | `dropcache_report.sh` |
+| Find the package name of an app, to watch it too | `dropcache_apps.sh` |
 | Remove it | `dropcache_uninstall.sh`, then delete the folder |
 
 - You will probably only ever need the first one. What plus adds is explained under [What it does](#what-it-does).
 - Picking a start file while the script is already running restarts it. Nothing breaks.
 - `dropcache_autostart_on.sh` only switches autostart on. It remembers whether you last started with or without plus.
 - The report is written to `dropcache_report.txt`: state, device, settings, why Android last closed the app, and the full log.
+- `dropcache_apps.sh` writes `dropcache_apps.txt`: the package names of the apps on your device, read from the device itself, for the `APPS` setting below.
 - `dropcache_body.sh`, `dropcache_ctl.sh` and `dropcache_tuning.sh` are the script itself. Do not pick those.
 
 ## What it does
@@ -91,7 +93,9 @@ One device so far: an AYN Thor Max (16 GB, Android 13, firmware `Thor_V1.0.0.377
 
 This is the longest logged session. The game and the system climb to 14.5 of the 16 GB while the script keeps cutting the file cache back, and nothing gets closed. The dashed line is where the same game used to get closed without the script: at about 11 GB in use, as read off the RAM display in AYN's own panel. Every logged session is charted in [research/FINDINGS.md](research/FINDINGS.md).
 
-That is all the testing there is. Other AYN models and RAM sizes other than 16 GB have not been tried. The script should start on any AYN handheld that has Run script as Root, but whether the limits fit is something only a report from such a device can tell. If you try it, please run `dropcache_report.sh` and attach `dropcache_report.txt` to an [issue](https://github.com/asa07-salihg/AynRamScript/issues), even if everything works.
+Besides that, a user has reported a 12 GB model working. Other AYN models and the 8 GB limits have not been tried.
+
+Retroid handhelds have the same Run script as Root option (Settings → Handheld Settings → Advanced), for example the Pocket 5, Pocket Flip 2 and Pocket 6. The script should start there too, but nobody has tried it yet: parked RAM (plus) and autostart may not exist on that firmware, and whether the limits fit is something only a report from such a device can tell. If you try it, please run `dropcache_report.sh` and attach `dropcache_report.txt` to an [issue](https://github.com/asa07-salihg/AynRamScript/issues), even if everything works.
 
 <details>
 <summary><b>Status and log</b></summary>
@@ -115,7 +119,7 @@ That is all the testing there is. Other AYN models and RAM sizes other than 16 G
 
 Copy `dropcache.conf.example` to `dropcache.conf` in the same folder, remove the `#` in front of the line you want, and start again with `dropcache_run_plus.sh` or `dropcache_run.sh`. Delete `dropcache.conf` to go back to the defaults.
 
-- `APPS` lists the apps to watch by package name, separated by commas. The default is DroidDeck (`com.droiddeck.launcher`), the only one tested. Any other app that runs your games goes here the same way.
+- `APPS` lists the apps to watch by package name, separated by commas. The default is DroidDeck (`com.droiddeck.launcher`), the only one tested. Any other app that runs your games goes here the same way; `dropcache_apps.sh` gives you the package names.
 - `HIGH_MB`, `CAP_MB`, `LOW_MB`, `LOW_NEW_MB`, `FLOOR_MB`, `FLOOR_NEW_MB` override single limits.
 - `FAST_POLL=1` and `REREAD_MB=128` switch on two optional refinements that have only had one short session on a device.
 
@@ -144,7 +148,7 @@ The file is read as plain `KEY=VALUE` lines and is never run as a script. A line
 - You may notice small stutters. After a drop the game has to read some files from storage again. A few were felt in one test session.
 - Plus switches the parked RAM on with the same kernel operation Qualcomm's driver uses. It caused no problems in testing, but how the kernel reacts if the hardware ever fails that operation is not known.
 - A game that needs more memory than the device has will still be closed.
-- Autostart adds one line to `/data/boot_start.sh`, a file AYN's firmware runs at boot. That was confirmed on Thor firmware `Thor_V1.0.0.377`. Other firmware may not have that hook.
+- Autostart adds one line to `/data/boot_start.sh`, a file AYN's firmware runs at boot. That was confirmed on Thor firmware `Thor_V1.0.0.377`. Other firmware, Retroid's included, may not have that hook.
 - Run script as Root runs whatever file you pick with full rights, so only run files from this repository's Releases.
 
 </details>
@@ -163,7 +167,7 @@ tools/                    sync_packages.sh, make_release.sh
 |---|---|
 | `dropcache_body.sh` | The background script: reads memory, decides, drops. Start reading here. |
 | `dropcache_tuning.sh` | Every number the script decides with. The one file that differs between the packages. |
-| `dropcache_ctl.sh` | Install, start, stop, report, autostart, uninstall. Never touches memory. |
+| `dropcache_ctl.sh` | Install, start, stop, report, app list, autostart, uninstall. Never touches memory. |
 | the other `dropcache_*.sh` | The files the user picks: one command line each, calling `dropcache_ctl.sh`. |
 
 Run script as Root sends a file to AYN's root service one line at a time. Variables and the working directory do not carry over to the next line, and lines of 256 characters or more did not run correctly in testing. That is why each of those files is a single short line.
@@ -186,7 +190,7 @@ If the script saved you a few loading screens, you can buy me a coffee.
 
 ## Credits and licence
 
-AynRamScript is [MIT](LICENSE) licensed, without warranty. AYN, Thor, Odin, Qualcomm and Snapdragon belong to their owners.
+AynRamScript is [MIT](LICENSE) licensed, without warranty. AYN, Thor, Odin, Retroid, Qualcomm and Snapdragon belong to their owners.
 
 - [@reddraggone9](https://github.com/reddraggone9) found that AYN's root service runs `/data/boot_start.sh` at boot, which autostart uses.
 - Memory offlining on Qualcomm devices is described in Sudarshan Rajagopalan's talk [Dynamic DDR Memory Offlining](https://lpc.events/event/17/contributions/1433/) at the Linux Plumbers Conference 2023.

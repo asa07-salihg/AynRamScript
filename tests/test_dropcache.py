@@ -24,6 +24,7 @@ GB = 1048576  # kB
 RESULTS = []
 PKG = "16gb"              # the package under test, set by main()
 J = os.path.join
+VERSION = re.search(r"^VERSION=(\S+)", open(J(PACKAGES["16gb"], "dropcache_body.sh")).read(), re.M).group(1)
 
 
 class Env:
@@ -793,9 +794,9 @@ def control_tests(shell):
     r = d.ctl("report")
     rep = read(J(d.user, "dropcache_report.txt"))
     check("C3 report: state, installed version and package, config, exit-info section and the log are in it" + sfx,
-          r.returncode == 0 and f"running (pid {pid2})" in rep and f"installed: VERSION=8.0 TUNING={PKG}" in rep
+          r.returncode == 0 and f"running (pid {pid2})" in rep and f"installed: VERSION={VERSION} TUNING={PKG}" in rep
           and "last start: basic" in rep and "(none, defaults in use)" in rep and "-- com.droiddeck.launcher" in rep
-          and "== log" in rep and "start v8.0" in rep and "report written" in d.status(),
+          and "== log" in rep and f"start v{VERSION}" in rep and "report written" in d.status(),
           f"rc={r.returncode} len={len(rep)} err={r.stderr.strip()[:80]}")
 
     # C4 stop: quick, even though the copy sits in a 30 s sleep
@@ -867,6 +868,41 @@ def control_tests(shell):
     check("C8 unknown command: usage text" + sfx, "usage:" in r.stdout, f"out={r.stdout.strip()[:50]}")
     d.close()
 
+    # C9 apps: a stand-in 'pm' lists the installed apps; they are written out sorted
+    d = Device(shell)
+    tmpbin = tempfile.mkdtemp(prefix="ddpm_")
+    with open(J(tmpbin, "pm"), "w") as f:
+        f.write('#!/bin/sh\n'
+                '[ "$3" = -3 ] || exit 1\n'
+                'printf "package:org.example.tool\\r\\npackage:com.winlator\\npackage:com.droiddeck.launcher\\n"\n')
+    os.chmod(J(tmpbin, "pm"), 0o755)
+    env = dict(d.env, PATH=tmpbin + os.pathsep + d.env["PATH"])
+    run_ctl = lambda: subprocess.run([d.sh, J(d.user, "dropcache_ctl.sh"), "apps"], env=env,
+                                     stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    r = run_ctl()
+    out = read(J(d.user, "dropcache_apps.txt"))
+    listed = out.split("The apps you installed, by package name:")[-1].split()
+    check("C9 apps: the installed apps, sorted, with how to put them into dropcache.conf" + sfx,
+          r.returncode == 0 and listed == ["com.droiddeck.launcher", "com.winlator", "org.example.tool"]
+          and "APPS=com.droiddeck.launcher,another.package.name" in out
+          and "app list written" in d.status() and not r.stderr.strip(),
+          f"rc={r.returncode} listed={listed} err={r.stderr.strip()[:60]}")
+    # without 'pm' the app data folders are read
+    os.remove(J(tmpbin, "pm"))
+    os.makedirs(J(d.wd, "data_data", "org.example.tool"))
+    os.makedirs(J(d.wd, "data_data", "com.android.chrome"))
+    r = run_ctl()
+    out = read(J(d.user, "dropcache_apps.txt"))
+    check("C9b apps without pm: the app folders are listed instead" + sfx,
+          r.returncode == 0 and out.split("All apps on this device, by package name:")[-1].split() == ["com.android.chrome", "org.example.tool"],
+          f"rc={r.returncode} out={out[-120:]!r}")
+    shutil.rmtree(J(d.wd, "data_data"))
+    r = run_ctl()
+    check("C9c apps with no way to list apps: says so, exit 1" + sfx,
+          r.returncode == 1 and "apps failed" in d.status(), f"rc={r.returncode} status={d.status().splitlines()[1:2]}")
+    shutil.rmtree(tmpbin, ignore_errors=True)
+    d.close()
+
 
 def package_tests():
     """The packages must stay the same script with different tuning, and the launchers must
@@ -899,8 +935,8 @@ def package_tests():
         if (len(cmds) != 1 or max(map(len, lines)) > 120 or any(c in l for l in lines if l.startswith("#") for c in "<>&|;$`")
                 or not cmds[0].startswith("sh /sdcard/Download/AYNRAMSCRIPT/dropcache_ctl.sh ") or not cmds[0].endswith(" > /dev/null 2>&1 &")):
             bad.append(n)
-    check("P3 launchers: 7 files, each one short command line that calls dropcache_ctl.sh in the background",
-          len(launchers) == 7 and not bad, f"launchers={len(launchers)} bad={bad}")
+    check("P3 launchers: 8 files, each one short command line that calls dropcache_ctl.sh in the background",
+          len(launchers) == 8 and not bad, f"launchers={len(launchers)} bad={bad}")
     crlf = [f"{p}/{n}" for p in PACKAGES for n in names if b"\r" in open(J(PACKAGES[p], n), "rb").read()]
     check("P4 no file in the packages has Windows line endings", not crlf, f"{crlf}")
 
