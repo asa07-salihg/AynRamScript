@@ -1,0 +1,58 @@
+== try 2026-12-06 20:20:47
+  offline blocks: 368 369 370 371 372 373 374 375 376 377 378 379 380 381 382 383
+  Movable  present 2048 MB, managed 2048 MB, free 1308 MB
+  Normal   present 12004 MB, managed 11159 MB, free 4371 MB
+  picked memory383, valid_zones: Movable Normal
+  online_kernel exit code 0, state now: online, zone: Normal
+  offline blocks: 368 369 370 371 372 373 374 375 376 377 378 379 380 381 382
+  Movable  present 2048 MB, managed 2048 MB, free 1306 MB
+  Normal   present 12132 MB, managed 11287 MB, free 4498 MB
+
+== check 2026-12-06 20:24:39
+  memory383: online, zone: Normal
+  offline blocks: 360 361 362 363 364 365 366 367 368 369 370 371 372 373 374 375 376 377 378 379 380 381 382
+  Movable  present 1024 MB, managed 1024 MB, free 341 MB
+  Normal   present 12132 MB, managed 11287 MB, free 4546 MB
+  kernel messages about memory blocks (last 30):
+    [  276.703829] mem-offline: Offlined memory block mem0000000000000000
+    [  276.772099] mem-offline: Offlined memory block mem0000000000000000
+    [  276.810342] mem-offline: Offlined memory block mem0000000000000000
+    [  276.815182] mem-offline: Offlined memory block mem0000000000000000
+    [  276.816876] mem-offline: Offlined memory block mem0000000000000000
+    [  276.818282] mem-offline: Offlined memory block mem0000000000000000
+    [  276.819663] mem-offline: Offlined memory block mem0000000000000000
+    [  276.820995] mem-offline: Offlined memory block mem0000000000000000
+    [  276.822591] mem-offline: sent msg successfully to offline segment at phys addr 0xb40000000
+    [  276.822596] mem-offline: Offlined memory block mem0000000000000000
+    [  312.977453] mem-offline: sent msg successfully to online segment at phys addr 0xb40000000
+    [  312.977724] mem-offline: Onlined memory block mem0000000000000000
+    [  312.978665] mem-offline: Onlined memory block mem0000000000000000
+    [  312.979501] mem-offline: Onlined memory block mem0000000000000000
+    [  312.980285] mem-offline: Onlined memory block mem0000000000000000
+    [  312.981078] mem-offline: Onlined memory block mem0000000000000000
+    [  312.982062] mem-offline: Onlined memory block mem0000000000000000
+    [  312.983635] mem-offline: Onlined memory block mem0000000000000000
+    [  312.985071] mem-offline: Onlined memory block mem0000000000000000
+    [  464.007137] mem-offline: sent msg successfully to online segment at phys addr 0xbc0000000
+    [  464.007404] mem-offline: Onlined memory block mem0000000000000000
+    [  474.760350] mem-offline: Offlined memory block mem0000000000000000
+    [  474.764614] mem-offline: Offlined memory block mem0000000000000000
+    [  474.767495] mem-offline: Offlined memory block mem0000000000000000
+    [  474.770085] mem-offline: Offlined memory block mem0000000000000000
+    [  474.772915] mem-offline: Offlined memory block mem0000000000000000
+    [  474.775342] mem-offline: Offlined memory block mem0000000000000000
+    [  474.780510] mem-offline: Offlined memory block mem0000000000000000
+    [  474.784432] mem-offline: sent msg successfully to offline segment at phys addr 0xb40000000
+    [  474.784447] mem-offline: Offlined memory block mem0000000000000000
+
+== check 2026-12-06 20:29:22
+  memory383: online, zone: Movable
+  offline blocks: none
+  Movable  present 4096 MB, managed 4096 MB, free 3052 MB
+  Normal   present 12004 MB, managed 11159 MB, free 4371 MB
+  kernel messages about memory blocks (last 30):
+    [    0.000000] Kernel command line: stack_depot_disable=on kasan.stacktrace=off kvm-arm.mode=protected cgroup_disable=pressure console=ttyMSM0,115200n8 loglevel=6 kpti=0 log_buf_len=256K kernel.panic_on_rcu_stall=1 service_locator.enable=1 msm_rtb.filter=0x237 rcupdate.rcu_expedited=1 rcu_nocbs=0-7 ftrace_dump_on_oops swiotlb=noforce loop.max_part=7 fw_devlink.strict=1 allow_mismatched_32bit_el0 cpufreq.default_governor=performance printk.console_no_auto_verbose=1 kasan=off sysctl.kernel.sched_pelt_multiplier=4 can.stats_timer=0 pcie_ports=compat irqaffinity=0-2 disable_dma32=on no-steal-acc cgroup.memory=nokmem,nosocket slub_debug=- video=vfb:640x400,bpp=32,memsize=3072000 nosoftlockup bootconfig buildvariant=user  msm_drm.dsi_display0=qcom,mdss_dsi_icna3520_dsc_cmd: rootwait ro init=/init mem=12587761664B memhp_default_state=online movable_node silent_boot.mode=nonsilent
+    [    0.497069] mem-offline: num_ddr_regions 3 num_segments 4
+    [    0.497095] mem-offline: Added memory blocks ranging from mem352 - mem383
+    [  100.478579] nvme(E) nvme_core(E) bcl_pmic5(E) c1dcvs_scmi(E) c1dcvs_vendor(E) qcom_rimps(E) sdhci_msm(E) mem_offline(E) arm_smmu(E) ufs_qcom(E) ufshcd_crypto_qti(E) msm_qmp(E) qcom_aoss(E) stub_regulator(E) rtc_pm8xxx(E) qrtr(E) qcom_reboot_reason(E) spmi_pmic_arb(E) qcom_spmi_pmic(E) regmap_spmi(E) qti_regmap_debugfs(E) pmu_scmi(E) pmu_vendor(E) qcom_pmu_lib(E) qcom_llcc_pmu(E) qcom_iommu_util(E) qcom_logbuf_vh(E) debug_symbol(E) qcom_dload_mode(E) phy_qcom_ufs_qrbtc_sdm845(E) phy_qcom_ufs_qmp_v4_crow(E) phy_qcom_ufs_qmp_v4_kalama(E) phy_qcom_ufs(E) nvmem_qcom_spmi_sdam(E) qnoc_crow(E) qnoc_kalama(E) qnoc_qos(E) pinctrl_kalama(E) pinctrl_crow(E) pinctrl_msm(E) memory_dump_v2(E) mem_buf(E) qcom_dma_heaps(E) msm_dma_iommu_mapping(E) mem_buf_msgq(E) mem_buf_dev(E) mem_hooks(E) llcc_qcom(E) iommu_logger(E) gunyah(E) mdt_loader(E) secure_buffer(E) gh_rm_drv(E) gh_msgq(E) gh_dbl(E) gh_ctrl(E) gh_arm_drv(E) videocc_kalama(E) tcsrcc_kalama(E) dispcc_kalama(E) dispcc_crow(E)
+

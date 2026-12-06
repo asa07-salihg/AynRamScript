@@ -35,11 +35,11 @@ new_drops = old_drops = new_crash = old_crash = 0
 for seed in range(N):
     for plus in (0, 1):
         old = session(seed, lambda: ShellV4(script=OLD, overrides={"ONLINE_MOVABLE": plus}))
-        off = session(seed, lambda: ShellV4(overrides={"PLUS": plus}))
-        new = session(seed, lambda: ShellV4(overrides={"PLUS": plus, "FAST_POLL": 1, "REREAD_KB": 131072}))
+        off = session(seed, lambda: ShellV4(overrides={"PLUS": plus, "PLUS_ZONE": "movable"}))
+        new = session(seed, lambda: ShellV4(overrides={"PLUS": plus, "PLUS_ZONE": "movable", "FAST_POLL": 1, "REREAD_KB": 131072}))
         total += 1
         same += old == off
         old_drops += len(old[2]); new_drops += len(new[2])
         old_crash += old[0]; new_crash += new[0]
-print(f"8.0 as shipped against 7.2: {same} of {total} sessions identical")
-print(f"8.0 with both refinements on against 7.2 in the model: drops {new_drops} vs {old_drops}, sessions killed {new_crash} vs {old_crash}")
+print(f"current package (plus in the Movable zone, as 7.2 did) against 7.2: {same} of {total} sessions identical")
+print(f"current package with both refinements on against 7.2 in the model: drops {new_drops} vs {old_drops}, sessions killed {new_crash} vs {old_crash}")

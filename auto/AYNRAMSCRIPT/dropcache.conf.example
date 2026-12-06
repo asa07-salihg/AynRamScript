@@ -29,3 +29,8 @@
 #FAST_POLL=1
 # Do not repeat a drop that freed less than this many MB for the same files:
 #REREAD_MB=128
+
+# Where dropcache_run_plus.sh puts the parked RAM. normal (the default) is the zone the GPU
+# can take memory from; that RAM stays on until the next reboot. movable is how it was up
+# to 8.1: only app data and file cache can use it, and the chipset parks it again later.
+#PLUS_ZONE=movable

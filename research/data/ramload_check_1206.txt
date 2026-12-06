@@ -1,0 +1,59 @@
+== check 2026-12-06 20:43:33
+  parked blocks: 368 369 370 371 372 373 374 375 376 377 378 379 380 381 382 383
+  Node 0, zone   Normal
+    pages free     1191122
+          present  3073184
+  Node 0, zone  Movable
+    pages free     356932
+          present  524288
+heap /dev/dma_heap/qcom,system
+   t(s)  taken MB  Normal free  Movable free  stall ms
+    0.0         0         4652          1394         0
+    0.0        64         4652          1394         0
+stopped: target reached, holding 64 MB for 1 s
+    1.2 released; Normal free 4652, Movable free 1394, stall total 0 ms
+  exit code 0
+  Node 0, zone   Normal
+    pages free     1191057
+          present  3073184
+  Node 0, zone  Movable
+    pages free     356869
+          present  524288
+
+== check 2026-12-06 20:45:43
+  parked blocks: 368 369 370 371 372 373 374 375 376 377 378 379 380 381 382 383
+  Node 0, zone   Normal
+    pages free     1194575
+          present  3073184
+  Node 0, zone  Movable
+    pages free     350100
+          present  524288
+heap /dev/dma_heap/qcom,system
+   t(s)  taken MB  Normal free  Movable free  stall ms
+    0.0         0         4666          1367         0
+    0.0        64         4666          1367         0
+    0.2       128         4664          1367         0
+    0.4       192         4582          1367         0
+    0.6       256         4518          1367         0
+    0.8       320         4454          1367         0
+    1.0       384         4392          1367         0
+    1.2       448         4328          1367         0
+    1.4       512         4264          1366         0
+    1.6       576         4200          1366         0
+    1.8       640         4136          1367         0
+    2.0       704         4016          1365         0
+    2.2       768         4016          1365         0
+    2.4       832         3950          1365         0
+    2.6       896         3886          1365         0
+    2.8       960         3822          1365         0
+    3.0      1024         3760          1365         0
+stopped: target reached, holding 1024 MB for 3 s
+    6.2 released; Normal free 3696, Movable free 1362, stall total 0 ms
+  exit code 0
+  Node 0, zone   Normal
+    pages free     946371
+          present  3073184
+  Node 0, zone  Movable
+    pages free     348749
+          present  524288
+

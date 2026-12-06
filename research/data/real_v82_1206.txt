@@ -1,0 +1,12 @@
+12-06 21:13:52 start v8.2 16gb plus=1 zone=normal uid=0 pid=9832 sh=@(#)MIRBSD KSH R59 2020/05/16 Android offline_blocks=0
+12-06 21:13:52 ram 15621188kB limits 16gb high 2621440 cap 786432 low 1048576/131072 floor 393216/65536 apps com.droiddeck.launcher
+12-06 21:13:52 lmkd line 804992kB = boost 4 x (high 17544 + protection 32768 pages), free outside Movable 4894676kB
+12-06 21:13:52 com.droiddeck.launcher started (pid 9391): onlined 0 blocks as Normal and 0 as Movable, offline now 0
+12-06 21:13:52 hb free 8156864kB filecache 3144368kB psi_full10 0.00 stall 0ms drops 0 offline_blocks 0 normal_free 4895196kB io_some10 0.54
+12-06 21:14:53 hb free 6393676kB filecache 3144304kB psi_full10 0.00 stall 48ms drops 0 offline_blocks 16 normal_free 4912308kB io_some10 0.00
+12-06 21:15:53 hb free 6048140kB filecache 3212992kB psi_full10 0.00 stall 56ms drops 0 offline_blocks 16 normal_free 4794096kB io_some10 0.10
+12-06 21:16:53 hb free 6050256kB filecache 3213232kB psi_full10 0.00 stall 5ms drops 0 offline_blocks 16 normal_free 4792600kB io_some10 0.00
+12-06 21:19:45 com.droiddeck.launcher started (pid 10965): onlined 24 blocks as Normal and 0 as Movable, offline now 0
+12-06 21:19:45 lmkd line 502608kB = boost 4 x (high 23221 + protection 8192 pages), free outside Movable 7890884kB
+12-06 21:19:45 hb free 8156476kB filecache 3227316kB psi_full10 0.00 stall 17ms drops 0 offline_blocks 0 normal_free 7890884kB io_some10 0.00
+12-06 21:20:45 hb free 8164232kB filecache 3228064kB psi_full10 0.00 stall 6ms drops 0 offline_blocks 0 normal_free 7880244kB io_some10 0.00

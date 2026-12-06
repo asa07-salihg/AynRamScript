@@ -186,3 +186,64 @@ the rules to the free memory outside the Movable zone instead of `MemFree`. That
 make the script act earlier at the start of a session. It is not in 8.0 because it changes
 when the script drops, and there was no session to try it in. The 12 and 8 GB packages
 should be looked at when one report from such a device shows its line.
+
+## 8. GPU memory and the Movable zone (8.2)
+
+The first report from a 12 GB Thor Pro (not published here) showed the case section 7
+pointed at. When Bloodborne was closed, the free memory outside the Movable zone was
+40 to 90 MB while about 1 to 1.3 GB stood free in the Movable zone. On that device 4 GB
+of the 11 GB is Movable. GPU memory cannot be placed there, so a third of the RAM was out
+of reach for the GPU.
+
+**How the RAM is laid out.** The kernel's boot line on the Thor Max has
+`mem=12587761664B memhp_default_state=online movable_node`. The kernel starts with the
+first 12004 MB; the mem-offline driver adds the last 4 GB (blocks 352 to 383, 128 MB each,
+four 1 GB segments) afterwards, all switched on as Movable. With the screen off the
+driver parks the segments 360-367, 368-375 and 376-383 (`data/zone_check_1206.txt` has
+the layout with every block on). A parked block lists `Movable Normal` in `valid_zones`
+(`data/normal_block_1206.txt`), so the kernel lets it come back as Normal.
+
+**One block as Normal** (`ramload/normal_try.sh`, `data/normal_block_1206.txt`).
+`echo online_kernel` to a parked block worked and the Normal zone grew by its 128 MB. The
+driver then powered the whole 1 GB segment (its message names the segment's address),
+left that segment alone when the screen went off and parked the others as usual, with no
+error. After a reboot the block was Movable again.
+
+**A load that takes memory like the GPU** (`ramload/`, `data/ramload_*_1206.txt`).
+`ramload` takes memory from the dma-buf system heap in 64 MB steps, which, like GPU
+memory, can only come from the Normal zone: in the check run Normal free fell by 64 MB a
+step after the heap's own pool of about 128 MB, and Movable free did not move. Both runs
+below started after a reboot with the same 2 GB parked and stop at 200 MB free in Normal:
+
+| Parked 2 GB switched on as | Normal free at the start | Taken before stopping | Movable free meanwhile | Stall | Closed by Android |
+|---|---|---|---|---|---|
+| Movable (8.1) | 4694 MB | 4544 MB, stopped at the floor | about 3300 MB, untouched | 16 ms | 3 idle Play Store processes |
+| Normal (8.2) | 6813 MB | 6016 MB, target reached, 880 MB left | about 1340 MB | 0 ms | none |
+
+Switched on as Normal, the parked RAM added its full 2 GB to what GPU-like memory can use.
+Switched on as Movable, it added nothing to it.
+
+**In the model** (`plus_zone.py`, `results_plus_zone.txt`) the two make no difference with
+the game the model is fitted to: its app data and file cache fill the Movable zone anyway,
+so Normal is relieved either way. Normal comes out the same or slightly better, never
+worse. The gain shows when the Movable zone stands partly empty while GPU memory runs
+out, as in the 12 GB report and in the `ramload` runs.
+
+So 8.2 switches parked blocks on as Normal and keeps `PLUS_ZONE=movable` for the old way.
+On the Thor Max (`data/real_v82_1206.txt`), with the three segments parked and DroidDeck
+then opened, it logged `onlined 24 blocks as Normal`: the Normal zone grew by 3072 MB,
+the free memory outside Movable went from 4.8 to 7.9 GB, and lmkd's line fell from
+805 MB to 503 MB, because with only 1 GB left in the Movable zone the protection term is
+a quarter of what it was. Switched on as Movable, the same blocks had raised the line.
+The report shows no error.
+What it does not change: blocks that are already on when a game starts, as after a fresh
+boot or once the driver switched them on, stay Movable. That was the case in the 12 GB
+report; moving a segment that is already on would mean emptying it first and has not been
+tried. Blocks switched on as Normal cannot be parked again until the next reboot.
+
+To build `ramload` (from this folder):
+
+```
+pip install ziglang
+python3 -m ziglang cc -target aarch64-linux-musl -static -O2 -s -o ramload/ramload ramload/ramload.c
+```

@@ -126,10 +126,11 @@ class ShellV4:
             for k in range(3 - sim.offline, 3):
                 for b in range(360 + 8 * k, 368 + 8 * k):
                     with open(os.path.join(base, f"memory{b}", "state")) as f:
-                        if f.read(15).startswith("online_movable"):
-                            self.onlined_by_script = getattr(self, "onlined_by_script", 0) + 1
-                            sim.online_segment()
-                            break
+                        state = f.read(15)
+                    if state.startswith(("online_movable", "online_kernel")):
+                        self.onlined_by_script = getattr(self, "onlined_by_script", 0) + 1
+                        sim.online_segment("Normal" if state.startswith("online_kernel") else "Movable")
+                        break
                     break  # script writes every block of a segment; checking the first is enough
         if getattr(self, "_sys_layout", None) == sim.offline:
             return

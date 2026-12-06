@@ -1,0 +1,142 @@
+time 2026-12-06 20:15:31
+block_size_bytes 8000000
+auto_online_blocks online
+
+memory16 online | valid_zones: Normal
+memory17 online | valid_zones: Normal
+memory18 online | valid_zones: Normal
+memory19 online | valid_zones: Normal
+memory20 online | valid_zones: Normal
+memory21 online | valid_zones: Normal
+memory22 online | valid_zones: Normal
+memory23 online | valid_zones: Normal
+memory24 online | valid_zones: Normal
+memory25 online | valid_zones: Normal
+memory26 online | valid_zones: Normal
+memory27 online | valid_zones: Normal
+memory272 online | valid_zones: Normal
+memory273 online | valid_zones: Normal
+memory274 online | valid_zones: Normal
+memory275 online | valid_zones: Normal
+memory276 online | valid_zones: Normal
+memory277 online | valid_zones: Normal
+memory278 online | valid_zones: Normal
+memory279 online | valid_zones: Normal
+memory28 online | valid_zones: Normal
+memory280 online | valid_zones: Normal
+memory281 online | valid_zones: Normal
+memory282 online | valid_zones: Normal
+memory283 online | valid_zones: Normal
+memory284 online | valid_zones: Normal
+memory285 online | valid_zones: Normal
+memory286 online | valid_zones: Normal
+memory287 online | valid_zones: Normal
+memory288 online | valid_zones: Normal
+memory289 online | valid_zones: Normal
+memory29 online | valid_zones: Normal
+memory290 online | valid_zones: Normal
+memory291 online | valid_zones: Normal
+memory292 online | valid_zones: Normal
+memory293 online | valid_zones: Normal
+memory294 online | valid_zones: Normal
+memory295 online | valid_zones: Normal
+memory296 online | valid_zones: Normal
+memory297 online | valid_zones: Normal
+memory298 online | valid_zones: Normal
+memory299 online | valid_zones: Normal
+memory30 online | valid_zones: Normal
+memory300 online | valid_zones: Normal
+memory301 online | valid_zones: Normal
+memory302 online | valid_zones: Normal
+memory303 online | valid_zones: Normal
+memory304 online | valid_zones: Normal
+memory305 online | valid_zones: Normal
+memory306 online | valid_zones: Normal
+memory307 online | valid_zones: Normal
+memory308 online | valid_zones: Normal
+memory309 online | valid_zones: Normal
+memory31 online | valid_zones: Normal
+memory310 online | valid_zones: Normal
+memory311 online | valid_zones: Normal
+memory312 online | valid_zones: Normal
+memory313 online | valid_zones: Normal
+memory314 online | valid_zones: Normal
+memory315 online | valid_zones: Normal
+memory316 online | valid_zones: Normal
+memory317 online | valid_zones: Normal
+memory318 online | valid_zones: Normal
+memory319 online | valid_zones: Normal
+memory320 online | valid_zones: Normal
+memory321 online | valid_zones: Normal
+memory322 online | valid_zones: Normal
+memory323 online | valid_zones: Normal
+memory324 online | valid_zones: Normal
+memory325 online | valid_zones: Normal
+memory326 online | valid_zones: Normal
+memory327 online | valid_zones: Normal
+memory328 online | valid_zones: Normal
+memory329 online | valid_zones: Normal
+memory330 online | valid_zones: Normal
+memory331 online | valid_zones: Normal
+memory332 online | valid_zones: Normal
+memory333 online | valid_zones: Normal
+memory334 online | valid_zones: Normal
+memory335 online | valid_zones: Normal
+memory336 online | valid_zones: Normal
+memory337 online | valid_zones: Normal
+memory338 online | valid_zones: Normal
+memory339 online | valid_zones: Normal
+memory340 online | valid_zones: Normal
+memory341 online | valid_zones: Normal
+memory342 online | valid_zones: Normal
+memory343 online | valid_zones: Normal
+memory344 online | valid_zones: Normal
+memory345 online | valid_zones: Normal
+memory346 online | valid_zones: Normal
+memory347 online | valid_zones: Normal
+memory348 online | valid_zones: Normal
+memory349 online | valid_zones: Normal
+memory350 online | valid_zones: Normal
+memory351 online | valid_zones: Normal
+memory352 online | valid_zones: Movable
+memory353 online | valid_zones: Movable
+memory354 online | valid_zones: Movable
+memory355 online | valid_zones: Movable
+memory356 online | valid_zones: Movable
+memory357 online | valid_zones: Movable
+memory358 online | valid_zones: Movable
+memory359 online | valid_zones: Movable
+memory360 online | valid_zones: Movable
+memory361 online | valid_zones: Movable
+memory362 online | valid_zones: Movable
+memory363 online | valid_zones: Movable
+memory364 online | valid_zones: Movable
+memory365 online | valid_zones: Movable
+memory366 online | valid_zones: Movable
+memory367 online | valid_zones: Movable
+memory368 online | valid_zones: Movable
+memory369 online | valid_zones: Movable
+memory370 online | valid_zones: Movable
+memory371 online | valid_zones: Movable
+memory372 online | valid_zones: Movable
+memory373 online | valid_zones: Movable
+memory374 online | valid_zones: Movable
+memory375 online | valid_zones: Movable
+memory376 online | valid_zones: Movable
+memory377 online | valid_zones: Movable
+memory378 online | valid_zones: Movable
+memory379 online | valid_zones: Movable
+memory380 online | valid_zones: Movable
+memory381 online | valid_zones: Movable
+memory382 online | valid_zones: Movable
+memory383 online | valid_zones: Movable
+
+Node 0, zone    DMA32
+        present  0
+        managed  0
+Node 0, zone   Normal
+        present  3073184
+        managed  2856721
+Node 0, zone  Movable
+        present  1048576
+        managed  1048576

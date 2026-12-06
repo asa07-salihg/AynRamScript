@@ -7,7 +7,8 @@
 #   up, it tells the kernel to throw that cache away:
 #       echo 1 > /proc/sys/vm/drop_caches
 #   Only clean copies of files that are still on storage are dropped, so nothing is lost.
-#   Started with "plus", it also switches on RAM that the chipset keeps parked.
+#   Started with "plus", it also switches on RAM that the chipset keeps parked, as
+#   memory the GPU can use.
 #
 # WHAT IT LEAVES ALONE
 #   No setting is changed and none of your files is touched. It writes a log and a lock
@@ -22,7 +23,7 @@
 #   In this file:  1 paths   2 helpers   3 reading the system   4 settings
 #                  5 the decision   6 acting   7 the main loop
 
-VERSION=8.1
+VERSION=8.2
 umask 022                         # the log has to be readable over adb
 
 # ---- 1. Paths -------------------------------------------------------------------------
@@ -49,6 +50,9 @@ APPS=com.droiddeck.launcher
 # plus = also switch parked RAM on. "ONLINE_MOVABLE=1" is how the start files before 8.0 ask for it.
 PLUS=${ONLINE_MOVABLE:-0}
 [ "$1" = plus ] && PLUS=1
+# Where plus puts that RAM: normal = the zone the GPU can take memory from (8.2 and later),
+# movable = the zone for app data and file cache only (up to 8.1). Set in dropcache.conf.
+PLUS_ZONE=normal
 
 # ---- 2. Helpers -----------------------------------------------------------------------
 # The lines marked HOOK are replaced by the tests, so that they can play time and memory
@@ -183,7 +187,8 @@ count_offline_blocks() {
 is_number() { case $1 in ''|*[!0-9]*) return 1 ;; esac; [ ${#1} -le 5 ]; }
 
 # Reads KEY=VALUE lines from dropcache.conf. The file is never run as a script: only the
-# keys listed here are accepted, and only digits (or package names for APPS) as values.
+# keys listed here are accepted, and only digits (package names for APPS, normal or movable
+# for PLUS_ZONE) as values.
 read_config() {
   [ -r "$CONF" ] || return 0
   cr=$(printf '\r')
@@ -211,6 +216,7 @@ read_config() {
       FLOOR_NEW_MB) if is_number "$value"; then FLOOR_NEW_KB=$((value * 1024)); else ok=0; fi ;;
       REREAD_MB)    if is_number "$value"; then REREAD_KB=$((value * 1024)); else ok=0; fi ;;
       FAST_POLL)    if is_number "$value" && [ "$value" -ge 1 ] && [ "$value" -le 60 ]; then FAST_POLL=$value; else ok=0; fi ;;
+      PLUS_ZONE)    case $value in normal|movable) PLUS_ZONE=$value ;; *) ok=0 ;; esac ;;
       *) ok=0 ;;
     esac
     [ $ok = 0 ] && log "dropcache.conf: line $line_no ignored"
@@ -262,19 +268,28 @@ drop_cache() {
   return 0
 }
 
-# plus: switches parked blocks on, in the Movable zone. This is the operation the
-# mem-offline driver does itself once memory is short; here it happens before the game
-# needs it. The driver parks the blocks again later by itself. -> $onlined
+# plus: switches parked blocks on as soon as a watched app starts.
+# With PLUS_ZONE=normal they go to the Normal zone, the only zone the GPU can take memory
+# from. The driver cannot park Normal memory again, so those blocks stay on until the next
+# reboot. With PLUS_ZONE=movable they go to the Movable zone, as up to 8.1: only app data
+# and file cache can use them there, and the driver parks them again later by itself.
+# A block that cannot go to the Normal zone goes to the Movable one.
+# -> $onlined_normal, $onlined_movable
 online_parked_blocks() {
-  onlined=0
+  onlined_normal=0; onlined_movable=0
   for block in "$MEMSYS"/memory*; do
     [ -r "$block/state" ] || continue
     read -r state < "$block/state"
     [ "$state" = offline ] || continue
     zones=
     [ -r "$block/valid_zones" ] && read -r zones < "$block/valid_zones"
-    case " $zones " in *" Movable "*) ;; *) continue ;; esac
-    if echo online_movable > "$block/state" 2>/dev/null; then onlined=$((onlined + 1)); fi
+    case " $zones " in *" Normal "*) can_normal=1 ;; *) can_normal=0 ;; esac
+    case " $zones " in *" Movable "*) can_movable=1 ;; *) can_movable=0 ;; esac
+    if [ "$PLUS_ZONE" = normal ] && [ $can_normal = 1 ] && echo online_kernel > "$block/state" 2>/dev/null; then
+      onlined_normal=$((onlined_normal + 1))
+    elif [ $can_movable = 1 ] && echo online_movable > "$block/state" 2>/dev/null; then
+      onlined_movable=$((onlined_movable + 1))
+    fi
   done
 }
 
@@ -329,7 +344,7 @@ main() {
   tune
   read_config
   count_offline_blocks
-  log "start v$VERSION $TUNING plus=$PLUS uid=$(id -u) pid=$$ sh=${KSH_VERSION:-unknown} offline_blocks=$offline_blocks"
+  log "start v$VERSION $TUNING plus=$PLUS zone=$PLUS_ZONE uid=$(id -u) pid=$$ sh=${KSH_VERSION:-unknown} offline_blocks=$offline_blocks"
   log "ram ${ram_kb}kB limits ${limits} high ${HIGH_KB} cap ${CAP_KB} low ${LOW_KB}/${LOW_NEW_KB} floor ${FLOOR_KB}/${FLOOR_NEW_KB} apps $APPS"
   [ -n "$tune_note" ] && log "note: $tune_note"
   lmkd_boost=$(sed -n 's/.*ro\.lmk\.nstrat_wmark_boost_factor" *Value="\([0-9][0-9]*\)".*/\1/p' "$PERFCONF" 2>/dev/null)
@@ -364,8 +379,8 @@ main() {
       if [ "$PLUS" = 1 ]; then
         online_parked_blocks
         count_offline_blocks
-        log "$app_name started (pid $app_pid): onlined $onlined blocks as Movable, offline now $offline_blocks"
-        [ $onlined -gt 0 ] && log_lmkd_line
+        log "$app_name started (pid $app_pid): onlined $onlined_normal blocks as Normal and $onlined_movable as Movable, offline now $offline_blocks"
+        [ $((onlined_normal + onlined_movable)) -gt 0 ] && log_lmkd_line
       else
         log "$app_name started (pid $app_pid)"
       fi

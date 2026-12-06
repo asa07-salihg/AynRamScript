@@ -374,18 +374,32 @@ def loop_tests(shell):
           f"states={states}")
     clean(e)
 
-    # T21 plus: onlines only offline blocks that allow Movable, once per the app start
+    # T21 plus: onlines the parked blocks as Normal (the zone the GPU can use) once per app
+    # start; a block that may only go to Movable goes there; online blocks are left alone
     e = Env(free=3 * GB)
-    e.blocks = {352: ("online", "Movable"), 360: ("offline", "Movable Normal"), 361: ("offline", "Normal"), 362: ("offline", "Movable Normal")}
+    e.blocks = {352: ("online", "Movable"), 360: ("offline", "Movable Normal"), 361: ("offline", "Normal"),
+                362: ("offline", "Movable Normal"), 363: ("offline", "Movable")}
     def reoffline(s):
         open(os.path.join(s.wd, "sys", "memory360", "state"), "w").write("offline\n")
     e.at(50.0, reoffline)  # driver puts one back offline mid-game: script must NOT fight it
     e = run(e, 120, args=("plus",), shell=shell)
-    st_ = {n: open(os.path.join(e.wd, "sys", f"memory{n}", "state")).read().strip() for n in (360, 361, 362)}
-    check("T21 plus: onlines Movable-capable offline blocks once, skips Normal-only, does not fight the driver" + sfx,
-          st_ == {360: "offline", 361: "offline", 362: "online_movable"} and e.log.count("onlined 2 blocks") == 1
-          and "com.droiddeck.launcher started (pid 4242)" in e.log,
+    st_ = {n: open(os.path.join(e.wd, "sys", f"memory{n}", "state")).read().strip() for n in (352, 360, 361, 362, 363)}
+    check("T21 plus: parked blocks go to Normal, Movable-only ones to Movable, once, and the driver is not fought" + sfx,
+          st_ == {352: "online", 360: "offline", 361: "online_kernel", 362: "online_kernel", 363: "online_movable"}
+          and e.log.count("onlined 3 blocks as Normal and 1 as Movable") == 1
+          and "plus=1 zone=normal" in e.log and "com.droiddeck.launcher started (pid 4242)" in e.log,
           f"states={st_} log={[l for l in e.log.splitlines() if 'onlined' in l]}")
+    clean(e)
+
+    # T21b PLUS_ZONE=movable in dropcache.conf: the behaviour up to 8.1, Normal-only blocks skipped
+    e = Env(free=3 * GB)
+    e.blocks = {360: ("offline", "Movable Normal"), 361: ("offline", "Normal")}
+    e = run(e, 30, args=("plus",), shell=shell, conf="PLUS_ZONE=movable\n")
+    st_ = {n: open(os.path.join(e.wd, "sys", f"memory{n}", "state")).read().strip() for n in (360, 361)}
+    check("T21b PLUS_ZONE=movable: blocks go to Movable as up to 8.1, Normal-only ones are skipped" + sfx,
+          st_ == {360: "online_movable", 361: "offline"} and "onlined 0 blocks as Normal and 1 as Movable" in e.log
+          and "zone=movable" in e.log and "ignored" not in e.log,
+          f"states={st_} log={[l for l in e.log.splitlines() if 'onlined' in l or 'ignored' in l]}")
     clean(e)
 
     # T22 plus runs again after the app restarts
@@ -617,14 +631,15 @@ def settings_tests(shell):
             f"CAP_MB=`touch {marker}`\r\n"
             "NOPE=1\r\n"
             "CAP_MB=123456\r\n"
+            "PLUS_ZONE=kernel\r\n"
             "just text\r\n")
     own = tuning_limits(PKG)
     e = run(Env(free=3 * GB), 20, shell=shell, conf=conf)
     ram = [l for l in e.log.splitlines() if " ram " in l]
-    check("S1 config: values applied, CRLF accepted, 6 bad lines ignored, nothing executed" + sfx,
+    check("S1 config: values applied, CRLF accepted, 7 bad lines ignored, nothing executed" + sfx,
           ram and "low 2048000/131072" in ram[0] and f"floor {own['FLOOR_KB']}/32768" in ram[0]
           and f"high {own['HIGH_KB']} cap {own['CAP_KB']}" in ram[0]
-          and ram[0].endswith("apps com.example.one app.two_x") and e.log.count("ignored") == 6
+          and ram[0].endswith("apps com.example.one app.two_x") and e.log.count("ignored") == 7 and "zone=normal" in e.log
           and not os.path.exists(marker) and not e.stderr.strip(),
           f"ram line={ram[:1]} ignored={e.log.count('ignored')} executed={os.path.exists(marker)} err={e.stderr.strip()[:60]}")
     clean(e)
@@ -684,7 +699,7 @@ def settings_tests(shell):
     e3 = run(Env(free=3 * GB), 10, shell=shell)
     check("S4 plus from the argument and from ONLINE_MOVABLE=1; basic without either; package named in the log" + sfx,
           "plus=1" in e.log and "plus=1" in e2.log and "plus=0" in e3.log
-          and re.search(rf"start v[\d.]+ {re.escape(PKG)} plus=0 uid=", e3.log) is not None, f"{e3.log.splitlines()[:1]}")
+          and re.search(rf"start v[\d.]+ {re.escape(PKG)} plus=0 zone=normal uid=", e3.log) is not None, f"{e3.log.splitlines()[:1]}")
     clean(e); clean(e2); clean(e3)
 
     # S6 the two 8.0 additions can be set from dropcache.conf

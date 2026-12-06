@@ -74,26 +74,26 @@ This is what happens when a heavy game gets closed while loading, as far as the 
 - Android keeps most spare RAM as file cache. That memory counts as "available", but it is not free.
 - When a scene loads, the GPU wants a lot of memory within a few seconds. The kernel can't empty the cache that fast and stalls.
 - The low memory killer (lmkd) takes the stall for "out of memory" and closes apps, the game included.
-- On top of that, Qualcomm's power saving keeps 2 to 3 GB of RAM parked and only switches it on once memory is already short.
+- The GPU can only take memory from one part of the RAM, the Normal zone. Qualcomm's power saving keeps 2 to 3 GB parked and, once memory is short, switches it back on in the Movable zone, where the GPU can't use it.
 
 <p align="center"><img src="research/charts/loading_screen.svg" alt="At a loading screen 6.7 GB showed as available, 6.3 GB of it was file cache and 0.2 GB was free" width="100%"></p>
 
 The script can't do anything about the two in the middle, so it works on the first and the last. It watches for the apps you tell it to (DroidDeck by default), and while one of them is open:
 
 - Every 3 seconds it looks at the free memory and the size of the file cache. If free memory is low and enough new cache has piled up to be worth it, it writes `1` to `/proc/sys/vm/drop_caches`. That only drops clean cache, meaning copies of files that are still on storage, so nothing is lost.
-- If it was started with plus, it switches the parked RAM on as soon as the app starts. Qualcomm's driver does the same thing later by itself, and it parks the RAM again after you stop playing.
+- If it was started with plus, it switches the parked RAM on as soon as the app starts, in the Normal zone, so the GPU can use it. In a test that takes memory the way the GPU does, the 2 GB that were parked added 2 GB to what it could take; switched on the old way, as Movable, they added nothing ([details](research/FINDINGS.md#8-gpu-memory-and-the-movable-zone-82)). RAM switched on like this stays on until the next reboot.
 
 The rest of the time it sleeps and checks every 30 seconds whether one of the apps has been opened.
 
 ## What has been tested
 
-One device so far: an AYN Thor Max (16 GB, Android 13, firmware `Thor_V1.0.0.377`). About three hours of UNBEATABLE through DroidDeck with plus on, and Android did not close it once. Without the script the same game kept getting closed on loading screens. Installing, restarting, stopping, the report and autostart across a reboot were checked on that device too.
+One device so far: an AYN Thor Max (16 GB, Android 13, firmware `Thor_V1.0.0.377`). About three hours of UNBEATABLE through DroidDeck with plus on (in the Movable zone, as up to 8.1), and Android did not close it once. Without the script the same game kept getting closed on loading screens. Installing, restarting, stopping, the report and autostart across a reboot were checked on that device too.
 
 <p align="center"><img src="research/charts/session_1128_v7.svg" alt="A 108 minute session: memory in use climbs to 14.5 of 16 GB while the script keeps the file cache small, nothing is closed" width="100%"></p>
 
 This is the longest logged session. The game and the system climb to 14.5 of the 16 GB while the script keeps cutting the file cache back, and nothing gets closed. The dashed line is where the same game used to get closed without the script: at about 11 GB in use, as read off the RAM display in AYN's own panel. Every logged session is charted in [research/FINDINGS.md](research/FINDINGS.md).
 
-Besides that, a user has reported a 12 GB model working. Other AYN models and the 8 GB limits have not been tried.
+Besides that, a user has reported a 12 GB model working. Other AYN models and the 8 GB limits have not been tried. Plus in the Normal zone (new in 8.2) has been checked on the Thor Max, where it switched 3 GB on for the GPU, and measured with a synthetic GPU-like load, not yet in a game.
 
 Retroid handhelds have the same Run script as Root option (Settings → Handheld Settings → Advanced), for example the Pocket 5, Pocket Flip 2 and Pocket 6. The script should start there too, but nobody has tried it yet: parked RAM (plus) and autostart may not exist on that firmware, and whether the limits fit is something only a report from such a device can tell. If you try it, please run `dropcache_report.sh` and attach `dropcache_report.txt` to an [issue](https://github.com/asa07-salihg/AynRamScript/issues), even if everything works.
 
@@ -104,11 +104,11 @@ Retroid handhelds have the same Run script as Root option (Settings → Handheld
 
 | Log line | Meaning |
 |---|---|
-| `start v8.0 16gb plus=1 uid=0 ...` | Started, as root, with plus. The second word is the package. |
+| `start v8.2 16gb plus=1 zone=normal uid=0 ...` | Started, as root, with plus, putting parked RAM in the Normal zone. The second word is the package. |
 | `ram ... limits 16gb high ... apps ...` | RAM found, the limits in use (kB) and the apps watched. |
 | `note: ...` | Something to act on, such as a package that does not match the device's RAM. |
 | `lmkd line ...` | The free-memory level under which the low memory killer may close apps on this device. Measured only. |
-| `<app> started (pid N): onlined N blocks ...` | Plus switched N blocks of parked RAM on. `onlined 0` means they were on already. |
+| `<app> started (pid N): onlined N blocks as Normal and M as Movable ...` | Plus switched parked RAM on, 128 MB per block. `onlined 0 blocks` means none was parked at that moment. |
 | `hb free ... filecache ... psi_full10 ...` | Once a minute: free memory, file cache, memory pressure, and two more measurements. |
 | `drop(cache)`, `drop(low)`, `drop(floor)` | The cache was dropped, by which rule, and what that freed. |
 
@@ -122,6 +122,7 @@ Copy `dropcache.conf.example` to `dropcache.conf` in the same folder, remove the
 - `APPS` lists the apps to watch by package name, separated by commas. The default is DroidDeck (`com.droiddeck.launcher`), the only one tested. Any other app that runs your games goes here the same way; `dropcache_apps.sh` gives you the package names.
 - `HIGH_MB`, `CAP_MB`, `LOW_MB`, `LOW_NEW_MB`, `FLOOR_MB`, `FLOOR_NEW_MB` override single limits.
 - `FAST_POLL=1` and `REREAD_MB=128` switch on two optional refinements that have only had one short session on a device.
+- `PLUS_ZONE=movable` makes plus switch the parked RAM on as up to 8.1: in the Movable zone, which the GPU can't use, but which Qualcomm's driver parks again later by itself.
 
 The file is read as plain `KEY=VALUE` lines and is never run as a script. A line the script does not understand is skipped and named in the log.
 
@@ -146,7 +147,8 @@ The file is read as plain `KEY=VALUE` lines and is never run as a script. A line
 
 - This is experimental. It has been tested on one device type, with one app (DroidDeck) and one game (UNBEATABLE).
 - You may notice small stutters. After a drop the game has to read some files from storage again. A few were felt in one test session.
-- Plus switches the parked RAM on with the same kernel operation Qualcomm's driver uses. It caused no problems in testing, but how the kernel reacts if the hardware ever fails that operation is not known.
+- Plus switches the parked RAM on in the Normal zone. Qualcomm's driver can't park it again after that, so that RAM stays powered until the next reboot, which costs some battery while the handheld sleeps. Reboot after playing if that matters to you, or use `PLUS_ZONE=movable`. In testing the driver simply left that RAM alone, with no errors; how the kernel reacts if the hardware ever fails to switch RAM on is not known.
+- Plus only helps with RAM that is parked when the game starts. Right after a reboot, or once Qualcomm's driver has switched it on by itself, all of it is already on in the Movable zone and plus can't move it.
 - A game that needs more memory than the device has will still be closed.
 - Autostart adds one line to `/data/boot_start.sh`, a file AYN's firmware runs at boot. That was confirmed on Thor firmware `Thor_V1.0.0.377`. Other firmware, Retroid's included, may not have that hook.
 - Run script as Root runs whatever file you pick with full rights, so only run files from this repository's Releases.

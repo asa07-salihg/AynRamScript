@@ -271,11 +271,13 @@ class Thor:
             self.procs.append(p)
             self.pending += 150.0
 
-    def online_segment(self):
-        """An offline 1 GB segment is brought online as Movable (by the driver or the script)."""
+    def online_segment(self, zone="Movable"):
+        """An offline 1 GB segment is brought online: as Movable by the driver or by the script
+        up to 8.1, as Normal by the script from 8.2 on (then GPU allocations can use it too)."""
         if self.offline > 0:
             self.offline -= 1
-            self.M.cap += 1024.0; self.M.free += 1024.0
+            z = self.N if zone == "Normal" else self.M
+            z.cap += 1024.0; z.free += 1024.0
             self.seg_onlined += 1
 
     def _teardown(self):
