@@ -53,6 +53,9 @@ PLUS=${ONLINE_MOVABLE:-0}
 # Where plus puts that RAM: normal = the zone the GPU can take memory from (8.2 and later),
 # movable = the zone for app data and file cache only (up to 8.1). Set in dropcache.conf.
 PLUS_ZONE=normal
+# While an app is open the loop comes round every few seconds. A gap longer than this many
+# seconds means the handheld was asleep; plus then runs once more (see the main loop).
+WAKE_GAP=30
 
 # ---- 2. Helpers -----------------------------------------------------------------------
 # The lines marked HOOK are replaced by the tests, so that they can play time and memory
@@ -270,9 +273,9 @@ drop_cache() {
 
 # plus: switches parked blocks on as soon as a watched app starts.
 # With PLUS_ZONE=normal they go to the Normal zone, the only zone the GPU can take memory
-# from. The driver cannot park Normal memory again, so those blocks stay on until the next
-# reboot. With PLUS_ZONE=movable they go to the Movable zone, as up to 8.1: only app data
-# and file cache can use them there, and the driver parks them again later by itself.
+# from. With PLUS_ZONE=movable they go to the Movable zone, as up to 8.1: only app data and
+# file cache can use them there. Either way the driver may park them again while the
+# handheld sleeps, if nothing in them is in use.
 # A block that cannot go to the Normal zone goes to the Movable one.
 # -> $onlined_normal, $onlined_movable
 online_parked_blocks() {
@@ -285,12 +288,51 @@ online_parked_blocks() {
     [ -r "$block/valid_zones" ] && read -r zones < "$block/valid_zones"
     case " $zones " in *" Normal "*) can_normal=1 ;; *) can_normal=0 ;; esac
     case " $zones " in *" Movable "*) can_movable=1 ;; *) can_movable=0 ;; esac
-    if [ "$PLUS_ZONE" = normal ] && [ $can_normal = 1 ] && echo online_kernel > "$block/state" 2>/dev/null; then
+    if [ "$PLUS_ZONE" = normal ] && [ $can_normal = 1 ] && { echo online_kernel > "$block/state"; } 2>/dev/null; then
       onlined_normal=$((onlined_normal + 1))
-    elif [ $can_movable = 1 ] && echo online_movable > "$block/state" 2>/dev/null; then
+    elif [ $can_movable = 1 ] && { echo online_movable > "$block/state"; } 2>/dev/null; then
       onlined_movable=$((onlined_movable + 1))
     fi
   done
+}
+
+# plus, second part (PLUS_ZONE=normal only): blocks that are already on in the Movable
+# zone, as after a fresh boot or once the driver switched them on, are moved to Normal one
+# at a time: switched off, which makes the kernel move their data elsewhere, and switched
+# back on as Normal. The lowest 8 blocks of the Movable zone (1 GB with the 128 MB blocks
+# of the Thor) stay as they are; the driver never parks those either. A block the kernel
+# refuses to switch off stays where it is. -> $moved_normal, $move_refused
+move_movable_blocks() {
+  moved_normal=0; move_refused=0
+  [ "$PLUS_ZONE" = normal ] || return 0
+  set -- $(for block in "$MEMSYS"/memory*; do
+             [ -r "$block/valid_zones" ] || continue
+             read -r state < "$block/state"; read -r zones < "$block/valid_zones"
+             [ "$state" = online ] && [ "$zones" = Movable ] && echo "${block##*/memory}"
+           done | sort -n)
+  [ $# -gt 8 ] || return 0
+  shift 8
+  for n in "$@"; do
+    if { echo offline > "$MEMSYS/memory$n/state"; } 2>/dev/null; then
+      if { echo online_kernel > "$MEMSYS/memory$n/state"; } 2>/dev/null; then
+        moved_normal=$((moved_normal + 1))
+      else
+        { echo online_movable > "$MEMSYS/memory$n/state"; } 2>/dev/null   # back where it was
+        move_refused=$((move_refused + 1))
+      fi
+    else
+      move_refused=$((move_refused + 1))
+    fi
+  done
+}
+
+# plus, both parts, with one log line saying what happened. $1 says why it runs now.
+plus_now() {
+  online_parked_blocks
+  move_movable_blocks
+  count_offline_blocks
+  log "$1: onlined $onlined_normal blocks as Normal and $onlined_movable as Movable, moved $moved_normal from Movable to Normal ($move_refused refused), offline now $offline_blocks"
+  [ $((onlined_normal + onlined_movable + moved_normal)) -gt 0 ] && log_lmkd_line
 }
 
 # One status line per minute while an app is open.
@@ -351,7 +393,7 @@ main() {
   case $lmkd_boost in ''|*[!0-9]*) lmkd_boost=1 ;; esac      # lmkd's own default
   log_lmkd_line
 
-  app_pid=; app_name=; seen_pid=; checks=0
+  app_pid=; app_name=; seen_pid=; checks=0; last_pass=0
   kept_kb=0; last_drop=-100000; drops=0; failed=0
   cache_at_drop_kb=0; last_freed_kb=$REREAD_KB       # no drop yet, nothing to compare with
   last_beat=-100000; beat_total=0
@@ -369,18 +411,15 @@ main() {
       findapp
     fi
     if [ -z "$app_pid" ]; then
-      seen_pid=
+      seen_pid=; last_pass=0
       nap $IDLE_POLL
       continue
     fi
 
     if [ "$seen_pid" != "$app_pid" ]; then          # the app was just (re)started
-      seen_pid=$app_pid
+      seen_pid=$app_pid; last_pass=0
       if [ "$PLUS" = 1 ]; then
-        online_parked_blocks
-        count_offline_blocks
-        log "$app_name started (pid $app_pid): onlined $onlined_normal blocks as Normal and $onlined_movable as Movable, offline now $offline_blocks"
-        [ $((onlined_normal + onlined_movable)) -gt 0 ] && log_lmkd_line
+        plus_now "$app_name started (pid $app_pid)"
       else
         log "$app_name started (pid $app_pid)"
       fi
@@ -389,6 +428,13 @@ main() {
     wait=$POLL
     if read_memory; then
       now=${SECONDS:-$(date +%s)}                               # HOOK:now
+      # Back from sleep: while the handheld slept, the driver parked RAM again, Normal RAM
+      # included, and once memory gets short it switches it back on as Movable. So plus
+      # runs once more, right away.
+      if [ "$PLUS" = 1 ] && [ $last_pass -gt 0 ] && [ $((now - last_pass)) -gt $WAKE_GAP ]; then
+        plus_now "back after $((now - last_pass)) s"
+      fi
+      last_pass=$now
       decide
       heartbeat
       if [ -n "$why" ]; then

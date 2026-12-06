@@ -1,0 +1,146 @@
+AYNRAMSCRIPT report, 2026-12-06 22:03:23
+
+== state
+running (pid 7044)
+last start: plus
+autostart: off
+installed: VERSION=8.2 TUNING=16gb
+
+== device
+ro.product.manufacturer=AYN
+ro.product.model=AYN Thor
+ro.product.device=kalama
+ro.build.display.id=Thor_V1.0.0.377_20260206_165408_user
+ro.build.version.release=13
+ro.soc.model=QCS8550
+
+== memory
+MemTotal:       15621188 kB
+MemFree:         7689188 kB
+MemAvailable:   12821348 kB
+Cached:          3339120 kB
+SwapCached:         3384 kB
+Active(file):     713700 kB
+Inactive(file):  2610080 kB
+SwapTotal:       4194300 kB
+SwapFree:        3166204 kB
+some avg10=0.00 avg60=0.00 avg300=0.00 total=400966
+full avg10=0.00 avg60=0.00 avg300=0.00 total=307725
+memory blocks: 128, offline: 0
+
+== zones and watermarks (what lmkd compares free memory with)
+Node 0, zone    DMA32
+  pages free     0
+        min      0
+        low      0
+        high     0
+        present  0
+        managed  0
+        protection: (0, 0, 0)
+Node 0, zone   Normal
+  pages free     1880493
+        min      3549
+        low      13385
+        high     23221
+        present  3859616
+        managed  3643153
+        protection: (0, 0, 8192)
+      nr_free_cma  0
+Node 0, zone  Movable
+  pages free     41741
+        min      255
+        low      962
+        high     1669
+        present  262144
+        managed  262144
+        protection: (0, 0, 0)
+      nr_free_cma  0
+watermark_scale_factor=27 min_free_kbytes=15221
+-- vendor lmkd settings
+Name="ro.lmk.kill_heaviest_task_dup" Value="true"
+Name="ro.lmk.kill_timeout_ms_dup" Value="100"
+Name="ro.lmk.thrashing_threshold" Value="30"
+Name="ro.lmk.thrashing_decay" Value="5"
+Name="ro.lmk.nstrat_low_swap" Value="10"
+Name="ro.lmk.nstrat_psi_partial_ms" Value="70"
+Name="ro.lmk.nstrat_psi_complete_ms" Value="70"
+Name="ro.lmk.psi_scrit_complete_stall_ms" Value="400"
+Name="ro.lmk.nstrat_wmark_boost_factor" Value="4"
+Name="ro.lmk.enable_preferred_apps" Value="true"
+Name="ro.lmk.enable_userspace_lmk" Value="true"
+
+== dropcache.conf
+(none, defaults in use)
+
+== why Android last closed the watched apps
+-- com.droiddeck.launcher
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 2026-12-06 21:25:37.956
+  package: com.droiddeck.launcher
+    Historical Process Exit for uid=10145
+        ApplicationExitInfo #0:
+          timestamp=2026-12-06 21:17:12.552 pid=9391 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=582MB rss=195MB description=stop com.droiddeck.launcher due to from pid 2830 state=empty trace=null
+        ApplicationExitInfo #1:
+          timestamp=2026-12-05 14:53:33.583 pid=20597 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=223MB rss=359MB description=stop com.droiddeck.launcher due to from pid 3053 state=empty trace=null
+        ApplicationExitInfo #2:
+          timestamp=2026-12-04 19:38:45.792 pid=16795 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=3 (LOW_MEMORY) subreason=0 (UNKNOWN) status=0
+          importance=400 pss=39MB rss=129MB description=null state=empty trace=null
+        ApplicationExitInfo #3:
+          timestamp=2026-12-04 18:54:07.512 pid=6693 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=297MB rss=422MB description=stop com.droiddeck.launcher due to from pid 3053 state=empty trace=null
+        ApplicationExitInfo #4:
+          timestamp=2026-12-04 18:35:32.286 pid=24139 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=13 (OTHER KILLS BY SYSTEM) subreason=3 (TOO MANY EMPTY PROCS) status=0
+          importance=400 pss=37MB rss=127MB description=too many empty state=empty trace=null
+        ApplicationExitInfo #5:
+          timestamp=2026-12-04 09:20:32.814 pid=9899 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=351MB rss=500MB description=stop com.droiddeck.launcher due to from pid 3053 state=empty trace=null
+        ApplicationExitInfo #6:
+          timestamp=2026-12-03 10:54:48.623 pid=14512 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=198MB rss=335MB description=stop com.droiddeck.launcher due to from pid 3053 state=empty trace=null
+        ApplicationExitInfo #7:
+          timestamp=2026-12-03 10:47:52.367 pid=12828 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=283MB rss=422MB description=stop com.droiddeck.launcher due to from pid 3053 state=empty trace=null
+        ApplicationExitInfo #8:
+          timestamp=2026-12-03 10:46:52.728 pid=12524 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=0.00 rss=0.00 description=stop com.droiddeck.launcher due to from pid 12730 state=empty trace=null
+        ApplicationExitInfo #9:
+          timestamp=2026-12-03 10:42:20.244 pid=8156 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=280MB rss=414MB description=stop com.droiddeck.launcher due to from pid 3053 state=empty trace=null
+        ApplicationExitInfo #10:
+          timestamp=2026-12-03 10:39:43.032 pid=7496 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=230MB rss=362MB description=stop com.droiddeck.launcher due to from pid 3053 state=empty trace=null
+        ApplicationExitInfo #11:
+          timestamp=2026-12-03 10:37:41.705 pid=6044 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=326MB rss=450MB description=stop com.droiddeck.launcher due to from pid 3053 state=empty trace=null
+        ApplicationExitInfo #12:
+          timestamp=2026-12-03 10:33:09.162 pid=4288 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=357MB rss=493MB description=stop com.droiddeck.launcher due to from pid 3053 state=empty trace=null
+        ApplicationExitInfo #13:
+          timestamp=2026-12-02 01:02:00.907 pid=484 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=38MB rss=125MB description=stop com.droiddeck.launcher due to from pid 2847 state=empty trace=null
+
+== log
+12-06 22:00:26 start v8.2 16gb plus=1 zone=normal uid=0 pid=7044 sh=@(#)MIRBSD KSH R59 2020/05/16 Android offline_blocks=0
+12-06 22:00:26 ram 15621188kB limits 16gb high 2621440 cap 786432 low 1048576/131072 floor 393216/65536 apps com.droiddeck.launcher
+12-06 22:00:26 lmkd line 804992kB = boost 4 x (high 17544 + protection 32768 pages), free outside Movable 4762228kB
+12-06 22:00:26 com.droiddeck.launcher started (pid 6721): onlined 0 blocks as Normal and 0 as Movable, moved 24 from Movable to Normal (0 refused), offline now 0
+12-06 22:00:26 lmkd line 502608kB = boost 4 x (high 23221 + protection 8192 pages), free outside Movable 7684812kB
+12-06 22:00:26 hb free 7777688kB filecache 3222320kB psi_full10 0.00 stall 0ms drops 0 offline_blocks 0 normal_free 7684560kB io_some10 1.37
+12-06 22:01:27 hb free 7832312kB filecache 3289764kB psi_full10 0.01 stall 156ms drops 0 offline_blocks 0 normal_free 7603104kB io_some10 0.09
+12-06 22:02:28 hb free 7871876kB filecache 3289632kB psi_full10 0.00 stall 11ms drops 0 offline_blocks 0 normal_free 7620240kB io_some10 0.00

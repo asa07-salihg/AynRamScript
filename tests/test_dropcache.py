@@ -87,12 +87,14 @@ def run(env, length, overrides=None, shell="mksh", actions=None, args=(), conf=N
             f.write(conf)
     if setup:
         setup(wd)
-    # fake sysfs: env.blocks = {n: (state, valid_zones)}
-    for n, (st_, vz) in getattr(env, "blocks", {352: ("online", "Movable"), 360: ("offline", "Movable Normal")}).items():
+    # fake sysfs: env.blocks = {n: (state, valid_zones[, "ro"])}; "ro" = the kernel refuses writes
+    for n, spec in getattr(env, "blocks", {352: ("online", "Movable"), 360: ("offline", "Movable Normal")}).items():
         d = J(wd, "sys", f"memory{n}")
         os.makedirs(d, exist_ok=True)
-        open(J(d, "state"), "w").write(st_ + "\n")
-        open(J(d, "valid_zones"), "w").write(vz + "\n")
+        open(J(d, "state"), "w").write(spec[0] + "\n")
+        open(J(d, "valid_zones"), "w").write(spec[1] + "\n")
+        if spec[2:] == ("ro",):
+            os.chmod(J(d, "state"), 0o444)
 
     def write():
         with open(J(wd, "meminfo"), "w") as f:
@@ -391,13 +393,46 @@ def loop_tests(shell):
           f"states={st_} log={[l for l in e.log.splitlines() if 'onlined' in l]}")
     clean(e)
 
+    # T21c plus with no parked blocks (fresh boot): Movable blocks that are on are moved to
+    # Normal one by one, except the lowest 8; a block the kernel refuses stays as it was
+    e = Env(free=3 * GB)
+    e.blocks = {n: ("online", "Movable") for n in range(352, 364)}
+    e.blocks[362] = ("online", "Movable", "ro")
+    e.blocks[200] = ("online", "Normal")
+    e = run(e, 30, args=("plus",), shell=shell)
+    st_ = {n: open(os.path.join(e.wd, "sys", f"memory{n}", "state")).read().strip() for n in range(352, 364)}
+    check("T21c plus on a fresh boot: on Movable blocks above the lowest 8 move to Normal, a refused one stays" + sfx,
+          all(st_[n] == "online" for n in range(352, 360)) and st_[360] == st_[361] == st_[363] == "online_kernel"
+          and st_[362] == "online" and "moved 3 from Movable to Normal (1 refused)" in e.log and not e.stderr.strip(),
+          f"states={st_} log={[l for l in e.log.splitlines() if 'moved' in l]} err={e.stderr.strip()[:80]}")
+    clean(e)
+
+    # T21d back from sleep: the driver parked a block while the handheld slept; plus runs once
+    # more right after the gap, and not again while the game goes on
+    e = Env(free=3 * GB)
+    e.blocks = {352: ("online", "Movable"), 360: ("offline", "Movable Normal")}
+    def sleep_and_park(s):
+        open(os.path.join(s.wd, "sys", "memory360", "state"), "w").write("offline\n")
+        s.t += 300.0                     # five minutes pass in one step: the handheld slept
+    e.at(40.0, sleep_and_park)
+    e = run(e, 420, args=("plus",), shell=shell)
+    st360 = open(os.path.join(e.wd, "sys", "memory360", "state")).read().strip()
+    back = [l for l in e.log.splitlines() if "back after" in l]
+    check("T21d back from sleep: parked RAM goes to Normal again once, right after the gap" + sfx,
+          st360 == "online_kernel" and len(back) == 1 and "onlined 1 blocks as Normal" in back[0]
+          and e.log.count("onlined 1 blocks as Normal") == 2 and not e.stderr.strip(),
+          f"state={st360} back={back} err={e.stderr.strip()[:80]}")
+    clean(e)
+
     # T21b PLUS_ZONE=movable in dropcache.conf: the behaviour up to 8.1, Normal-only blocks skipped
     e = Env(free=3 * GB)
     e.blocks = {360: ("offline", "Movable Normal"), 361: ("offline", "Normal")}
+    e.blocks.update({n: ("online", "Movable") for n in range(370, 380)})
     e = run(e, 30, args=("plus",), shell=shell, conf="PLUS_ZONE=movable\n")
     st_ = {n: open(os.path.join(e.wd, "sys", f"memory{n}", "state")).read().strip() for n in (360, 361)}
     check("T21b PLUS_ZONE=movable: blocks go to Movable as up to 8.1, Normal-only ones are skipped" + sfx,
-          st_ == {360: "online_movable", 361: "offline"} and "onlined 0 blocks as Normal and 1 as Movable" in e.log
+          st_ == {360: "online_movable", 361: "offline"} and "onlined 0 blocks as Normal and 1 as Movable, moved 0" in e.log
+          and all(open(os.path.join(e.wd, "sys", f"memory{n}", "state")).read().strip() == "online" for n in range(370, 380))
           and "zone=movable" in e.log and "ignored" not in e.log,
           f"states={st_} log={[l for l in e.log.splitlines() if 'onlined' in l or 'ignored' in l]}")
     clean(e)

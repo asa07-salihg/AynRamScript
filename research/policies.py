@@ -122,7 +122,18 @@ class ShellV4:
         segments; the last sim.offline segments are offline. Script writes are applied to the sim.
         Files are only rewritten when the segment layout changes."""
         base = os.path.join(wd, "sys")
+        normal_segs = self.__dict__.setdefault("_normal_segs", set())
         if getattr(self, "_sys_layout", None) is not None:
+            # 8.2 moves online Movable segments to Normal (offline, then online_kernel)
+            for k in range(0, 3 - sim.offline):
+                if k in normal_segs:
+                    continue
+                with open(os.path.join(base, f"memory{360 + 8 * k}", "state")) as f:
+                    if f.read(15).startswith("online_kernel") and sim.move_segment_to_normal():
+                        normal_segs.add(k)
+                        for b in range(360 + 8 * k, 368 + 8 * k):
+                            with open(os.path.join(base, f"memory{b}", "valid_zones"), "w") as z:
+                                z.write("Normal\n")
             for k in range(3 - sim.offline, 3):
                 for b in range(360 + 8 * k, 368 + 8 * k):
                     with open(os.path.join(base, f"memory{b}", "state")) as f:
@@ -130,6 +141,8 @@ class ShellV4:
                     if state.startswith(("online_movable", "online_kernel")):
                         self.onlined_by_script = getattr(self, "onlined_by_script", 0) + 1
                         sim.online_segment("Normal" if state.startswith("online_kernel") else "Movable")
+                        if state.startswith("online_kernel"):
+                            normal_segs.add(k)
                         break
                     break  # script writes every block of a segment; checking the first is enough
         if getattr(self, "_sys_layout", None) == sim.offline:
@@ -142,8 +155,9 @@ class ShellV4:
             off = b >= 360 and (b - 360) // 8 >= online_segs
             with open(os.path.join(d, "state"), "w") as f:
                 f.write("offline\n" if off else "online\n")
+            seg = (b - 360) // 8 if b >= 360 else None
             with open(os.path.join(d, "valid_zones"), "w") as f:
-                f.write("Movable Normal\n" if off else "Movable\n")
+                f.write("Movable Normal\n" if off else "Normal\n" if seg in normal_segs else "Movable\n")
 
     def _write_state(self, sim, wd):
         self._sysfs(sim, wd)

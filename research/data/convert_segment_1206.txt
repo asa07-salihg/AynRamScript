@@ -1,0 +1,74 @@
+== try 2026-12-06 21:46:20
+  Movable  present 4096 MB, free 3293 MB
+  Normal   present 12004 MB, free 4697 MB
+  memory376 online Movable
+  memory377 online Movable
+  memory378 online Movable
+  memory379 online Movable
+  memory380 online Movable
+  memory381 online Movable
+  memory382 online Movable
+  memory383 online Movable
+  memory376: off in 0.04 s, on as Normal in 0.07 s total
+  memory377: off in 0.01 s, on as Normal in 0.03 s total
+  memory378: off in 0.01 s, on as Normal in 0.03 s total
+  memory379: off in 0.01 s, on as Normal in 0.03 s total
+  memory380: off in 0.01 s, on as Normal in 0.03 s total
+  memory381: off in 0.01 s, on as Normal in 0.03 s total
+  memory382: off in 0.02 s, on as Normal in 0.04 s total
+  memory383: off in 0.01 s, on as Normal in 0.03 s total
+  moved 8 blocks to Normal, 0 refused, 0.49 s in all
+  Movable  present 3072 MB, free 2308 MB
+  Normal   present 13028 MB, free 5721 MB
+  memory376 online Normal
+  memory377 online Normal
+  memory378 online Normal
+  memory379 online Normal
+  memory380 online Normal
+  memory381 online Normal
+  memory382 online Normal
+  memory383 online Normal
+
+== check 2026-12-06 21:50:15
+  Movable  present 2048 MB, free 1427 MB
+  Normal   present 12004 MB, free 4700 MB
+  memory376 offline Movable Normal
+  memory377 offline Movable Normal
+  memory378 offline Movable Normal
+  memory379 offline Movable Normal
+  memory380 offline Movable Normal
+  memory381 offline Movable Normal
+  memory382 offline Movable Normal
+  memory383 offline Movable Normal
+  kernel messages about memory blocks (last 30):
+    [  697.222184] mem-offline: Offlined memory block mem0000000000000000
+    [  697.225910] mem-offline: sent msg successfully to offline segment at phys addr 0xb80000000
+    [  697.225923] mem-offline: Offlined memory block mem0000000000000000
+    [  697.234610] mem-offline: Offlined memory block mem0000000000000000
+    [  697.236976] mem-offline: Offlined memory block mem0000000000000000
+    [  697.239754] mem-offline: Offlined memory block mem0000000000000000
+    [  697.242203] mem-offline: Offlined memory block mem0000000000000000
+    [  697.244807] mem-offline: Offlined memory block mem0000000000000000
+    [  697.247240] mem-offline: Offlined memory block mem0000000000000000
+    [  697.249485] mem-offline: Offlined memory block mem0000000000000000
+    [  697.252427] mem-offline: sent msg successfully to offline segment at phys addr 0xbc0000000
+    [  697.252436] mem-offline: Offlined memory block mem0000000000000000
+    [  697.317969] mem-offline: Offlined memory block mem0000000000000000
+    [  697.321818] mem-offline: Offlined memory block mem0000000000000000
+    [  697.323961] mem-offline: Offlined memory block mem0000000000000000
+    [  697.325603] mem-offline: Offlined memory block mem0000000000000000
+    [  697.326952] mem-offline: Offlined memory block mem0000000000000000
+    [  697.328306] mem-offline: Offlined memory block mem0000000000000000
+    [  697.329784] mem-offline: Offlined memory block mem0000000000000000
+    [  697.331342] mem-offline: sent msg successfully to offline segment at phys addr 0xb40000000
+    [  697.331346] mem-offline: Offlined memory block mem0000000000000000
+    [  792.663906] mem-offline: sent msg successfully to online segment at phys addr 0xb40000000
+    [  792.664357] mem-offline: Onlined memory block mem0000000000000000
+    [  792.665394] mem-offline: Onlined memory block mem0000000000000000
+    [  792.666271] mem-offline: Onlined memory block mem0000000000000000
+    [  792.666982] mem-offline: Onlined memory block mem0000000000000000
+    [  792.667849] mem-offline: Onlined memory block mem0000000000000000
+    [  792.671978] mem-offline: Onlined memory block mem0000000000000000
+    [  792.673597] mem-offline: Onlined memory block mem0000000000000000
+    [  792.674392] mem-offline: Onlined memory block mem0000000000000000
+

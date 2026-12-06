@@ -205,9 +205,9 @@ the layout with every block on). A parked block lists `Movable Normal` in `valid
 
 **One block as Normal** (`ramload/normal_try.sh`, `data/normal_block_1206.txt`).
 `echo online_kernel` to a parked block worked and the Normal zone grew by its 128 MB. The
-driver then powered the whole 1 GB segment (its message names the segment's address),
-left that segment alone when the screen went off and parked the others as usual, with no
-error. After a reboot the block was Movable again.
+driver then powered the whole 1 GB segment (its message names the segment's address) and
+parked the others as usual when the screen went off, with no error. After a reboot the
+block was Movable again.
 
 **A load that takes memory like the GPU** (`ramload/`, `data/ramload_*_1206.txt`).
 `ramload` takes memory from the dma-buf system heap in 64 MB steps, which, like GPU
@@ -236,10 +236,32 @@ the free memory outside Movable went from 4.8 to 7.9 GB, and lmkd's line fell fr
 805 MB to 503 MB, because with only 1 GB left in the Movable zone the protection term is
 a quarter of what it was. Switched on as Movable, the same blocks had raised the line.
 The report shows no error.
-What it does not change: blocks that are already on when a game starts, as after a fresh
-boot or once the driver switched them on, stay Movable. That was the case in the 12 GB
-report; moving a segment that is already on would mean emptying it first and has not been
-tried. Blocks switched on as Normal cannot be parked again until the next reboot.
+**Moving RAM that is already on** (`ramload/convert_try.sh`, `data/convert_segment_1206.txt`).
+After a fresh boot all 4 GB are on as Movable, as in the 12 GB report, and switching parked
+blocks on does nothing. Switching a block off makes the kernel move what is in it, after
+which it can come back as Normal. Done for the segment 376-383 block by block, right after a
+boot with nothing open: all 8 blocks moved, none refused, 0.01 to 0.04 s to switch each off,
+0.49 s for the whole GB, and the Normal zone grew by 1024 MB. 8.2 does this at an app start
+for every Movable block but the lowest 8, so both cases end the same way: 3 GB more in Normal,
+1 GB left in Movable. In the model (`plus_zone.py ... on`) this cut closed games under the
+heaviest loads from 5 to 0 of 40 and from 12 to 7 of 40; plus in the Movable zone does
+nothing in that case.
+
+**The driver parks Normal RAM too.** After that test the screen was locked for a minute. The
+driver parked all three segments, the one just moved to Normal included, and later switched
+one back on as Movable (same file). So RAM moved to Normal is not held until a reboot: when
+nothing in it is in use, it is parked during sleep like the rest, and the battery is not
+affected. A game that stays open through a real sleep could get that RAM back as Movable,
+so 8.2 runs plus once more when it sees a gap in its own checks (the handheld was asleep):
+the log line then starts with `back after`.
+
+**With a game open** (`data/real_v82_locked_1206.txt`). After a fresh boot, plus moved
+24 blocks from Movable to Normal, none refused, in the second DroidDeck started, and lmkd's
+line fell from 805 to 503 MB. With DroidDeck still open the screen was then locked for two
+minutes. The script's checks kept coming once a minute, so the handheld did not go to sleep,
+and no block was parked: `offline_blocks 0` in every line, about 7.6 GB free in Normal the
+whole time. The `back after` run therefore has nothing to do in this case; it has only been
+checked in the test harness (`tests/`, T21d).
 
 To build `ramload` (from this folder):
 

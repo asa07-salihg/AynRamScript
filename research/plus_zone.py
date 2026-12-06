@@ -1,8 +1,11 @@
 """Plus with the parked RAM in the Movable zone (up to 8.1) or in the Normal zone (8.2), in
-the memory model. Every session starts with all three 1 GB segments parked, which is the
-case plus acts on.
+the memory model.
 
-    python3 research/plus_zone.py [sessions] [spikes]      default 20, "1.0,1.25,1.5"
+    python3 research/plus_zone.py [sessions] [spikes] [start]   default 20, "1.0,1.25,1.5", parked
+
+start = parked: the three 1 GB segments are parked when the game starts (8.2 switches them
+on as Normal). start = on: they are already on as Movable, as after a fresh boot (8.2 moves
+them to Normal).
 
 The model's GPU allocations can only use the Normal zone, as on the device (see the
 ramload measurements in FINDINGS.md, section 8). The model is fitted to one game on a
@@ -21,6 +24,7 @@ from policies import NoScript, ShellV4
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 20
 SPIKES = [float(x) for x in (sys.argv[2] if len(sys.argv) > 2 else "1.0,1.25,1.5").split(",")]
+SEGS_ON = 3 if (sys.argv[3] if len(sys.argv) > 3 else "parked") == "on" else 0
 LENGTH = 900.0
 POLICIES = {
     "no script": lambda: NoScript(),
@@ -34,7 +38,7 @@ def one(job):
     name, seed, spike = job
     model.SPIKE = spike
     rng = random.Random(seed)
-    sim = Thor(rng, segs_online=0, init_cache=rng.uniform(3000, 6500), workload=make_workload(rng, True, LENGTH))
+    sim = Thor(rng, segs_online=SEGS_ON, init_cache=rng.uniform(3000, 6500), workload=make_workload(rng, True, LENGTH))
     r = POLICIES[name]().run(sim, LENGTH)
     return name, spike, r.crashed, sum(1 for k in r.kills if k[1] != "com.droiddeck.launcher"), len(r.drops), r.max_psi
 

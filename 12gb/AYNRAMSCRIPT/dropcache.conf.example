@@ -31,6 +31,7 @@
 #REREAD_MB=128
 
 # Where dropcache_run_plus.sh puts the parked RAM. normal (the default) is the zone the GPU
-# can take memory from; that RAM stays on until the next reboot. movable is how it was up
-# to 8.1: only app data and file cache can use it, and the chipset parks it again later.
+# can take memory from; RAM that is already on in the Movable zone is moved there too.
+# movable is how it was up to 8.1: the RAM is switched on, but only app data and file cache
+# can use it.
 #PLUS_ZONE=movable

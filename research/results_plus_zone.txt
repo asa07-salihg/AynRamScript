@@ -21,3 +21,19 @@ spikes                 game closed  other kills  drops  max PSI ms/s
   2.00  without plus      22 of 40           158    312          1050
   2.00  plus movable       4 of 40            57    315           965
   2.00  plus normal        4 of 40            37    309          1030
+
+python3 research/plus_zone.py 40 1.25,1.75,2.0 on   (segments already on as Movable, as after a fresh boot)
+
+spikes                 game closed  other kills  drops  max PSI ms/s
+  1.25  no script         39 of 40           159      0          1041
+  1.25  without plus       0 of 40             0    212           516
+  1.25  plus movable       0 of 40             0    212           516
+  1.25  plus normal        0 of 40             0    204           486
+  1.75  no script         39 of 40           159      0          1050
+  1.75  without plus       5 of 40            48    274           927
+  1.75  plus movable       5 of 40            48    274           927
+  1.75  plus normal        0 of 40            15    278           846
+  2.00  no script         39 of 40           159      0          1050
+  2.00  without plus      12 of 40           102    301          1034
+  2.00  plus movable      12 of 40           102    301          1034
+  2.00  plus normal        7 of 40            47    283           947

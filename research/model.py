@@ -280,6 +280,22 @@ class Thor:
             z.cap += 1024.0; z.free += 1024.0
             self.seg_onlined += 1
 
+    def move_segment_to_normal(self):
+        """The script (8.2) moves an online Movable segment to Normal: its free part becomes
+        free Normal memory, whatever was in it is migrated along with it."""
+        if self.M.cap - 1024.0 < 1024.0:      # the lowest 1 GB of Movable is left alone
+            return False
+        self.M.cap -= 1024.0; self.N.cap += 1024.0
+        take = min(self.M.free, 1024.0)
+        self.M.free -= take; self.N.free += take
+        rest = 1024.0 - take
+        for attr in ("anon", "drop", "mapped"):
+            mv = min(getattr(self.M, attr), rest)
+            setattr(self.M, attr, getattr(self.M, attr) - mv)
+            setattr(self.N, attr, getattr(self.N, attr) + mv)
+            rest -= mv
+        return True
+
     def _teardown(self):
         for item in list(self.freeing):
             if self.t >= item[0]:

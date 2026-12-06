@@ -81,7 +81,7 @@ This is what happens when a heavy game gets closed while loading, as far as the 
 The script can't do anything about the two in the middle, so it works on the first and the last. It watches for the apps you tell it to (DroidDeck by default), and while one of them is open:
 
 - Every 3 seconds it looks at the free memory and the size of the file cache. If free memory is low and enough new cache has piled up to be worth it, it writes `1` to `/proc/sys/vm/drop_caches`. That only drops clean cache, meaning copies of files that are still on storage, so nothing is lost.
-- If it was started with plus, it switches the parked RAM on as soon as the app starts, in the Normal zone, so the GPU can use it. In a test that takes memory the way the GPU does, the 2 GB that were parked added 2 GB to what it could take; switched on the old way, as Movable, they added nothing ([details](research/FINDINGS.md#8-gpu-memory-and-the-movable-zone-82)). RAM switched on like this stays on until the next reboot.
+- If it was started with plus, it gives that RAM to the GPU as soon as the app starts: parked RAM is switched on in the Normal zone, and RAM already on in the Movable zone is moved there, all but 1 GB. In a test that takes memory the way the GPU does, the 2 GB that were parked added 2 GB to what it could take; switched on the old way, as Movable, they added nothing ([details](research/FINDINGS.md#8-gpu-memory-and-the-movable-zone-82)). With the app open and the screen locked for two minutes, the handheld did not go to sleep and none of that RAM was parked. If it does get parked while the app stays open, plus runs once more after the handheld wakes up.
 
 The rest of the time it sleeps and checks every 30 seconds whether one of the apps has been opened.
 
@@ -108,7 +108,7 @@ Retroid handhelds have the same Run script as Root option (Settings → Handheld
 | `ram ... limits 16gb high ... apps ...` | RAM found, the limits in use (kB) and the apps watched. |
 | `note: ...` | Something to act on, such as a package that does not match the device's RAM. |
 | `lmkd line ...` | The free-memory level under which the low memory killer may close apps on this device. Measured only. |
-| `<app> started (pid N): onlined N blocks as Normal and M as Movable ...` | Plus switched parked RAM on, 128 MB per block. `onlined 0 blocks` means none was parked at that moment. |
+| `<app> started (pid N): onlined N blocks as Normal ..., moved K from Movable to Normal ...` | What plus did, 128 MB per block: parked RAM switched on, and RAM moved from Movable to Normal. The same line starting with `back after N s` is plus running again after sleep. |
 | `hb free ... filecache ... psi_full10 ...` | Once a minute: free memory, file cache, memory pressure, and two more measurements. |
 | `drop(cache)`, `drop(low)`, `drop(floor)` | The cache was dropped, by which rule, and what that freed. |
 
@@ -122,7 +122,7 @@ Copy `dropcache.conf.example` to `dropcache.conf` in the same folder, remove the
 - `APPS` lists the apps to watch by package name, separated by commas. The default is DroidDeck (`com.droiddeck.launcher`), the only one tested. Any other app that runs your games goes here the same way; `dropcache_apps.sh` gives you the package names.
 - `HIGH_MB`, `CAP_MB`, `LOW_MB`, `LOW_NEW_MB`, `FLOOR_MB`, `FLOOR_NEW_MB` override single limits.
 - `FAST_POLL=1` and `REREAD_MB=128` switch on two optional refinements that have only had one short session on a device.
-- `PLUS_ZONE=movable` makes plus switch the parked RAM on as up to 8.1: in the Movable zone, which the GPU can't use, but which Qualcomm's driver parks again later by itself.
+- `PLUS_ZONE=movable` makes plus work as up to 8.1: parked RAM is switched on in the Movable zone, which the GPU can't use, and nothing is moved.
 
 The file is read as plain `KEY=VALUE` lines and is never run as a script. A line the script does not understand is skipped and named in the log.
 
@@ -147,8 +147,8 @@ The file is read as plain `KEY=VALUE` lines and is never run as a script. A line
 
 - This is experimental. It has been tested on one device type, with one app (DroidDeck) and one game (UNBEATABLE).
 - You may notice small stutters. After a drop the game has to read some files from storage again. A few were felt in one test session.
-- Plus switches the parked RAM on in the Normal zone. Qualcomm's driver can't park it again after that, so that RAM stays powered until the next reboot, which costs some battery while the handheld sleeps. Reboot after playing if that matters to you, or use `PLUS_ZONE=movable`. In testing the driver simply left that RAM alone, with no errors; how the kernel reacts if the hardware ever fails to switch RAM on is not known.
-- Plus only helps with RAM that is parked when the game starts. Right after a reboot, or once Qualcomm's driver has switched it on by itself, all of it is already on in the Movable zone and plus can't move it.
+- Plus moves RAM between zones with the same kernel operations Qualcomm's driver uses, 128 MB at a time. It caused no problems in testing, and the driver still parks that RAM during sleep when it is not in use. How the kernel reacts if the hardware ever fails to switch RAM on is not known.
+- Moving RAM that is in use makes the kernel copy what is in it first. At an app start that took half a second per GB in testing. A block the kernel refuses to move stays where it is.
 - A game that needs more memory than the device has will still be closed.
 - Autostart adds one line to `/data/boot_start.sh`, a file AYN's firmware runs at boot. That was confirmed on Thor firmware `Thor_V1.0.0.377`. Other firmware, Retroid's included, may not have that hook.
 - Run script as Root runs whatever file you pick with full rights, so only run files from this repository's Releases.
