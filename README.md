@@ -93,7 +93,7 @@ One device so far: an AYN Thor Max (16 GB, Android 13, firmware `Thor_V1.0.0.377
 
 This is the longest logged session. The game and the system climb to 14.5 of the 16 GB while the script keeps cutting the file cache back, and nothing gets closed. The dashed line is where the same game used to get closed without the script: at about 11 GB in use, as read off the RAM display in AYN's own panel. Every logged session is charted in [research/FINDINGS.md](research/FINDINGS.md).
 
-Besides that, a user has reported a 12 GB model working. Other AYN models and the 8 GB limits have not been tried. Plus in the Normal zone (new in 8.2) has been checked on the Thor Max, where it switched 3 GB on for the GPU, and measured with a synthetic GPU-like load, not yet in a game.
+Besides that, a user has reported a 12 GB model working. Other AYN models and the 8 GB limits have not been tried. Plus in the Normal zone (new in 8.2) has been checked on the Thor Max, where it switched 3 GB on for the GPU, measured with a synthetic GPU-like load, and played in one short session of UNBEATABLE (about 8 minutes, the first start included). Nothing was closed, and the RAM moved to Normal was in use.
 
 Retroid handhelds have the same Run script as Root option (Settings → Handheld Settings → Advanced), for example the Pocket 5, Pocket Flip 2 and Pocket 6. The script should start there too, but nobody has tried it yet: parked RAM (plus) and autostart may not exist on that firmware, and whether the limits fit is something only a report from such a device can tell. If you try it, please run `dropcache_report.sh` and attach `dropcache_report.txt` to an [issue](https://github.com/asa07-salihg/AynRamScript/issues), even if everything works.
 

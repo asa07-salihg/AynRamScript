@@ -263,6 +263,16 @@ and no block was parked: `offline_blocks 0` in every line, about 7.6 GB free in 
 whole time. The `back after` run therefore has nothing to do in this case; it has only been
 checked in the test harness (`tests/`, T21d).
 
+**A first session in a game** (`data/real_v82_game_1206.txt`). UNBEATABLE through DroidDeck,
+about 8 minutes from its first start after the move. While it loaded, the file cache reached
+6.9 GB and the script dropped it three times. Once, free memory was down to 53 MB (52 MB in
+Normal) before the drop came: more than 2.5 GB was taken between two checks 3 s apart, or a
+check came late; the log can't tell which. The stall after it was 112 ms. Once loaded, about
+2 GB stayed free, all of it in Normal, with no stall, and the 1 GB left in Movable was full.
+At the end 11.4 GB of the 13.9 GB Normal zone was in use, more than the 10.9 GB it would
+hold without the move. Nothing was closed. How much of that the GPU took, the report does
+not show.
+
 To build `ramload` (from this folder):
 
 ```
