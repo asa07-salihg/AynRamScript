@@ -8,7 +8,7 @@
 #       echo 1 > /proc/sys/vm/drop_caches
 #   Only clean copies of files that are still on storage are dropped, so nothing is lost.
 #   Started with "plus", it also switches on RAM that the chipset keeps parked, as
-#   memory the GPU can use.
+#   memory the GPU can use, and gives that RAM back once the app is closed.
 #
 # WHAT IT LEAVES ALONE
 #   No setting is changed and none of your files is touched. It writes a log and a lock
@@ -23,13 +23,14 @@
 #   In this file:  1 paths   2 helpers   3 reading the system   4 settings
 #                  5 the decision   6 acting   7 the main loop
 
-VERSION=8.2
+VERSION=8.3
 umask 022                         # the log has to be readable over adb
 
 # ---- 1. Paths -------------------------------------------------------------------------
 DIR=/data/local/tmp
 MEMINFO=/proc/meminfo
 DROPF=/proc/sys/vm/drop_caches
+COMPACTF=/proc/sys/vm/compact_memory
 PROCD=/proc
 PSIF=/proc/pressure/memory
 IOPSIF=/proc/pressure/io
@@ -56,12 +57,21 @@ PLUS_ZONE=normal
 # While an app is open the loop comes round every few seconds. A gap longer than this many
 # seconds means the handheld was asleep; plus then runs once more (see the main loop).
 WAKE_GAP=30
+# Once the watched app is closed, plus gives that RAM back: the kernel lets go of what it
+# can (file cache, slab and the GPU's page pools), then the blocks go back to the Movable
+# zone, where the driver can park them again while the handheld sleeps. 0 in dropcache.conf
+# keeps them in Normal until a reboot, as in 8.2.
+PLUS_RESTORE=1
+# Blocks the kernel would not give back are tried again every this many checks while no app
+# is open (10 checks of 30 seconds = 5 minutes).
+RESTORE_EVERY=10
 
 # ---- 2. Helpers -----------------------------------------------------------------------
 # The lines marked HOOK are replaced by the tests, so that they can play time and memory
 # to the script. Keep each of them on one line.
 nap() { sleep "$1"; }                                         # HOOK:nap
 dropnow() { echo 1 > "$DROPF"; }                              # HOOK:drop
+dropall() { sync; { echo 3 > "$DROPF"; echo 1 > "$COMPACTF"; } 2>/dev/null; sleep 1; }  # HOOK:dropall
 stamp() { date '+%m-%d %T'; }                                 # HOOK:stamp
 findapp() { app_pid=; for app_name in $APPS; do set -- $(pidof "$app_name" 2>/dev/null); [ -n "$1" ] && { app_pid=$1; return 0; }; done; app_name=; }  # HOOK:findapp
 
@@ -191,7 +201,7 @@ is_number() { case $1 in ''|*[!0-9]*) return 1 ;; esac; [ ${#1} -le 5 ]; }
 
 # Reads KEY=VALUE lines from dropcache.conf. The file is never run as a script: only the
 # keys listed here are accepted, and only digits (package names for APPS, normal or movable
-# for PLUS_ZONE) as values.
+# for PLUS_ZONE, 0 or 1 for PLUS_RESTORE) as values.
 read_config() {
   [ -r "$CONF" ] || return 0
   cr=$(printf '\r')
@@ -220,6 +230,7 @@ read_config() {
       REREAD_MB)    if is_number "$value"; then REREAD_KB=$((value * 1024)); else ok=0; fi ;;
       FAST_POLL)    if is_number "$value" && [ "$value" -ge 1 ] && [ "$value" -le 60 ]; then FAST_POLL=$value; else ok=0; fi ;;
       PLUS_ZONE)    case $value in normal|movable) PLUS_ZONE=$value ;; *) ok=0 ;; esac ;;
+      PLUS_RESTORE) case $value in 0|1) PLUS_RESTORE=$value ;; *) ok=0 ;; esac ;;
       *) ok=0 ;;
     esac
     [ $ok = 0 ] && log "dropcache.conf: line $line_no ignored"
@@ -274,8 +285,9 @@ drop_cache() {
 # plus: switches parked blocks on as soon as a watched app starts.
 # With PLUS_ZONE=normal they go to the Normal zone, the only zone the GPU can take memory
 # from. With PLUS_ZONE=movable they go to the Movable zone, as up to 8.1: only app data and
-# file cache can use them there. Either way the driver may park them again while the
-# handheld sleeps, if nothing in them is in use.
+# file cache can use them there. In the Normal zone the kernel soon puts memory in them
+# that it cannot move, and then the driver cannot park them while the handheld sleeps;
+# restore_now gives them back to the Movable zone once the app is closed.
 # A block that cannot go to the Normal zone goes to the Movable one.
 # -> $onlined_normal, $onlined_movable
 online_parked_blocks() {
@@ -335,6 +347,72 @@ plus_now() {
   [ $((onlined_normal + onlined_movable + moved_normal)) -gt 0 ] && log_lmkd_line
 }
 
+# The way back (PLUS_ZONE=normal and PLUS_RESTORE=1). After the app is closed, the blocks in
+# the Normal zone go back to the Movable zone. Only blocks above the lowest one that is in
+# the Movable zone or switched off count; below that lies the kernel's own RAM.
+# -> $restore_list (block numbers)
+find_restore_blocks() {
+  restore_list=; low=
+  for block in "$MEMSYS"/memory*; do
+    [ -r "$block/state" ] && [ -r "$block/valid_zones" ] || continue
+    read -r state < "$block/state"; read -r zones < "$block/valid_zones"
+    n=${block##*/memory}
+    if [ "$state" = offline ] || [ "$zones" = Movable ]; then
+      if [ -z "$low" ] || [ "$n" -lt "$low" ]; then low=$n; fi
+    fi
+  done
+  [ -n "$low" ] || return 0
+  for block in "$MEMSYS"/memory*; do
+    [ -r "$block/state" ] && [ -r "$block/valid_zones" ] || continue
+    n=${block##*/memory}
+    [ "$n" -gt "$low" ] || continue
+    read -r state < "$block/state"; read -r zones < "$block/valid_zones"
+    [ "$state" = online ] && [ "$zones" = Normal ] && restore_list="$restore_list $n"
+  done
+}
+
+# One block at a time: switched off, which makes the kernel move what is in it, and
+# switched on as Movable. A switch-off gets 5 seconds at most. A block the kernel refuses
+# stays in Normal. -> $restored, $restore_left (blocks still in Normal)
+restore_blocks() {
+  restored=0; restore_left=0
+  for n in $restore_list; do
+    if [ -n "$timeout_cmd" ]; then
+      $timeout_cmd 5 sh -c 'echo offline > "$1"' sh "$MEMSYS/memory$n/state" 2>/dev/null
+    else
+      { echo offline > "$MEMSYS/memory$n/state"; } 2>/dev/null
+    fi
+    if [ $? -ne 0 ]; then
+      restore_left=$((restore_left + 1))
+    elif { echo online_movable > "$MEMSYS/memory$n/state"; } 2>/dev/null; then
+      restored=$((restored + 1))
+    else
+      { echo online_kernel > "$MEMSYS/memory$n/state"; } 2>/dev/null   # back where it was
+      restore_left=$((restore_left + 1))
+    fi
+  done
+}
+
+# Gives the RAM back, with one log line, and nothing logged if there is nothing to give
+# back. The GPU's page pools hold on to memory after a game closes, which keeps most blocks
+# from being switched off, so the kernel is first asked to let go of what it can (dropall).
+# $1 says why it runs now; "retry" skips that step and logs only when a block came back.
+restore_now() {
+  restore_retry_in=0
+  [ "$PLUS" = 1 ] && [ "$PLUS_ZONE" = normal ] && [ "$PLUS_RESTORE" = 1 ] || return 0
+  find_restore_blocks
+  [ -n "$restore_list" ] || return 0
+  [ "$1" = retry ] || dropall
+  restore_blocks
+  if [ "$1" != retry ]; then
+    log "$1: put $restored blocks back in Movable ($restore_left refused, they stay in Normal)"
+  elif [ $restored -gt 0 ]; then
+    log "retry: put $restored more blocks back in Movable ($restore_left still in Normal)"
+  fi
+  [ $restored -gt 0 ] && log_lmkd_line
+  [ $restore_left -gt 0 ] && restore_retry_in=$RESTORE_EVERY
+}
+
 # One status line per minute while an app is open.
 heartbeat() {
   [ $HEARTBEAT -gt 0 ] && [ $((now - last_beat)) -ge $HEARTBEAT ] || return 0
@@ -386,14 +464,17 @@ main() {
   tune
   read_config
   count_offline_blocks
-  log "start v$VERSION $TUNING plus=$PLUS zone=$PLUS_ZONE uid=$(id -u) pid=$$ sh=${KSH_VERSION:-unknown} offline_blocks=$offline_blocks"
+  log "start v$VERSION $TUNING plus=$PLUS zone=$PLUS_ZONE restore=$PLUS_RESTORE uid=$(id -u) pid=$$ sh=${KSH_VERSION:-unknown} offline_blocks=$offline_blocks"
   log "ram ${ram_kb}kB limits ${limits} high ${HIGH_KB} cap ${CAP_KB} low ${LOW_KB}/${LOW_NEW_KB} floor ${FLOOR_KB}/${FLOOR_NEW_KB} apps $APPS"
   [ -n "$tune_note" ] && log "note: $tune_note"
   lmkd_boost=$(sed -n 's/.*ro\.lmk\.nstrat_wmark_boost_factor" *Value="\([0-9][0-9]*\)".*/\1/p' "$PERFCONF" 2>/dev/null)
   case $lmkd_boost in ''|*[!0-9]*) lmkd_boost=1 ;; esac      # lmkd's own default
   log_lmkd_line
+  timeout_cmd=
+  command -v timeout > /dev/null 2>&1 && timeout_cmd=timeout
 
-  app_pid=; app_name=; seen_pid=; checks=0; last_pass=0
+  app_pid=; app_name=; seen_pid=; seen_name=; checks=0; last_pass=0
+  restore_in=1; restore_why="no app open at start"; restore_retry_in=0
   kept_kb=0; last_drop=-100000; drops=0; failed=0
   cache_at_drop_kb=0; last_freed_kb=$REREAD_KB       # no drop yet, nothing to compare with
   last_beat=-100000; beat_total=0
@@ -411,13 +492,26 @@ main() {
       findapp
     fi
     if [ -z "$app_pid" ]; then
+      if [ -n "$seen_pid" ]; then                   # the app was just closed
+        restore_in=2; restore_why="$seen_name closed"
+      fi
       seen_pid=; last_pass=0
+      # plus gives the RAM back one check after the app closed, once the app's own memory
+      # is freed, and tries refused blocks again now and then (see restore_now).
+      if [ $restore_in -gt 0 ]; then
+        restore_in=$((restore_in - 1))
+        [ $restore_in -eq 0 ] && restore_now "$restore_why"
+      elif [ $restore_retry_in -gt 0 ]; then
+        restore_retry_in=$((restore_retry_in - 1))
+        [ $restore_retry_in -eq 0 ] && restore_now retry
+      fi
       nap $IDLE_POLL
       continue
     fi
 
     if [ "$seen_pid" != "$app_pid" ]; then          # the app was just (re)started
-      seen_pid=$app_pid; last_pass=0
+      seen_pid=$app_pid; seen_name=$app_name; last_pass=0
+      restore_in=0; restore_retry_in=0
       if [ "$PLUS" = 1 ]; then
         plus_now "$app_name started (pid $app_pid)"
       else

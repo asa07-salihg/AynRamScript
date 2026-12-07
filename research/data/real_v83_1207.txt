@@ -1,0 +1,263 @@
+AYNRAMSCRIPT report, 2026-12-07 11:12:30
+
+== state
+running (pid 28149)
+last start: plus
+autostart: off
+installed: VERSION=8.3 TUNING=16gb
+
+== device
+ro.product.manufacturer=AYN
+ro.product.model=AYN Thor
+ro.product.device=kalama
+ro.build.display.id=Thor_V1.0.0.377_20260206_165408_user
+ro.build.version.release=13
+ro.soc.model=QCS8550
+
+== memory
+MemTotal:       15621188 kB
+MemFree:        12111704 kB
+MemAvailable:   13117996 kB
+Cached:           993404 kB
+SwapCached:         3460 kB
+Active(file):     521220 kB
+Inactive(file):   335416 kB
+SwapTotal:       4194300 kB
+SwapFree:        3428348 kB
+some avg10=0.00 avg60=0.00 avg300=0.00 total=1277015
+full avg10=0.00 avg60=0.00 avg300=0.00 total=1204677
+memory blocks: 128, offline: 0
+
+== zones and watermarks (what lmkd compares free memory with)
+Node 0, zone    DMA32
+  pages free     0
+        min      0
+        low      0
+        high     0
+        present  0
+        managed  0
+        protection: (0, 0, 0)
+Node 0, zone   Normal
+  pages free     2953564
+        min      3549
+        low      13385
+        high     23221
+        present  3859616
+        managed  3643153
+        protection: (0, 0, 8192)
+      nr_free_cma  68177
+Node 0, zone  Movable
+  pages free     73984
+        min      255
+        low      962
+        high     1669
+        present  262144
+        managed  262144
+        protection: (0, 0, 0)
+      nr_free_cma  0
+watermark_scale_factor=27 min_free_kbytes=15221
+-- vendor lmkd settings
+Name="ro.lmk.kill_heaviest_task_dup" Value="true"
+Name="ro.lmk.kill_timeout_ms_dup" Value="100"
+Name="ro.lmk.thrashing_threshold" Value="30"
+Name="ro.lmk.thrashing_decay" Value="5"
+Name="ro.lmk.nstrat_low_swap" Value="10"
+Name="ro.lmk.nstrat_psi_partial_ms" Value="70"
+Name="ro.lmk.nstrat_psi_complete_ms" Value="70"
+Name="ro.lmk.psi_scrit_complete_stall_ms" Value="400"
+Name="ro.lmk.nstrat_wmark_boost_factor" Value="4"
+Name="ro.lmk.enable_preferred_apps" Value="true"
+Name="ro.lmk.enable_userspace_lmk" Value="true"
+
+== dropcache.conf
+(none, defaults in use)
+
+== why Android last closed the watched apps
+-- com.droiddeck.launcher
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 2026-12-07 11:01:07.461
+  package: com.droiddeck.launcher
+    Historical Process Exit for uid=10145
+        ApplicationExitInfo #0:
+          timestamp=2026-12-07 11:10:47.797 pid=28834 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=36MB rss=121MB description=stop com.droiddeck.launcher due to from pid 2834 state=empty trace=null
+        ApplicationExitInfo #1:
+          timestamp=2026-12-07 11:06:22.033 pid=20243 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=405MB rss=524MB description=stop com.droiddeck.launcher due to from pid 3015 state=empty trace=null
+        ApplicationExitInfo #2:
+          timestamp=2026-12-07 10:31:47.912 pid=15218 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=125 pss=334MB rss=469MB description=stop com.droiddeck.launcher due to from pid 3015 state=empty trace=null
+        ApplicationExitInfo #3:
+          timestamp=2026-12-07 10:18:24.479 pid=12584 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=431MB rss=551MB description=stop com.droiddeck.launcher due to from pid 3015 state=empty trace=null
+        ApplicationExitInfo #4:
+          timestamp=2026-12-07 10:02:24.618 pid=7756 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=125 pss=332MB rss=461MB description=stop com.droiddeck.launcher due to from pid 3015 state=empty trace=null
+        ApplicationExitInfo #5:
+          timestamp=2026-12-07 09:55:48.768 pid=7123 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=446MB rss=571MB description=stop com.droiddeck.launcher due to from pid 3015 state=empty trace=null
+        ApplicationExitInfo #6:
+          timestamp=2026-12-07 09:54:49.233 pid=6628 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=0.00 rss=0.00 description=stop com.droiddeck.launcher due to from pid 2834 state=empty trace=null
+        ApplicationExitInfo #7:
+          timestamp=2026-12-07 09:41:53.359 pid=27021 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=540MB rss=663MB description=stop com.droiddeck.launcher due to from pid 3021 state=empty trace=null
+        ApplicationExitInfo #8:
+          timestamp=2026-12-06 22:40:54.946 pid=19803 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=0.00 rss=0.00 description=stop com.droiddeck.launcher due to from pid 2806 state=empty trace=null
+        ApplicationExitInfo #9:
+          timestamp=2026-12-06 22:40:42.243 pid=13422 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=477MB rss=615MB description=stop com.droiddeck.launcher due to from pid 3021 state=empty trace=null
+        ApplicationExitInfo #10:
+          timestamp=2026-12-06 22:04:54.287 pid=6721 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=474MB rss=201MB description=stop com.droiddeck.launcher due to from pid 2806 state=empty trace=null
+        ApplicationExitInfo #11:
+          timestamp=2026-12-06 21:17:12.552 pid=9391 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=582MB rss=195MB description=stop com.droiddeck.launcher due to from pid 2830 state=empty trace=null
+        ApplicationExitInfo #12:
+          timestamp=2026-12-05 14:53:33.583 pid=20597 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=223MB rss=359MB description=stop com.droiddeck.launcher due to from pid 3053 state=empty trace=null
+        ApplicationExitInfo #13:
+          timestamp=2026-12-04 19:38:45.792 pid=16795 realUid=10145 packageUid=10145 definingUid=10145 user=0
+          process=com.droiddeck.launcher reason=3 (LOW_MEMORY) subreason=0 (UNKNOWN) status=0
+          importance=400 pss=39MB rss=129MB description=null state=empty trace=null
+
+== log
+12-06 22:00:26 start v8.2 16gb plus=1 zone=normal uid=0 pid=7044 sh=@(#)MIRBSD KSH R59 2020/05/16 Android offline_blocks=0
+12-06 22:00:26 ram 15621188kB limits 16gb high 2621440 cap 786432 low 1048576/131072 floor 393216/65536 apps com.droiddeck.launcher
+12-06 22:00:26 lmkd line 804992kB = boost 4 x (high 17544 + protection 32768 pages), free outside Movable 4762228kB
+12-06 22:00:26 com.droiddeck.launcher started (pid 6721): onlined 0 blocks as Normal and 0 as Movable, moved 24 from Movable to Normal (0 refused), offline now 0
+12-06 22:00:26 lmkd line 502608kB = boost 4 x (high 23221 + protection 8192 pages), free outside Movable 7684812kB
+12-06 22:00:26 hb free 7777688kB filecache 3222320kB psi_full10 0.00 stall 0ms drops 0 offline_blocks 0 normal_free 7684560kB io_some10 1.37
+12-06 22:01:27 hb free 7832312kB filecache 3289764kB psi_full10 0.01 stall 156ms drops 0 offline_blocks 0 normal_free 7603104kB io_some10 0.09
+12-06 22:02:28 hb free 7871876kB filecache 3289632kB psi_full10 0.00 stall 11ms drops 0 offline_blocks 0 normal_free 7620240kB io_some10 0.00
+12-06 22:03:28 hb free 7683392kB filecache 3323936kB psi_full10 0.00 stall 46ms drops 0 offline_blocks 0 normal_free 7518280kB io_some10 0.02
+12-06 22:04:29 hb free 7667276kB filecache 3324296kB psi_full10 0.00 stall 1ms drops 0 offline_blocks 0 normal_free 7518204kB io_some10 0.00
+12-06 22:27:32 com.droiddeck.launcher started (pid 13422): onlined 0 blocks as Normal and 0 as Movable, moved 0 from Movable to Normal (0 refused), offline now 0
+12-06 22:27:32 hb free 7774316kB filecache 3326004kB psi_full10 0.07 stall 192ms drops 0 offline_blocks 0 normal_free 7552548kB io_some10 0.00
+12-06 22:27:39 stopped (pid 7044)
+12-06 22:27:40 start v8.2 16gb plus=1 zone=normal uid=0 pid=13817 sh=@(#)MIRBSD KSH R59 2020/05/16 Android offline_blocks=0
+12-06 22:27:40 ram 15621188kB limits 16gb high 2621440 cap 786432 low 1048576/131072 floor 393216/65536 apps com.droiddeck.launcher
+12-06 22:27:40 lmkd line 502608kB = boost 4 x (high 23221 + protection 8192 pages), free outside Movable 7552400kB
+12-06 22:27:40 com.droiddeck.launcher started (pid 13422): onlined 0 blocks as Normal and 0 as Movable, moved 0 from Movable to Normal (0 refused), offline now 0
+12-06 22:27:40 hb free 7791776kB filecache 3326152kB psi_full10 0.03 stall 0ms drops 0 offline_blocks 0 normal_free 7552628kB io_some10 0.00
+12-06 22:28:32 drop(cache): free 2593824kB -> 6992640kB  filecache 6932740kB -> 2506564kB  psi_full10 0.00 normal_free 2589540kB
+12-06 22:28:41 hb free 6125320kB filecache 3240028kB psi_full10 0.00 stall 24ms drops 1 offline_blocks 0 normal_free 6121540kB io_some10 3.23
+12-06 22:29:40 drop(floor): free 53260kB -> 4460508kB  filecache 6334620kB -> 1733140kB  psi_full10 0.00 normal_free 52044kB
+12-06 22:29:43 hb free 4437284kB filecache 1743960kB psi_full10 0.74 stall 112ms drops 2 offline_blocks 0 normal_free 4434008kB io_some10 0.54
+12-06 22:30:13 drop(cache): free 2550420kB -> 3397836kB  filecache 2523264kB -> 1676880kB  psi_full10 0.03 normal_free 2546640kB
+12-06 22:30:43 hb free 2118384kB filecache 2447472kB psi_full10 0.00 stall 0ms drops 3 offline_blocks 0 normal_free 2114604kB io_some10 0.31
+12-06 22:31:44 hb free 2085276kB filecache 2449100kB psi_full10 0.00 stall 0ms drops 3 offline_blocks 0 normal_free 2081496kB io_some10 0.00
+12-06 22:32:44 hb free 2050940kB filecache 2449796kB psi_full10 0.00 stall 0ms drops 3 offline_blocks 0 normal_free 2047160kB io_some10 0.00
+12-06 22:33:45 hb free 2029600kB filecache 2456904kB psi_full10 0.00 stall 0ms drops 3 offline_blocks 0 normal_free 2025820kB io_some10 0.00
+12-06 22:34:27 drop(cache): free 2041056kB -> 2885748kB  filecache 2477984kB -> 1628252kB  psi_full10 0.00 normal_free 2037276kB
+12-06 22:34:46 hb free 2857444kB filecache 1642568kB psi_full10 0.00 stall 0ms drops 4 offline_blocks 0 normal_free 2852152kB io_some10 0.00
+12-06 22:35:46 hb free 2671224kB filecache 1719684kB psi_full10 0.00 stall 25ms drops 4 offline_blocks 0 normal_free 2662152kB io_some10 0.00
+12-06 22:36:46 hb free 2668460kB filecache 1719732kB psi_full10 0.00 stall 0ms drops 4 offline_blocks 0 normal_free 2658128kB io_some10 0.00
+12-06 22:37:47 hb free 2655992kB filecache 1719760kB psi_full10 0.00 stall 0ms drops 4 offline_blocks 0 normal_free 2652212kB io_some10 0.00
+12-06 22:38:47 hb free 2661796kB filecache 1741712kB psi_full10 0.00 stall 0ms drops 4 offline_blocks 0 normal_free 2642896kB io_some10 0.00
+12-06 22:39:47 hb free 7218116kB filecache 1706268kB psi_full10 0.00 stall 0ms drops 4 offline_blocks 0 normal_free 6912440kB io_some10 0.13
+12-06 22:40:50 stopped (pid 13817)
+12-07 09:40:45 start v8.2 16gb plus=1 zone=normal uid=0 pid=27231 sh=@(#)MIRBSD KSH R59 2020/05/16 Android offline_blocks=0
+12-07 09:40:45 ram 15621188kB limits 16gb high 2621440 cap 786432 low 1048576/131072 floor 393216/65536 apps com.droiddeck.launcher
+12-07 09:40:45 lmkd line 502608kB = boost 4 x (high 23221 + protection 8192 pages), free outside Movable 6328864kB
+12-07 09:40:45 com.droiddeck.launcher started (pid 27021): onlined 0 blocks as Normal and 0 as Movable, moved 0 from Movable to Normal (0 refused), offline now 0
+12-07 09:40:45 hb free 6683428kB filecache 2475064kB psi_full10 0.00 stall 0ms drops 0 offline_blocks 0 normal_free 6328612kB io_some10 0.08
+12-07 09:41:46 hb free 6175240kB filecache 2506132kB psi_full10 0.00 stall 3ms drops 0 offline_blocks 0 normal_free 6171460kB io_some10 0.00
+12-07 09:42:25 com.droiddeck.launcher started (pid 27597): onlined 0 blocks as Normal and 0 as Movable, moved 3 from Movable to Normal (0 refused), offline now 0
+12-07 09:42:25 lmkd line 502608kB = boost 4 x (high 23221 + protection 8192 pages), free outside Movable 6325276kB
+12-07 09:42:46 hb free 6673640kB filecache 2506436kB psi_full10 0.00 stall 3ms drops 0 offline_blocks 0 normal_free 6327968kB io_some10 0.00
+12-07 09:43:46 hb free 5398724kB filecache 2907068kB psi_full10 0.00 stall 6ms drops 0 offline_blocks 0 normal_free 5393000kB io_some10 0.32
+12-07 09:44:11 drop(cache): free 2456352kB -> 4655992kB  filecache 4314988kB -> 2055468kB  psi_full10 0.00 normal_free 2452140kB
+12-07 09:44:27 drop(cache): free 1426252kB -> 3817040kB  filecache 4198108kB -> 1729328kB  psi_full10 0.00 normal_free 1422544kB
+12-07 09:44:48 hb free 3486212kB filecache 1818748kB psi_full10 0.00 stall 9ms drops 2 offline_blocks 0 normal_free 3482504kB io_some10 0.31
+12-07 09:45:06 drop(cache): free 2589764kB -> 3487492kB  filecache 2630172kB -> 1732580kB  psi_full10 0.00 normal_free 2586056kB
+12-07 09:45:48 hb free 2924464kB filecache 2091188kB psi_full10 0.00 stall 20ms drops 3 offline_blocks 0 normal_free 2920756kB io_some10 0.00
+12-07 09:46:49 hb free 2890284kB filecache 2092344kB psi_full10 0.00 stall 0ms drops 3 offline_blocks 0 normal_free 2886576kB io_some10 0.00
+12-07 09:47:49 hb free 2829668kB filecache 2126332kB psi_full10 0.00 stall 0ms drops 3 offline_blocks 0 normal_free 2825960kB io_some10 0.00
+12-07 09:48:49 hb free 6052216kB filecache 2238204kB psi_full10 0.00 stall 15ms drops 3 offline_blocks 0 normal_free 5653780kB io_some10 0.00
+12-07 09:49:49 hb free 6080252kB filecache 2238808kB psi_full10 0.00 stall 10ms drops 3 offline_blocks 0 normal_free 5667704kB io_some10 0.00
+12-07 09:50:50 hb free 6077260kB filecache 2238664kB psi_full10 0.00 stall 0ms drops 3 offline_blocks 0 normal_free 5669500kB io_some10 0.00
+12-07 09:51:50 hb free 6070964kB filecache 2238644kB psi_full10 0.00 stall 0ms drops 3 offline_blocks 0 normal_free 5670260kB io_some10 0.00
+12-07 09:52:50 hb free 6060664kB filecache 2238664kB psi_full10 0.00 stall 0ms drops 3 offline_blocks 0 normal_free 5671300kB io_some10 0.00
+12-07 10:16:55 start v8.2 16gb plus=1 zone=normal uid=0 pid=14808 sh=@(#)MIRBSD KSH R59 2020/05/16 Android offline_blocks=16
+12-07 10:16:55 ram 15621188kB limits 16gb high 2621440 cap 786432 low 1048576/131072 floor 393216/65536 apps com.droiddeck.launcher
+12-07 10:16:55 lmkd line 554496kB = boost 4 x (high 18272 + protection 16384 pages), free outside Movable 509680kB
+12-07 10:16:55 com.droiddeck.launcher started (pid 12584): onlined 16 blocks as Normal and 0 as Movable, moved 8 from Movable to Normal (0 refused), offline now 0
+12-07 10:16:55 lmkd line 502608kB = boost 4 x (high 23221 + protection 8192 pages), free outside Movable 3657192kB
+12-07 10:16:55 hb free 4022572kB filecache 5532116kB psi_full10 0.00 stall 0ms drops 0 offline_blocks 0 normal_free 3657192kB io_some10 0.00
+12-07 10:17:56 hb free 3833764kB filecache 5566100kB psi_full10 0.00 stall 5ms drops 0 offline_blocks 0 normal_free 3536424kB io_some10 0.00
+12-07 10:18:56 com.droiddeck.launcher started (pid 15218): onlined 0 blocks as Normal and 0 as Movable, moved 0 from Movable to Normal (0 refused), offline now 0
+12-07 10:18:56 hb free 3839504kB filecache 5566396kB psi_full10 0.00 stall 19ms drops 0 offline_blocks 0 normal_free 3513284kB io_some10 0.00
+12-07 10:19:56 hb free 3770184kB filecache 5569544kB psi_full10 0.00 stall 3ms drops 0 offline_blocks 0 normal_free 3512408kB io_some10 0.00
+12-07 10:20:56 hb free 3585744kB filecache 5487828kB psi_full10 0.00 stall 4ms drops 0 offline_blocks 0 normal_free 3526544kB io_some10 3.31
+12-07 10:21:16 drop(cache): free 2615272kB -> 7145008kB  filecache 5832892kB -> 1324240kB  psi_full10 0.00 normal_free 2611512kB
+12-07 10:21:50 drop(cache): free 904888kB -> 3174872kB  filecache 4321632kB -> 1927028kB  psi_full10 0.00 normal_free 901128kB
+12-07 10:21:56 hb free 1935452kB filecache 2467572kB psi_full10 0.00 stall 4ms drops 2 offline_blocks 0 normal_free 1931692kB io_some10 0.74
+12-07 10:22:17 drop(floor): free 359524kB -> 2092580kB  filecache 3213848kB -> 1491304kB  psi_full10 0.00 normal_free 355764kB
+12-07 10:22:56 hb free 1476980kB filecache 1739736kB psi_full10 0.00 stall 4ms drops 3 offline_blocks 0 normal_free 1473220kB io_some10 0.09
+12-07 10:23:57 hb free 1139384kB filecache 1939472kB psi_full10 0.00 stall 1ms drops 3 offline_blocks 0 normal_free 1135624kB io_some10 0.00
+12-07 10:24:57 hb free 1115464kB filecache 1939944kB psi_full10 0.00 stall 0ms drops 3 offline_blocks 0 normal_free 1111704kB io_some10 0.00
+12-07 10:25:57 hb free 1129788kB filecache 1939996kB psi_full10 0.00 stall 7ms drops 3 offline_blocks 0 normal_free 1126028kB io_some10 0.00
+12-07 10:26:43 drop(low): free 1025908kB -> 1534224kB  filecache 2023748kB -> 1509988kB  psi_full10 0.00 normal_free 1022148kB
+12-07 10:26:58 hb free 1522696kB filecache 1523692kB psi_full10 0.00 stall 0ms drops 4 offline_blocks 0 normal_free 1518936kB io_some10 0.04
+12-07 10:27:58 hb free 1523772kB filecache 1523908kB psi_full10 0.00 stall 0ms drops 4 offline_blocks 0 normal_free 1520012kB io_some10 0.00
+12-07 10:28:59 hb free 1532396kB filecache 1524004kB psi_full10 0.00 stall 0ms drops 4 offline_blocks 0 normal_free 1528636kB io_some10 0.00
+12-07 10:29:59 hb free 1523272kB filecache 1524040kB psi_full10 0.00 stall 0ms drops 4 offline_blocks 0 normal_free 1519512kB io_some10 0.00
+12-07 10:30:59 hb free 1537560kB filecache 1525612kB psi_full10 0.00 stall 0ms drops 4 offline_blocks 0 normal_free 1524476kB io_some10 0.00
+12-07 10:31:05 drop(low): free 940092kB -> 1149464kB  filecache 1981516kB -> 1760840kB  psi_full10 0.00 normal_free 937388kB
+12-07 10:31:12 drop(low): free 978552kB -> 1089832kB  filecache 1902444kB -> 1783700kB  psi_full10 0.00 normal_free 974792kB
+12-07 10:43:19 com.droiddeck.launcher started (pid 20243): onlined 0 blocks as Normal and 0 as Movable, moved 0 from Movable to Normal (0 refused), offline now 0
+12-07 10:43:19 hb free 5482856kB filecache 1878380kB psi_full10 0.00 stall 167ms drops 6 offline_blocks 0 normal_free 5107648kB io_some10 0.00
+12-07 10:44:19 hb free 5497384kB filecache 1878736kB psi_full10 0.00 stall 12ms drops 6 offline_blocks 0 normal_free 4770132kB io_some10 0.00
+12-07 10:45:19 hb free 5499052kB filecache 1878760kB psi_full10 0.00 stall 0ms drops 6 offline_blocks 0 normal_free 4774420kB io_some10 0.00
+12-07 10:46:20 hb free 5483532kB filecache 1878776kB psi_full10 0.00 stall 0ms drops 6 offline_blocks 0 normal_free 4774928kB io_some10 0.00
+12-07 10:47:20 hb free 5483028kB filecache 1878760kB psi_full10 0.00 stall 0ms drops 6 offline_blocks 0 normal_free 4776944kB io_some10 0.00
+12-07 10:48:20 hb free 5480260kB filecache 1878784kB psi_full10 0.00 stall 0ms drops 6 offline_blocks 0 normal_free 4777452kB io_some10 0.00
+12-07 10:49:21 hb free 5479004kB filecache 1878812kB psi_full10 0.00 stall 0ms drops 6 offline_blocks 0 normal_free 4778968kB io_some10 0.00
+12-07 10:50:21 hb free 12714772kB filecache 684392kB psi_full10 0.00 stall 8ms drops 6 offline_blocks 0 normal_free 9476604kB io_some10 0.00
+12-07 10:51:21 hb free 12496576kB filecache 684584kB psi_full10 0.00 stall 0ms drops 6 offline_blocks 0 normal_free 9272268kB io_some10 0.00
+12-07 10:52:22 hb free 12504420kB filecache 684600kB psi_full10 0.00 stall 0ms drops 6 offline_blocks 0 normal_free 9274656kB io_some10 0.00
+12-07 10:53:22 hb free 12502568kB filecache 684668kB psi_full10 0.00 stall 0ms drops 6 offline_blocks 0 normal_free 9273100kB io_some10 0.00
+12-07 10:54:22 hb free 12495928kB filecache 685324kB psi_full10 0.00 stall 0ms drops 6 offline_blocks 0 normal_free 9270264kB io_some10 0.00
+12-07 10:55:22 hb free 12483712kB filecache 685348kB psi_full10 0.00 stall 0ms drops 6 offline_blocks 0 normal_free 9271116kB io_some10 0.00
+12-07 10:56:23 hb free 12482956kB filecache 685372kB psi_full10 0.00 stall 0ms drops 6 offline_blocks 0 normal_free 9270420kB io_some10 0.00
+12-07 10:57:23 hb free 12481296kB filecache 685780kB psi_full10 0.00 stall 0ms drops 6 offline_blocks 0 normal_free 9271844kB io_some10 0.00
+12-07 10:58:23 hb free 12358900kB filecache 775792kB psi_full10 0.00 stall 2ms drops 6 offline_blocks 0 normal_free 9164088kB io_some10 0.29
+12-07 10:59:24 hb free 12355012kB filecache 775816kB psi_full10 0.00 stall 0ms drops 6 offline_blocks 0 normal_free 9170760kB io_some10 0.00
+12-07 11:00:24 hb free 11422792kB filecache 776892kB psi_full10 0.00 stall 6ms drops 6 offline_blocks 10 normal_free 9171624kB io_some10 0.00
+12-07 11:01:24 hb free 10410960kB filecache 782180kB psi_full10 0.00 stall 71ms drops 6 offline_blocks 15 normal_free 9121608kB io_some10 0.00
+12-07 11:02:24 hb free 10409628kB filecache 782220kB psi_full10 0.00 stall 0ms drops 6 offline_blocks 15 normal_free 9122292kB io_some10 0.00
+12-07 11:03:25 hb free 10396024kB filecache 782236kB psi_full10 0.00 stall 0ms drops 6 offline_blocks 15 normal_free 9121288kB io_some10 0.00
+12-07 11:04:25 hb free 10337116kB filecache 787228kB psi_full10 0.00 stall 18ms drops 6 offline_blocks 15 normal_free 9104464kB io_some10 0.09
+12-07 11:04:41 stopped (pid 14808)
+12-07 11:04:41 start v8.3 16gb plus=1 zone=normal restore=1 uid=0 pid=28149 sh=@(#)MIRBSD KSH R59 2020/05/16 Android offline_blocks=15
+12-07 11:04:41 ram 15621188kB limits 16gb high 2621440 cap 786432 low 1048576/131072 floor 393216/65536 apps com.droiddeck.launcher
+12-07 11:04:41 lmkd line 544896kB = boost 4 x (high 18696 + protection 15360 pages), free outside Movable 9041312kB
+12-07 11:04:42 com.droiddeck.launcher started (pid 20243): onlined 15 blocks as Normal and 0 as Movable, moved 7 from Movable to Normal (0 refused), offline now 0
+12-07 11:04:42 lmkd line 502608kB = boost 4 x (high 23221 + protection 8192 pages), free outside Movable 11924392kB
+12-07 11:04:42 hb free 12250872kB filecache 843776kB psi_full10 0.00 stall 0ms drops 0 offline_blocks 0 normal_free 11924392kB io_some10 0.07
+12-07 11:05:42 hb free 12094128kB filecache 904888kB psi_full10 0.00 stall 25ms drops 0 offline_blocks 0 normal_free 11841320kB io_some10 0.01
+12-07 11:06:54 com.droiddeck.launcher started (pid 28834): onlined 0 blocks as Normal and 0 as Movable, moved 0 from Movable to Normal (0 refused), offline now 0
+12-07 11:06:54 hb free 11994952kB filecache 986416kB psi_full10 0.00 stall 9ms drops 0 offline_blocks 0 normal_free 11722400kB io_some10 0.04
+12-07 11:07:54 hb free 11996756kB filecache 986432kB psi_full10 0.00 stall 0ms drops 0 offline_blocks 0 normal_free 11724708kB io_some10 0.00
+12-07 11:08:55 hb free 12040568kB filecache 986812kB psi_full10 0.00 stall 6ms drops 0 offline_blocks 0 normal_free 11737776kB io_some10 0.00
+12-07 11:09:55 hb free 12031900kB filecache 986848kB psi_full10 0.00 stall 0ms drops 0 offline_blocks 0 normal_free 11741708kB io_some10 0.00
+12-07 11:11:21 com.droiddeck.launcher closed: put 22 blocks back in Movable (2 refused, they stay in Normal)
+12-07 11:11:21 lmkd line 784800kB = boost 4 x (high 18330 + protection 30720 pages), free outside Movable 9496700kB
+12-07 11:12:21 com.droiddeck.launcher started (pid 30554): onlined 0 blocks as Normal and 0 as Movable, moved 22 from Movable to Normal (0 refused), offline now 0
+12-07 11:12:21 lmkd line 502608kB = boost 4 x (high 23221 + protection 8192 pages), free outside Movable 11821488kB
+12-07 11:12:22 hb free 12097768kB filecache 856520kB psi_full10 0.00 stall 25ms drops 0 offline_blocks 0 normal_free 11820984kB io_some10 0.45

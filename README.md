@@ -81,7 +81,8 @@ This is what happens when a heavy game gets closed while loading, as far as the 
 The script can't do anything about the two in the middle, so it works on the first and the last. It watches for the apps you tell it to (DroidDeck by default), and while one of them is open:
 
 - Every 3 seconds it looks at the free memory and the size of the file cache. If free memory is low and enough new cache has piled up to be worth it, it writes `1` to `/proc/sys/vm/drop_caches`. That only drops clean cache, meaning copies of files that are still on storage, so nothing is lost.
-- If it was started with plus, it gives that RAM to the GPU as soon as the app starts: parked RAM is switched on in the Normal zone, and RAM already on in the Movable zone is moved there, all but 1 GB. In a test that takes memory the way the GPU does, the 2 GB that were parked added 2 GB to what it could take; switched on the old way, as Movable, they added nothing ([details](research/FINDINGS.md#8-gpu-memory-and-the-movable-zone-82)). With the app open and the screen locked for two minutes, the handheld did not go to sleep and none of that RAM was parked. If it does get parked while the app stays open, plus runs once more after the handheld wakes up.
+- If it was started with plus, it gives that RAM to the GPU as soon as the app starts: parked RAM is switched on in the Normal zone, and RAM already on in the Movable zone is moved there, all but 1 GB. In a test that takes memory the way the GPU does, the 2 GB that were parked added 2 GB to what it could take; switched on the old way, as Movable, they added nothing ([details](research/FINDINGS.md#8-gpu-memory-and-the-movable-zone-82)). If that RAM gets parked while the app stays open, plus runs once more after the handheld wakes up.
+- Once the app is closed, plus gives the RAM back. In the Normal zone the kernel soon puts memory in it that can't be moved, and then Qualcomm's power saving can no longer park it during sleep. So about 30 seconds after the app closes, the script asks the kernel to let go of what it can, mostly memory the GPU keeps in its own pools after a game, and puts the RAM back in the Movable zone. Blocks the kernel won't give back yet are tried again every 5 minutes.
 
 The rest of the time it sleeps and checks every 30 seconds whether one of the apps has been opened.
 
@@ -93,7 +94,7 @@ One device so far: an AYN Thor Max (16 GB, Android 13, firmware `Thor_V1.0.0.377
 
 This is the longest logged session. The game and the system climb to 14.5 of the 16 GB while the script keeps cutting the file cache back, and nothing gets closed. The dashed line is where the same game used to get closed without the script: at about 11 GB in use, as read off the RAM display in AYN's own panel. Every logged session is charted in [research/FINDINGS.md](research/FINDINGS.md).
 
-Besides that, a user has reported a 12 GB model working. Other AYN models and the 8 GB limits have not been tried. Plus in the Normal zone (new in 8.2) has been checked on the Thor Max, where it switched 3 GB on for the GPU, measured with a synthetic GPU-like load, and played in one short session of UNBEATABLE (about 8 minutes, the first start included). Nothing was closed, and the RAM moved to Normal was in use.
+Besides that, a user has reported a 12 GB model working, with 8.2 as well. Other AYN models and the 8 GB limits have not been tried. Plus in the Normal zone (new in 8.2) has been checked on the Thor Max, where it switched 3 GB on for the GPU, measured with a synthetic GPU-like load, and played in one short session of UNBEATABLE (about 8 minutes, the first start included). Nothing was closed, and the RAM moved to Normal was in use. Giving it back (new in 8.3) was checked on the Thor Max too: about 30 seconds after DroidDeck was closed, 22 of the 24 blocks went back to Movable. A test script run after a game got the same 22, against 3 without freeing memory first.
 
 Retroid handhelds have the same Run script as Root option (Settings → Handheld Settings → Advanced), for example the Pocket 5, Pocket Flip 2 and Pocket 6. The script should start there too, but nobody has tried it yet: parked RAM (plus) and autostart may not exist on that firmware, and whether the limits fit is something only a report from such a device can tell. If you try it, please run `dropcache_report.sh` and attach `dropcache_report.txt` to an [issue](https://github.com/asa07-salihg/AynRamScript/issues), even if everything works.
 
@@ -104,11 +105,12 @@ Retroid handhelds have the same Run script as Root option (Settings → Handheld
 
 | Log line | Meaning |
 |---|---|
-| `start v8.2 16gb plus=1 zone=normal uid=0 ...` | Started, as root, with plus, putting parked RAM in the Normal zone. The second word is the package. |
+| `start v8.3 16gb plus=1 zone=normal restore=1 uid=0 ...` | Started, as root, with plus, putting parked RAM in the Normal zone and giving it back after the app closes. The second word is the package. |
 | `ram ... limits 16gb high ... apps ...` | RAM found, the limits in use (kB) and the apps watched. |
 | `note: ...` | Something to act on, such as a package that does not match the device's RAM. |
 | `lmkd line ...` | The free-memory level under which the low memory killer may close apps on this device. Measured only. |
 | `<app> started (pid N): onlined N blocks as Normal ..., moved K from Movable to Normal ...` | What plus did, 128 MB per block: parked RAM switched on, and RAM moved from Movable to Normal. The same line starting with `back after N s` is plus running again after sleep. |
+| `<app> closed: put N blocks back in Movable (K refused, ...)` | The RAM given back after the app closed. `retry: put N more ...` means refused blocks came back later. |
 | `hb free ... filecache ... psi_full10 ...` | Once a minute: free memory, file cache, memory pressure, and two more measurements. |
 | `drop(cache)`, `drop(low)`, `drop(floor)` | The cache was dropped, by which rule, and what that freed. |
 
@@ -123,6 +125,7 @@ Copy `dropcache.conf.example` to `dropcache.conf` in the same folder, remove the
 - `HIGH_MB`, `CAP_MB`, `LOW_MB`, `LOW_NEW_MB`, `FLOOR_MB`, `FLOOR_NEW_MB` override single limits.
 - `FAST_POLL=1` and `REREAD_MB=128` switch on two optional refinements that have only had one short session on a device.
 - `PLUS_ZONE=movable` makes plus work as up to 8.1: parked RAM is switched on in the Movable zone, which the GPU can't use, and nothing is moved.
+- `PLUS_RESTORE=0` keeps the RAM in the Normal zone after the app closes, until a reboot, as in 8.2.
 
 The file is read as plain `KEY=VALUE` lines and is never run as a script. A line the script does not understand is skipped and named in the log.
 
@@ -147,8 +150,10 @@ The file is read as plain `KEY=VALUE` lines and is never run as a script. A line
 
 - This is experimental. It has been tested on one device type, with one app (DroidDeck) and one game (UNBEATABLE).
 - You may notice small stutters. After a drop the game has to read some files from storage again. A few were felt in one test session.
-- Plus moves RAM between zones with the same kernel operations Qualcomm's driver uses, 128 MB at a time. It caused no problems in testing, and the driver still parks that RAM during sleep when it is not in use. How the kernel reacts if the hardware ever fails to switch RAM on is not known.
+- Plus moves RAM between zones with the same kernel operations Qualcomm's driver uses, 128 MB at a time. It caused no problems in testing. How the kernel reacts if the hardware ever fails to switch RAM on is not known.
 - Moving RAM that is in use makes the kernel copy what is in it first. At an app start that took half a second per GB in testing. A block the kernel refuses to move stays where it is.
+- RAM that can't be given back after the app closes stays in the Normal zone, and while it is there the power saving can't park it during sleep. A reboot puts everything back. How much battery that costs has not been measured.
+- Giving the RAM back empties the whole file cache once, not only the part the game used, so the next app may load a little slower the first time.
 - A game that needs more memory than the device has will still be closed.
 - Autostart adds one line to `/data/boot_start.sh`, a file AYN's firmware runs at boot. That was confirmed on Thor firmware `Thor_V1.0.0.377`. Other firmware, Retroid's included, may not have that hook.
 - Run script as Root runs whatever file you pick with full rights, so only run files from this repository's Releases.

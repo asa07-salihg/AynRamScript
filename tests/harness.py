@@ -20,6 +20,8 @@ SCRIPT = PACKAGES["16gb"]                  # what research/ simulates by default
 HOOKS = {
     "nap": "nap() { printf 'S %s\\n' \"$1\"; read -r _ack; }",
     "drop": "dropnow() { printf 'D\\n'; read -r _ack; [ \"$_ack\" = ok ]; }",
+    # freeing before the way back: only counted, so the tests can see that it ran
+    "dropall": "dropall() { echo dropall >> \"$SIMDIR/dropall_calls\"; }",
     "stamp": "stamp() { read -r _t < \"$SIMCLOCK\"; echo \"t=$_t\"; }",
     "findapp": "findapp() { printf 'P\\n'; read -r app_pid; apid=$app_pid; app_name=${APPS%% *}; }",
     "now": "    read -r now < \"$SIMCLOCK\"",

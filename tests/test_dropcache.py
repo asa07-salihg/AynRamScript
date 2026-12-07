@@ -437,6 +437,66 @@ def loop_tests(shell):
           f"states={st_} log={[l for l in e.log.splitlines() if 'onlined' in l or 'ignored' in l]}")
     clean(e)
 
+    # T26 the way back: one check after the app closed, the RAM goes back to Movable after
+    # freeing; a refused block stays in Normal and is tried again 10 checks later; the
+    # kernel's own RAM below the Movable zone is never touched
+    def states(wd, ns):
+        return {n: open(os.path.join(wd, "sys", f"memory{n}", "state")).read().strip() for n in ns}
+    e = Env(free=3 * GB)
+    e.blocks = {200: ("online", "Normal")}
+    e.blocks.update({n: ("online", "Movable") for n in range(352, 360)})
+    e.blocks.update({n: ("online", "Normal") for n in range(360, 368)})
+    e.blocks[368] = ("online", "Normal", "ro")
+    e.at(60.0, lambda s: setattr(s, "alive", False))
+    e.at(200.0, lambda s: os.chmod(os.path.join(s.wd, "sys", "memory368", "state"), 0o644))
+    e = run(e, 500, args=("plus",), shell=shell)
+    st_ = states(e.wd, [200, 352, 359, *range(360, 369)])
+    closed = [l for l in e.log.splitlines() if " closed: " in l]
+    retry = [l for l in e.log.splitlines() if "retry:" in l]
+    t_closed = int(closed[0].split()[0][2:]) - 100000 if closed else None
+    t_retry = int(retry[0].split()[0][2:]) - 100000 if retry else None
+    calls = read(J(e.wd, "dropall_calls")).split()
+    check("T26 way back: one check after the app closed, freed first, 8 blocks back, the refused one tried again 10 checks later" + sfx,
+          closed and "com.droiddeck.launcher closed: put 8 blocks back in Movable (1 refused, they stay in Normal)" in closed[0]
+          and 80 <= t_closed <= 100 and retry and "put 1 more blocks back in Movable (0 still in Normal)" in retry[0]
+          and 370 <= t_retry <= 410 and len(retry) == 1 and calls == ["dropall"]
+          and all(st_[n] == "online_movable" for n in range(360, 369))
+          and st_[200] == st_[352] == st_[359] == "online" and "restore=1" in e.log and not e.stderr.strip(),
+          f"closed={closed} t={t_closed} retry={retry} t={t_retry} calls={calls} states={st_} err={e.stderr.strip()[:80]}")
+    clean(e)
+
+    # T26b no app open at the start: blocks left in Normal by an earlier run go back at once;
+    # PLUS_RESTORE=0, starting without plus, or PLUS_ZONE=movable leave them where they are
+    blocks = {352: ("online", "Movable"), 360: ("online", "Normal"), 361: ("online", "Normal")}
+    got = {}
+    for label, args, conf in (("plus", ("plus",), None), ("PLUS_RESTORE=0", ("plus",), "PLUS_RESTORE=0\n"),
+                              ("no plus", (), None), ("PLUS_ZONE=movable", ("plus",), "PLUS_ZONE=movable\n")):
+        e = Env(alive=False)
+        e.blocks = dict(blocks)
+        e = run(e, 40, args=args, shell=shell, conf=conf)
+        got[label] = (states(e.wd, [360, 361]), "put 2 blocks back" in e.log, os.path.exists(J(e.wd, "dropall_calls")),
+                      e.stderr.strip())
+        clean(e)
+    check("T26b no app at the start: leftovers go back with plus; PLUS_RESTORE=0, no plus or PLUS_ZONE=movable keep them" + sfx,
+          got["plus"][:3] == ({360: "online_movable", 361: "online_movable"}, True, True)
+          and all(got[k][:3] == ({360: "online", 361: "online"}, False, False) for k in ("PLUS_RESTORE=0", "no plus", "PLUS_ZONE=movable"))
+          and not any(v[3] for v in got.values()),
+          f"{got}")
+
+    # T26c the app is back before that check (a quick restart): nothing is given back
+    e = Env(free=3 * GB)
+    e.blocks = {352: ("online", "Movable"), 360: ("online", "Normal")}
+    e.at(60.0, lambda s: setattr(s, "alive", False))
+    def back3(s):
+        s.alive = True; s.pid = "7000"
+    e.at(75.0, back3)
+    e = run(e, 200, args=("plus",), shell=shell)
+    check("T26c app back before the check: the RAM stays in Normal" + sfx,
+          states(e.wd, [360]) == {360: "online"} and " closed: " not in e.log and e.log.count("started (pid") == 2
+          and not os.path.exists(J(e.wd, "dropall_calls")),
+          f"state={states(e.wd, [360])} log={[l for l in e.log.splitlines() if 'closed' in l or 'started' in l]}")
+    clean(e)
+
     # T22 plus runs again after the app restarts
     e = Env(free=3 * GB)
     e.blocks = {360: ("offline", "Movable Normal")}
@@ -667,14 +727,15 @@ def settings_tests(shell):
             "NOPE=1\r\n"
             "CAP_MB=123456\r\n"
             "PLUS_ZONE=kernel\r\n"
+            "PLUS_RESTORE=2\r\n"
             "just text\r\n")
     own = tuning_limits(PKG)
     e = run(Env(free=3 * GB), 20, shell=shell, conf=conf)
     ram = [l for l in e.log.splitlines() if " ram " in l]
-    check("S1 config: values applied, CRLF accepted, 7 bad lines ignored, nothing executed" + sfx,
+    check("S1 config: values applied, CRLF accepted, 8 bad lines ignored, nothing executed" + sfx,
           ram and "low 2048000/131072" in ram[0] and f"floor {own['FLOOR_KB']}/32768" in ram[0]
           and f"high {own['HIGH_KB']} cap {own['CAP_KB']}" in ram[0]
-          and ram[0].endswith("apps com.example.one app.two_x") and e.log.count("ignored") == 7 and "zone=normal" in e.log
+          and ram[0].endswith("apps com.example.one app.two_x") and e.log.count("ignored") == 8 and "zone=normal restore=1" in e.log
           and not os.path.exists(marker) and not e.stderr.strip(),
           f"ram line={ram[:1]} ignored={e.log.count('ignored')} executed={os.path.exists(marker)} err={e.stderr.strip()[:60]}")
     clean(e)
@@ -734,7 +795,7 @@ def settings_tests(shell):
     e3 = run(Env(free=3 * GB), 10, shell=shell)
     check("S4 plus from the argument and from ONLINE_MOVABLE=1; basic without either; package named in the log" + sfx,
           "plus=1" in e.log and "plus=1" in e2.log and "plus=0" in e3.log
-          and re.search(rf"start v[\d.]+ {re.escape(PKG)} plus=0 zone=normal uid=", e3.log) is not None, f"{e3.log.splitlines()[:1]}")
+          and re.search(rf"start v[\d.]+ {re.escape(PKG)} plus=0 zone=normal restore=1 uid=", e3.log) is not None, f"{e3.log.splitlines()[:1]}")
     clean(e); clean(e2); clean(e3)
 
     # S6 the two 8.0 additions can be set from dropcache.conf

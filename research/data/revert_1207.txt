@@ -1,0 +1,779 @@
+== try 2026-12-07 09:42:05
+  timeout command: timeout
+  Movable  present 1024 MB, free 335 MB
+  Normal   present 15076 MB, free 6151 MB
+  RAM handled by the driver starts at memory352
+  memory352 online Movable
+  memory353 online Movable
+  memory354 online Movable
+  memory355 online Movable
+  memory356 online Movable
+  memory357 online Movable
+  memory358 online Movable
+  memory359 online Movable
+  memory360 online Normal
+  memory361 online Normal
+  memory362 online Normal
+  memory363 online Normal
+  memory364 online Normal
+  memory365 online Normal
+  memory366 online Normal
+  memory367 online Normal
+  memory368 online Normal
+  memory369 online Normal
+  memory370 online Normal
+  memory371 online Normal
+  memory372 online Normal
+  memory373 online Normal
+  memory374 online Normal
+  memory375 online Normal
+  memory376 online Normal
+  memory377 online Normal
+  memory378 online Normal
+  memory379 online Normal
+  memory380 online Normal
+  memory381 online Normal
+  memory382 online Normal
+  memory383 online Normal
+  memory360: switching off refused after 0.03 s (), stays: online Normal
+  memory361: switching off refused after 0.03 s (), stays: online Normal
+  memory362: switching off refused after 0.02 s (), stays: online Normal
+  memory363: switching off refused after 0.02 s (), stays: online Normal
+  memory364: off in 0.04 s (could be: Normal Movable), on as Movable in 0.07 s total
+  memory365: off in 0.03 s (could be: Normal Movable), on as Movable in 0.07 s total
+  memory366: switching off refused after 0.02 s (), stays: online Normal
+  memory367: switching off refused after 0.03 s (), stays: online Normal
+  memory368: switching off refused after 0.03 s (), stays: online Normal
+  memory369: switching off refused after 0.03 s (), stays: online Normal
+  memory370: switching off refused after 0.02 s (), stays: online Normal
+  memory371: switching off refused after 0.02 s (), stays: online Normal
+  memory372: switching off refused after 0.02 s (), stays: online Normal
+  memory373: switching off refused after 0.03 s (), stays: online Normal
+  memory374: switching off refused after 0.03 s (), stays: online Normal
+  memory375: switching off refused after 0.03 s (), stays: online Normal
+  memory376: switching off refused after 0.02 s (), stays: online Normal
+  memory377: switching off refused after 0.02 s (), stays: online Normal
+  memory378: switching off refused after 0.03 s (), stays: online Normal
+  memory379: switching off refused after 0.03 s (), stays: online Normal
+  memory380: switching off refused after 0.02 s (), stays: online Normal
+  memory381: switching off refused after 0.03 s (), stays: online Normal
+  memory382: switching off refused after 0.03 s (), stays: online Normal
+  memory383: off in 0.04 s (could be: Movable Normal), on as Movable in 0.07 s total
+  back in Movable: 3, refused: 21, Movable not allowed: 0, 1.71 s in all
+  Movable  present 1408 MB, free 721 MB
+  Normal   present 14692 MB, free 5815 MB
+  RAM handled by the driver starts at memory352
+  memory352 online Movable
+  memory353 online Movable
+  memory354 online Movable
+  memory355 online Movable
+  memory356 online Movable
+  memory357 online Movable
+  memory358 online Movable
+  memory359 online Movable
+  memory360 online Normal
+  memory361 online Normal
+  memory362 online Normal
+  memory363 online Normal
+  memory364 online Movable
+  memory365 online Movable
+  memory366 online Normal
+  memory367 online Normal
+  memory368 online Normal
+  memory369 online Normal
+  memory370 online Normal
+  memory371 online Normal
+  memory372 online Normal
+  memory373 online Normal
+  memory374 online Normal
+  memory375 online Normal
+  memory376 online Normal
+  memory377 online Normal
+  memory378 online Normal
+  memory379 online Normal
+  memory380 online Normal
+  memory381 online Normal
+  memory382 online Normal
+  memory383 online Movable
+
+== try 2026-12-07 09:48:16
+  timeout command: timeout
+  Movable  present 1024 MB, free 24 MB
+  Normal   present 15076 MB, free 5886 MB
+  RAM handled by the driver starts at memory352
+  memory352 online Movable
+  memory353 online Movable
+  memory354 online Movable
+  memory355 online Movable
+  memory356 online Movable
+  memory357 online Movable
+  memory358 online Movable
+  memory359 online Movable
+  memory360 online Normal
+  memory361 online Normal
+  memory362 online Normal
+  memory363 online Normal
+  memory364 online Normal
+  memory365 online Normal
+  memory366 online Normal
+  memory367 online Normal
+  memory368 online Normal
+  memory369 online Normal
+  memory370 online Normal
+  memory371 online Normal
+  memory372 online Normal
+  memory373 online Normal
+  memory374 online Normal
+  memory375 online Normal
+  memory376 online Normal
+  memory377 online Normal
+  memory378 online Normal
+  memory379 online Normal
+  memory380 online Normal
+  memory381 online Normal
+  memory382 online Normal
+  memory383 online Normal
+  memory360: switching off refused after 0.04 s (), stays: online Normal
+  memory361: switching off refused after 0.02 s (), stays: online Normal
+  memory362: switching off refused after 0.03 s (), stays: online Normal
+  memory363: switching off refused after 0.03 s (), stays: online Normal
+  memory364: off in 0.04 s (could be: Normal Movable), on as Movable in 0.07 s total
+  memory365: off in 0.03 s (could be: Normal Movable), on as Movable in 0.07 s total
+  memory366: switching off refused after 0.03 s (), stays: online Normal
+  memory367: switching off refused after 0.02 s (), stays: online Normal
+  memory368: switching off refused after 0.03 s (), stays: online Normal
+  memory369: switching off refused after 0.03 s (), stays: online Normal
+  memory370: switching off refused after 0.02 s (), stays: online Normal
+  memory371: switching off refused after 0.03 s (), stays: online Normal
+  memory372: switching off refused after 0.03 s (), stays: online Normal
+  memory373: switching off refused after 0.03 s (), stays: online Normal
+  memory374: switching off refused after 0.02 s (), stays: online Normal
+  memory375: switching off refused after 0.03 s (), stays: online Normal
+  memory376: switching off refused after 0.03 s (), stays: online Normal
+  memory377: switching off refused after 0.03 s (), stays: online Normal
+  memory378: switching off refused after 0.03 s (), stays: online Normal
+  memory379: switching off refused after 0.02 s (), stays: online Normal
+  memory380: switching off refused after 0.03 s (), stays: online Normal
+  memory381: switching off refused after 0.03 s (), stays: online Normal
+  memory382: switching off refused after 0.04 s (), stays: online Normal
+  memory383: off in 0.04 s (could be: Movable Normal), on as Movable in 0.08 s total
+  back in Movable: 3, refused: 21, Movable not allowed: 0, 1.83 s in all
+  Movable  present 1408 MB, free 422 MB
+  Normal   present 14692 MB, free 5537 MB
+  RAM handled by the driver starts at memory352
+  memory352 online Movable
+  memory353 online Movable
+  memory354 online Movable
+  memory355 online Movable
+  memory356 online Movable
+  memory357 online Movable
+  memory358 online Movable
+  memory359 online Movable
+  memory360 online Normal
+  memory361 online Normal
+  memory362 online Normal
+  memory363 online Normal
+  memory364 online Movable
+  memory365 online Movable
+  memory366 online Normal
+  memory367 online Normal
+  memory368 online Normal
+  memory369 online Normal
+  memory370 online Normal
+  memory371 online Normal
+  memory372 online Normal
+  memory373 online Normal
+  memory374 online Normal
+  memory375 online Normal
+  memory376 online Normal
+  memory377 online Normal
+  memory378 online Normal
+  memory379 online Normal
+  memory380 online Normal
+  memory381 online Normal
+  memory382 online Normal
+  memory383 online Movable
+
+== check 2026-12-07 09:48:52
+  timeout command: timeout
+  Movable  present 1408 MB, free 411 MB
+  Normal   present 14692 MB, free 5528 MB
+  RAM handled by the driver starts at memory352
+  memory352 online Movable
+  memory353 online Movable
+  memory354 online Movable
+  memory355 online Movable
+  memory356 online Movable
+  memory357 online Movable
+  memory358 online Movable
+  memory359 online Movable
+  memory360 online Normal
+  memory361 online Normal
+  memory362 online Normal
+  memory363 online Normal
+  memory364 online Movable
+  memory365 online Movable
+  memory366 online Normal
+  memory367 online Normal
+  memory368 online Normal
+  memory369 online Normal
+  memory370 online Normal
+  memory371 online Normal
+  memory372 online Normal
+  memory373 online Normal
+  memory374 online Normal
+  memory375 online Normal
+  memory376 online Normal
+  memory377 online Normal
+  memory378 online Normal
+  memory379 online Normal
+  memory380 online Normal
+  memory381 online Normal
+  memory382 online Normal
+  memory383 online Movable
+  kernel messages about memory blocks (last 30):
+    [   50.588132] mem-offline: Onlined memory block mem0000000000000000
+    [   50.589902] mem-offline: Offlined memory block mem0000000000000000
+    [   50.590613] mem-offline: Onlined memory block mem0000000000000000
+    [   50.597767] mem-offline: Offlined memory block mem0000000000000000
+    [   50.598513] mem-offline: Onlined memory block mem0000000000000000
+    [   50.600084] mem-offline: Offlined memory block mem0000000000000000
+    [   50.600794] mem-offline: Onlined memory block mem0000000000000000
+    [   50.602276] mem-offline: Offlined memory block mem0000000000000000
+    [   50.603017] mem-offline: Onlined memory block mem0000000000000000
+    [   50.604393] mem-offline: Offlined memory block mem0000000000000000
+    [   50.605125] mem-offline: Onlined memory block mem0000000000000000
+    [  314.454607] msm_sysstats(E) zram zsmalloc nvme(E) nvme_core(E) bcl_pmic5(E) c1dcvs_scmi(E) c1dcvs_vendor(E) qcom_rimps(E) sdhci_msm(E) mem_offline(E) arm_smmu(E) ufs_qcom(E) ufshcd_crypto_qti(E) msm_qmp(E) qcom_aoss(E) stub_regulator(E) rtc_pm8xxx(E) qrtr(E) qcom_reboot_reason(E) spmi_pmic_arb(E) qcom_spmi_pmic(E) regmap_spmi(E) qti_regmap_debugfs(E) pmu_scmi(E) pmu_vendor(E) qcom_pmu_lib(E) qcom_llcc_pmu(E) qcom_iommu_util(E) qcom_logbuf_vh(E) debug_symbol(E) qcom_dload_mode(E) phy_qcom_ufs_qrbtc_sdm845(E) phy_qcom_ufs_qmp_v4_crow(E) phy_qcom_ufs_qmp_v4_kalama(E) phy_qcom_ufs(E) nvmem_qcom_spmi_sdam(E) qnoc_crow(E) qnoc_kalama(E) qnoc_qos(E) pinctrl_kalama(E) pinctrl_crow(E) pinctrl_msm(E) memory_dump_v2(E) mem_buf(E) qcom_dma_heaps(E) msm_dma_iommu_mapping(E) mem_buf_msgq(E) mem_buf_dev(E) mem_hooks(E) llcc_qcom(E) iommu_logger(E) gunyah(E) mdt_loader(E) secure_buffer(E) gh_rm_drv(E) gh_msgq(E) gh_dbl(E) gh_ctrl(E) gh_arm_drv(E) videocc_kalama(E) tcsrcc_kalama(E)
+    [ 3574.469457] mem-offline: Offlined memory block mem0000000000000000
+    [ 3574.497590] mem-offline: Onlined memory block mem0000000000000000
+    [ 3574.562847] mem-offline: Offlined memory block mem0000000000000000
+    [ 3574.590716] mem-offline: Onlined memory block mem0000000000000000
+    [ 3575.716381] mem-offline: Offlined memory block mem0000000000000000
+    [ 3575.743468] mem-offline: Onlined memory block mem0000000000000000
+    [ 3590.383858] mem-offline: Offlined memory block mem0000000000000000
+    [ 3590.385059] mem-offline: Onlined memory block mem0000000000000000
+    [ 3590.387459] mem-offline: Offlined memory block mem0000000000000000
+    [ 3590.388201] mem-offline: Onlined memory block mem0000000000000000
+    [ 3590.389994] mem-offline: Offlined memory block mem0000000000000000
+    [ 3590.390736] mem-offline: Onlined memory block mem0000000000000000
+    [ 3945.568401] mem-offline: Offlined memory block mem0000000000000000
+    [ 3945.596022] mem-offline: Onlined memory block mem0000000000000000
+    [ 3945.655512] mem-offline: Offlined memory block mem0000000000000000
+    [ 3945.682300] mem-offline: Onlined memory block mem0000000000000000
+    [ 3946.867498] mem-offline: Offlined memory block mem0000000000000000
+    [ 3946.896321] mem-offline: Onlined memory block mem0000000000000000
+
+== try 2026-12-07 09:56:05
+  timeout command: timeout
+  Movable  present 4096 MB, free 3164 MB
+  Normal   present 12004 MB, free 1757 MB
+  RAM handled by the driver starts at memory352
+  memory352 online Movable
+  memory353 online Movable
+  memory354 online Movable
+  memory355 online Movable
+  memory356 online Movable
+  memory357 online Movable
+  memory358 online Movable
+  memory359 online Movable
+  memory360 online Movable
+  memory361 online Movable
+  memory362 online Movable
+  memory363 online Movable
+  memory364 online Movable
+  memory365 online Movable
+  memory366 online Movable
+  memory367 online Movable
+  memory368 online Movable
+  memory369 online Movable
+  memory370 online Movable
+  memory371 online Movable
+  memory372 online Movable
+  memory373 online Movable
+  memory374 online Movable
+  memory375 online Movable
+  memory376 online Movable
+  memory377 online Movable
+  memory378 online Movable
+  memory379 online Movable
+  memory380 online Movable
+  memory381 online Movable
+  memory382 online Movable
+  memory383 online Movable
+  back in Movable: 0, refused: 0, Movable not allowed: 0, 0.50 s in all
+  Movable  present 4096 MB, free 3161 MB
+  Normal   present 12004 MB, free 1750 MB
+  RAM handled by the driver starts at memory352
+  memory352 online Movable
+  memory353 online Movable
+  memory354 online Movable
+  memory355 online Movable
+  memory356 online Movable
+  memory357 online Movable
+  memory358 online Movable
+  memory359 online Movable
+  memory360 online Movable
+  memory361 online Movable
+  memory362 online Movable
+  memory363 online Movable
+  memory364 online Movable
+  memory365 online Movable
+  memory366 online Movable
+  memory367 online Movable
+  memory368 online Movable
+  memory369 online Movable
+  memory370 online Movable
+  memory371 online Movable
+  memory372 online Movable
+  memory373 online Movable
+  memory374 online Movable
+  memory375 online Movable
+  memory376 online Movable
+  memory377 online Movable
+  memory378 online Movable
+  memory379 online Movable
+  memory380 online Movable
+  memory381 online Movable
+  memory382 online Movable
+  memory383 online Movable
+
+== check 2026-12-07 10:14:03
+  timeout command: timeout
+  Movable  present 2048 MB, free 1324 MB
+  Normal   present 12004 MB, free 508 MB
+  RAM handled by the driver starts at memory352
+  memory352 online Movable
+  memory353 online Movable
+  memory354 online Movable
+  memory355 online Movable
+  memory356 online Movable
+  memory357 online Movable
+  memory358 online Movable
+  memory359 online Movable
+  memory360 online Movable
+  memory361 online Movable
+  memory362 online Movable
+  memory363 online Movable
+  memory364 online Movable
+  memory365 online Movable
+  memory366 online Movable
+  memory367 online Movable
+  memory368 offline Movable Normal
+  memory369 offline Movable Normal
+  memory370 offline Movable Normal
+  memory371 offline Movable Normal
+  memory372 offline Movable Normal
+  memory373 offline Movable Normal
+  memory374 offline Movable Normal
+  memory375 offline Movable Normal
+  memory376 offline Movable Normal
+  memory377 offline Movable Normal
+  memory378 offline Movable Normal
+  memory379 offline Movable Normal
+  memory380 offline Movable Normal
+  memory381 offline Movable Normal
+  memory382 offline Movable Normal
+  memory383 offline Movable Normal
+  kernel messages about memory blocks (last 30):
+    [  525.067610] mem-offline: Offlined memory block mem0000000000000000
+    [  525.073152] mem-offline: sent msg successfully to offline segment at phys addr 0xbc0000000
+    [  525.073161] mem-offline: Offlined memory block mem0000000000000000
+    [  525.084893] mem-offline: Offlined memory block mem0000000000000000
+    [  525.090283] mem-offline: Offlined memory block mem0000000000000000
+    [  525.095941] mem-offline: Offlined memory block mem0000000000000000
+    [  525.102171] mem-offline: Offlined memory block mem0000000000000000
+    [  525.110422] mem-offline: Offlined memory block mem0000000000000000
+    [  525.122287] mem-offline: Offlined memory block mem0000000000000000
+    [  525.128124] mem-offline: Offlined memory block mem0000000000000000
+    [  525.133845] mem-offline: sent msg successfully to offline segment at phys addr 0xb80000000
+    [  525.133853] mem-offline: Offlined memory block mem0000000000000000
+    [  525.174006] mem-offline: Offlined memory block mem0000000000000000
+    [  525.185204] mem-offline: Offlined memory block mem0000000000000000
+    [  525.198947] mem-offline: Offlined memory block mem0000000000000000
+    [  525.213631] mem-offline: Offlined memory block mem0000000000000000
+    [  525.226640] mem-offline: Offlined memory block mem0000000000000000
+    [  525.250531] mem-offline: Offlined memory block mem0000000000000000
+    [  525.265406] mem-offline: Offlined memory block mem0000000000000000
+    [  525.272470] mem-offline: sent msg successfully to offline segment at phys addr 0xb40000000
+    [  525.272476] mem-offline: Offlined memory block mem0000000000000000
+    [ 1202.877154] mem-offline: sent msg successfully to online segment at phys addr 0xb40000000
+    [ 1202.877685] mem-offline: Onlined memory block mem0000000000000000
+    [ 1202.879123] mem-offline: Onlined memory block mem0000000000000000
+    [ 1202.880458] mem-offline: Onlined memory block mem0000000000000000
+    [ 1202.881731] mem-offline: Onlined memory block mem0000000000000000
+    [ 1202.882978] mem-offline: Onlined memory block mem0000000000000000
+    [ 1202.884175] mem-offline: Onlined memory block mem0000000000000000
+    [ 1202.885347] mem-offline: Onlined memory block mem0000000000000000
+    [ 1202.886498] mem-offline: Onlined memory block mem0000000000000000
+
+== try 2026-12-07 10:14:14
+  timeout command: timeout
+  Movable  present 2048 MB, free 1348 MB
+  Normal   present 12004 MB, free 483 MB
+  RAM handled by the driver starts at memory352
+  memory352 online Movable
+  memory353 online Movable
+  memory354 online Movable
+  memory355 online Movable
+  memory356 online Movable
+  memory357 online Movable
+  memory358 online Movable
+  memory359 online Movable
+  memory360 online Movable
+  memory361 online Movable
+  memory362 online Movable
+  memory363 online Movable
+  memory364 online Movable
+  memory365 online Movable
+  memory366 online Movable
+  memory367 online Movable
+  memory368 offline Movable Normal
+  memory369 offline Movable Normal
+  memory370 offline Movable Normal
+  memory371 offline Movable Normal
+  memory372 offline Movable Normal
+  memory373 offline Movable Normal
+  memory374 offline Movable Normal
+  memory375 offline Movable Normal
+  memory376 offline Movable Normal
+  memory377 offline Movable Normal
+  memory378 offline Movable Normal
+  memory379 offline Movable Normal
+  memory380 offline Movable Normal
+  memory381 offline Movable Normal
+  memory382 offline Movable Normal
+  memory383 offline Movable Normal
+  back in Movable: 0, refused: 0, Movable not allowed: 0, 0.34 s in all
+  Movable  present 2048 MB, free 1345 MB
+  Normal   present 12004 MB, free 472 MB
+  RAM handled by the driver starts at memory352
+  memory352 online Movable
+  memory353 online Movable
+  memory354 online Movable
+  memory355 online Movable
+  memory356 online Movable
+  memory357 online Movable
+  memory358 online Movable
+  memory359 online Movable
+  memory360 online Movable
+  memory361 online Movable
+  memory362 online Movable
+  memory363 online Movable
+  memory364 online Movable
+  memory365 online Movable
+  memory366 online Movable
+  memory367 online Movable
+  memory368 offline Movable Normal
+  memory369 offline Movable Normal
+  memory370 offline Movable Normal
+  memory371 offline Movable Normal
+  memory372 offline Movable Normal
+  memory373 offline Movable Normal
+  memory374 offline Movable Normal
+  memory375 offline Movable Normal
+  memory376 offline Movable Normal
+  memory377 offline Movable Normal
+  memory378 offline Movable Normal
+  memory379 offline Movable Normal
+  memory380 offline Movable Normal
+  memory381 offline Movable Normal
+  memory382 offline Movable Normal
+  memory383 offline Movable Normal
+
+== check 2026-12-07 10:43:08
+  timeout command: timeout
+  Movable  present 1024 MB, free 403 MB
+  Normal   present 15076 MB, free 4969 MB
+  RAM handled by the driver starts at memory352
+  memory352 online Movable
+  memory353 online Movable
+  memory354 online Movable
+  memory355 online Movable
+  memory356 online Movable
+  memory357 online Movable
+  memory358 online Movable
+  memory359 online Movable
+  memory360 online Normal
+  memory361 online Normal
+  memory362 online Normal
+  memory363 online Normal
+  memory364 online Normal
+  memory365 online Normal
+  memory366 online Normal
+  memory367 online Normal
+  memory368 online Normal
+  memory369 online Normal
+  memory370 online Normal
+  memory371 online Normal
+  memory372 online Normal
+  memory373 online Normal
+  memory374 online Normal
+  memory375 online Normal
+  memory376 online Normal
+  memory377 online Normal
+  memory378 online Normal
+  memory379 online Normal
+  memory380 online Normal
+  memory381 online Normal
+  memory382 online Normal
+  memory383 online Normal
+  kernel messages about memory blocks (last 30):
+    [ 1385.352413] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.353644] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.354873] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.356179] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.357464] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.358736] mem-offline: sent msg successfully to online segment at phys addr 0xbc0000000
+    [ 1385.359030] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.360339] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.361590] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.362932] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.364248] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.365577] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.366848] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.368199] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.390520] mem-offline: Offlined memory block mem0000000000000000
+    [ 1385.391416] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.399097] mem-offline: Offlined memory block mem0000000000000000
+    [ 1385.399850] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.401879] mem-offline: Offlined memory block mem0000000000000000
+    [ 1385.402590] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.404624] mem-offline: Offlined memory block mem0000000000000000
+    [ 1385.405333] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.408408] mem-offline: Offlined memory block mem0000000000000000
+    [ 1385.409128] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.414182] mem-offline: Offlined memory block mem0000000000000000
+    [ 1385.414930] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.416835] mem-offline: Offlined memory block mem0000000000000000
+    [ 1385.417525] mem-offline: Onlined memory block mem0000000000000000
+    [ 1385.419283] mem-offline: Offlined memory block mem0000000000000000
+    [ 1385.420007] mem-offline: Onlined memory block mem0000000000000000
+
+== try 2026-12-07 10:43:15
+  timeout command: timeout
+  Movable  present 1024 MB, free 382 MB
+  Normal   present 15076 MB, free 4950 MB
+  RAM handled by the driver starts at memory352
+  memory352 online Movable
+  memory353 online Movable
+  memory354 online Movable
+  memory355 online Movable
+  memory356 online Movable
+  memory357 online Movable
+  memory358 online Movable
+  memory359 online Movable
+  memory360 online Normal
+  memory361 online Normal
+  memory362 online Normal
+  memory363 online Normal
+  memory364 online Normal
+  memory365 online Normal
+  memory366 online Normal
+  memory367 online Normal
+  memory368 online Normal
+  memory369 online Normal
+  memory370 online Normal
+  memory371 online Normal
+  memory372 online Normal
+  memory373 online Normal
+  memory374 online Normal
+  memory375 online Normal
+  memory376 online Normal
+  memory377 online Normal
+  memory378 online Normal
+  memory379 online Normal
+  memory380 online Normal
+  memory381 online Normal
+  memory382 online Normal
+  memory383 online Normal
+  memory360: switching off refused after 0.03 s (), stays: online Normal
+  memory361: switching off refused after 0.03 s (), stays: online Normal
+  memory362: switching off refused after 0.02 s (), stays: online Normal
+  memory363: switching off refused after 0.02 s (), stays: online Normal
+  memory364: switching off refused after 0.03 s (), stays: online Normal
+  memory365: switching off refused after 0.03 s (), stays: online Normal
+  memory366: switching off refused after 0.03 s (), stays: online Normal
+  memory367: switching off refused after 0.02 s (), stays: online Normal
+  memory368: switching off refused after 0.03 s (), stays: online Normal
+  memory369: off in 0.05 s (could be: Normal Movable), on as Movable in 0.09 s total
+  memory370: off in 0.05 s (could be: Normal Movable), on as Movable in 0.08 s total
+  memory371: off in 0.04 s (could be: Normal Movable), on as Movable in 0.07 s total
+  memory372: switching off refused after 0.02 s (), stays: online Normal
+  memory373: switching off refused after 0.02 s (), stays: online Normal
+  memory374: switching off refused after 0.03 s (), stays: online Normal
+  memory375: switching off refused after 0.03 s (), stays: online Normal
+  memory376: switching off refused after 0.02 s (), stays: online Normal
+  memory377: switching off refused after 0.03 s (), stays: online Normal
+  memory378: switching off refused after 0.03 s (), stays: online Normal
+  memory379: switching off refused after 0.02 s (), stays: online Normal
+  memory380: switching off refused after 0.03 s (), stays: online Normal
+  memory381: switching off refused after 0.03 s (), stays: online Normal
+  memory382: switching off refused after 0.03 s (), stays: online Normal
+  memory383: switching off refused after 0.02 s (), stays: online Normal
+  back in Movable: 3, refused: 21, Movable not allowed: 0, 1.79 s in all
+  Movable  present 1408 MB, free 750 MB
+  Normal   present 14692 MB, free 4614 MB
+  RAM handled by the driver starts at memory352
+  memory352 online Movable
+  memory353 online Movable
+  memory354 online Movable
+  memory355 online Movable
+  memory356 online Movable
+  memory357 online Movable
+  memory358 online Movable
+  memory359 online Movable
+  memory360 online Normal
+  memory361 online Normal
+  memory362 online Normal
+  memory363 online Normal
+  memory364 online Normal
+  memory365 online Normal
+  memory366 online Normal
+  memory367 online Normal
+  memory368 online Normal
+  memory369 online Movable
+  memory370 online Movable
+  memory371 online Movable
+  memory372 online Normal
+  memory373 online Normal
+  memory374 online Normal
+  memory375 online Normal
+  memory376 online Normal
+  memory377 online Normal
+  memory378 online Normal
+  memory379 online Normal
+  memory380 online Normal
+  memory381 online Normal
+  memory382 online Normal
+  memory383 online Normal
+
+== clean 2026-12-07 10:49:41
+  timeout command: timeout
+  Movable  present 1408 MB, free 711 MB
+  Normal   present 14692 MB, free 4661 MB
+  Number of blocks type     Unmovable      Movable  Reclaimable          CMA   HighAtomic      Isolate 
+  Node 0, zone   Normal         1760         1692           69          154            0            0 
+  Node 0, zone  Movable            0          352            0            0            0            0 
+  Slab:             425688 kB
+  SReclaimable:     167836 kB
+  SUnreclaim:       257852 kB
+  KernelStack:       39168 kB
+  PageTables:        81396 kB
+  dma-buf pools: 616032 kB
+  RAM handled by the driver starts at memory352
+  memory352 online Movable
+  memory353 online Movable
+  memory354 online Movable
+  memory355 online Movable
+  memory356 online Movable
+  memory357 online Movable
+  memory358 online Movable
+  memory359 online Movable
+  memory360 online Normal
+  memory361 online Normal
+  memory362 online Normal
+  memory363 online Normal
+  memory364 online Normal
+  memory365 online Normal
+  memory366 online Normal
+  memory367 online Normal
+  memory368 online Normal
+  memory369 online Movable
+  memory370 online Movable
+  memory371 online Movable
+  memory372 online Normal
+  memory373 online Normal
+  memory374 online Normal
+  memory375 online Normal
+  memory376 online Normal
+  memory377 online Normal
+  memory378 online Normal
+  memory379 online Normal
+  memory380 online Normal
+  memory381 online Normal
+  memory382 online Normal
+  memory383 online Normal
+  freed and compacted in 4.78 s
+  Movable  present 1408 MB, free 723 MB
+  Normal   present 14692 MB, free 11664 MB
+  Number of blocks type     Unmovable      Movable  Reclaimable          CMA   HighAtomic      Isolate 
+  Node 0, zone   Normal         1760         1692           69          154            0            0 
+  Node 0, zone  Movable            0          352            0            0            0            0 
+  Slab:             336080 kB
+  SReclaimable:      89956 kB
+  SUnreclaim:       246124 kB
+  KernelStack:       39184 kB
+  PageTables:        81608 kB
+  dma-buf pools: 18488 kB
+  -- first pass
+  memory360: off in 0.05 s (could be: Movable Normal), on as Movable in 0.09 s total
+  memory361: off in 0.07 s (could be: Movable Normal), on as Movable in 0.11 s total
+  memory362: off in 0.03 s (could be: Movable Normal), on as Movable in 0.07 s total
+  memory363: off in 0.03 s (could be: Movable Normal), on as Movable in 0.07 s total
+  memory364: off in 0.05 s (could be: Movable Normal), on as Movable in 0.09 s total
+  memory365: off in 0.06 s (could be: Movable Normal), on as Movable in 0.09 s total
+  memory366: off in 0.03 s (could be: Movable Normal), on as Movable in 0.07 s total
+  memory367: off in 0.03 s (could be: Movable Normal), on as Movable in 0.06 s total
+  memory368: switching off refused after 0.03 s (), stays: online Normal
+  memory372: off in 0.09 s (could be: Normal Movable), on as Movable in 0.12 s total
+  memory373: off in 0.08 s (could be: Normal Movable), on as Movable in 0.12 s total
+  memory374: off in 0.07 s (could be: Normal Movable), on as Movable in 0.10 s total
+  memory375: off in 0.03 s (could be: Normal Movable), on as Movable in 0.06 s total
+  memory376: off in 0.14 s (could be: Normal Movable), on as Movable in 0.18 s total
+  memory377: off in 0.34 s (could be: Normal Movable), on as Movable in 0.37 s total
+  memory378: off in 0.07 s (could be: Normal Movable), on as Movable in 0.10 s total
+  memory379: off in 0.08 s (could be: Normal Movable), on as Movable in 0.12 s total
+  memory380: off in 0.22 s (could be: Normal Movable), on as Movable in 0.26 s total
+  memory381: off in 0.22 s (could be: Normal Movable), on as Movable in 0.26 s total
+  memory382: off in 0.05 s (could be: Normal Movable), on as Movable in 0.08 s total
+  memory383: switching off refused after 0.02 s (), stays: online Normal
+  back in Movable: 19, refused: 2, Movable not allowed: 0, 3.11 s in all
+  -- second pass, after freeing again
+  memory368: switching off refused after 0.03 s (), stays: online Normal
+  memory383: switching off refused after 0.03 s (), stays: online Normal
+  back in Movable: 0, refused: 2, Movable not allowed: 0, 0.57 s in all
+  Movable  present 3840 MB, free 3157 MB
+  Normal   present 12260 MB, free 9267 MB
+  Number of blocks type     Unmovable      Movable  Reclaimable          CMA   HighAtomic      Isolate 
+  Node 0, zone   Normal         1320         1524           69          154            0            0 
+  Node 0, zone  Movable            0          960            0            0            0            0 
+  Slab:             330416 kB
+  SReclaimable:      85860 kB
+  SUnreclaim:       244556 kB
+  KernelStack:       39168 kB
+  PageTables:        81336 kB
+  dma-buf pools: 0 kB
+  RAM handled by the driver starts at memory352
+  memory352 online Movable
+  memory353 online Movable
+  memory354 online Movable
+  memory355 online Movable
+  memory356 online Movable
+  memory357 online Movable
+  memory358 online Movable
+  memory359 online Movable
+  memory360 online Movable
+  memory361 online Movable
+  memory362 online Movable
+  memory363 online Movable
+  memory364 online Movable
+  memory365 online Movable
+  memory366 online Movable
+  memory367 online Movable
+  memory368 online Normal
+  memory369 online Movable
+  memory370 online Movable
+  memory371 online Movable
+  memory372 online Movable
+  memory373 online Movable
+  memory374 online Movable
+  memory375 online Movable
+  memory376 online Movable
+  memory377 online Movable
+  memory378 online Movable
+  memory379 online Movable
+  memory380 online Movable
+  memory381 online Movable
+  memory382 online Movable
+  memory383 online Normal
+

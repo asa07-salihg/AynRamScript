@@ -35,3 +35,8 @@
 # movable is how it was up to 8.1: the RAM is switched on, but only app data and file cache
 # can use it.
 #PLUS_ZONE=movable
+
+# Once the watched app is closed, dropcache_run_plus.sh gives that RAM back to the Movable
+# zone, where Qualcomm's power saving can park it again while the handheld sleeps.
+# 0 keeps it in the Normal zone until a reboot, as in 8.2.
+#PLUS_RESTORE=0

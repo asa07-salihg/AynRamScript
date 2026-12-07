@@ -249,9 +249,9 @@ nothing in that case.
 
 **The driver parks Normal RAM too.** After that test the screen was locked for a minute. The
 driver parked all three segments, the one just moved to Normal included, and later switched
-one back on as Movable (same file). So RAM moved to Normal is not held until a reboot: when
-nothing in it is in use, it is parked during sleep like the rest, and the battery is not
-affected. A game that stays open through a real sleep could get that RAM back as Movable,
+one back on as Movable (same file). So right after the move, with nothing in it in use,
+RAM in Normal is parked during sleep like the rest. Once it has been used that no longer
+holds (section 9). A game that stays open through a real sleep could get that RAM back as Movable,
 so 8.2 runs plus once more when it sees a gap in its own checks (the handheld was asleep):
 the log line then starts with `back after`.
 
@@ -260,8 +260,9 @@ the log line then starts with `back after`.
 line fell from 805 to 503 MB. With DroidDeck still open the screen was then locked for two
 minutes. The script's checks kept coming once a minute, so the handheld did not go to sleep,
 and no block was parked: `offline_blocks 0` in every line, about 7.6 GB free in Normal the
-whole time. The `back after` run therefore has nothing to do in this case; it has only been
-checked in the test harness (`tests/`, T21d).
+whole time. The `back after` run therefore has nothing to do in this case. A 12 GB user's
+report later showed it on a device: `back after 100 s` after the screen was locked, with
+nothing parked to switch on.
 
 **A first session in a game** (`data/real_v82_game_1206.txt`). UNBEATABLE through DroidDeck,
 about 8 minutes from its first start after the move. While it loaded, the file cache reached
@@ -279,3 +280,44 @@ To build `ramload` (from this folder):
 pip install ziglang
 python3 -m ziglang cc -target aarch64-linux-musl -static -O2 -s -o ramload/ramload ramload/ramload.c
 ```
+
+## 9. Giving the RAM back (8.3)
+
+Up to 8.2, the RAM plus moved to Normal stayed there until a reboot, and while it was there
+Qualcomm's driver could not park it.
+
+**What keeps it in Normal** (`ramload/revert_try.sh`, `data/revert_1207.txt`). The test
+switches every Normal block above the Movable zone off and back on as Movable, at most 5 s
+per block. The morning after the RAM had been moved (DroidDeck closed, the handheld asleep
+overnight), 3 of the 24 blocks went back and 21 were refused within 0.03 s each, which is
+the kernel finding memory in them it can't move. After 12 minutes of UNBEATABLE, with
+everything closed and the screen locked for 12 minutes, it was again 3 of 24
+(`data/real_v82_revert_1207.txt`). During that lock the driver parked nothing; earlier the
+same morning, with all 4 GB in Movable, a 10 minute lock had it park all 24 blocks. So once
+RAM in Normal has been used, it stays on during sleep.
+
+**What lets it go.** Before the next try the kernel was asked to let go of what it can:
+`echo 3 > drop_caches` (file cache and slab; it also runs every shrinker) and
+`echo 1 > compact_memory`. That emptied the dma-buf page pools from 616 MB to 18 MB: the
+game had handed its GPU memory back, but the pools kept it for reuse. Then 19 of the 21
+blocks went back, 0.03 to 0.37 s each, so 22 of the 24 were in Movable again. The last 2
+were refused on a second round as well. The freeing took 4.8 s. Of the pageblocks that left
+the Normal zone with those 19 blocks, 440 of 608 were marked unmovable: when the kernel
+runs out of room for memory it can't move, it takes the largest free stretch it finds, and
+blocks that were just added are exactly that.
+
+**In 8.3** plus does this by itself. One check (30 s) after the watched app closes, it frees,
+compacts and puts the blocks back in Movable; while no app is open, refused blocks are tried
+again every 5 minutes. The next app start moves them to Normal again. `PLUS_RESTORE=0` keeps
+the 8.2 behaviour.
+
+**On the device** (`data/real_v83_1207.txt`). After the test above had put 22 blocks back,
+the driver switched 15 of them off within about 10 minutes (`offline_blocks` 10, then 15),
+with DroidDeck open: the power saving works on them again. 8.3 was then started with
+DroidDeck open and moved those 22 to Normal. DroidDeck was closed at 11:10:47; at 11:11:21
+the script logged `put 22 blocks back in Movable (2 refused, they stay in Normal)`, the 2
+being the ones that had stayed in Normal all morning, and lmkd's line went from 503 back to
+785 MB. When DroidDeck was opened again, plus moved the 22 to Normal again. The driver only
+cuts a segment's power once all 8 of its blocks are off; whether it does anything for a
+segment with one block still on is not known, and the battery itself has not been
+measured.
