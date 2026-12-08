@@ -23,7 +23,7 @@
 #   In this file:  1 paths   2 helpers   3 reading the system   4 settings
 #                  5 the decision   6 acting   7 the main loop
 
-VERSION=8.4
+VERSION=8.5
 umask 022                         # the log has to be readable over adb
 
 # ---- 1. Paths -------------------------------------------------------------------------
@@ -215,7 +215,7 @@ is_number() { case $1 in ''|*[!0-9]*) return 1 ;; esac; [ ${#1} -le 5 ]; }
 
 # Reads KEY=VALUE lines from dropcache.conf. The file is never run as a script: only the
 # keys listed here are accepted, and only digits (package names for APPS, normal or movable
-# for PLUS_ZONE, 0 or 1 for PLUS_RESTORE) as values.
+# for PLUS_ZONE, 0 or 1 for PLUS_RESTORE, on or off for AUTOSTART) as values.
 read_config() {
   [ -r "$CONF" ] || return 0
   cr=$(printf '\r')
@@ -245,6 +245,7 @@ read_config() {
       FAST_POLL)    if is_number "$value" && [ "$value" -ge 1 ] && [ "$value" -le 60 ]; then FAST_POLL=$value; else ok=0; fi ;;
       PLUS_ZONE)    case $value in normal|movable) PLUS_ZONE=$value ;; *) ok=0 ;; esac ;;
       PLUS_RESTORE) case $value in 0|1) PLUS_RESTORE=$value ;; *) ok=0 ;; esac ;;
+      AUTOSTART)    case $value in on|off) ;; *) ok=0 ;; esac ;;     # used by dropcache_ctl.sh
       *) ok=0 ;;
     esac
     [ $ok = 0 ] && log "dropcache.conf: line $line_no ignored"

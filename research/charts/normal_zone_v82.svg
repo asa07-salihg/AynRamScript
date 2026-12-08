@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 440" role="img" aria-label="8.3 vs 8.1: the Normal zone, the RAM the GPU can use, is 13.9 GB instead of 10.9 GB. Normal in use and free in one game session, peak 13.8 GB.">
+<style>
+  text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .bg { fill: #ffffff; stroke: rgba(11,11,11,0.10); }
+  .ink { fill: #191919; }
+  .ink2 { fill: #666666; }
+  .grid { stroke: #e7e7e7; }
+  .axis { stroke: #c2c2c2; }
+  .tick { stroke: #666666; }
+  .use { stroke: #257de0; }
+  .usefill { fill: #257de0; }
+  .cache { stroke: #f47230; }
+  .cachefill { fill: #f47230; }
+  .ring { stroke: #ffffff; }
+  .quiet { fill: #c2c2c2; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #191919; stroke: rgba(255,255,255,0.10); }
+    .ink { fill: #efefef; }
+    .ink2 { fill: #9c9c9c; }
+    .grid { stroke: #303030; }
+    .axis { stroke: #474747; }
+    .tick { stroke: #9c9c9c; }
+    .use { stroke: #338ced; }
+    .usefill { fill: #338ced; }
+    .cache { stroke: #e76624; }
+    .cachefill { fill: #e76624; }
+    .ring { stroke: #191919; }
+    .quiet { fill: #5c5c5c; }
+  }
+</style>
+<rect class="bg" x="0.5" y="0.5" width="999" height="439" rx="10"/>
+<text class="ink" x="32.0" y="42.0" font-size="19" text-anchor="start" font-weight="600">8.3 vs 8.1: GPU-usable RAM (+3.0 GB)</text>
+<line class="use" x1="32" x2="56" y1="70" y2="70" stroke-width="2" stroke-linecap="round"/>
+<text class="ink" x="64.0" y="74.5" font-size="13" text-anchor="start">Normal in use</text>
+<line class="cache" x1="200" x2="224" y1="70" y2="70" stroke-width="2" stroke-linecap="round"/>
+<text class="ink" x="232.0" y="74.5" font-size="13" text-anchor="start">Normal free</text>
+<line class="tick" x1="365" x2="365" y1="65" y2="75" stroke-width="1"/>
+<text class="ink" x="373.0" y="74.5" font-size="13" text-anchor="start">cache drop</text>
+<line class="tick" x1="487" x2="511" y1="70" y2="70" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text class="ink" x="519.0" y="74.5" font-size="13" text-anchor="start">8.1 limit (10.9 GB)</text>
+<line class="grid" x1="70" x2="968" y1="298.0" y2="298.0" stroke-width="1"/>
+<text class="ink2" x="60.0" y="302.5" font-size="13" text-anchor="end">4 GB</text>
+<line class="grid" x1="70" x2="968" y1="236.0" y2="236.0" stroke-width="1"/>
+<text class="ink2" x="60.0" y="240.5" font-size="13" text-anchor="end">8 GB</text>
+<line class="grid" x1="70" x2="968" y1="174.0" y2="174.0" stroke-width="1"/>
+<text class="ink2" x="60.0" y="178.5" font-size="13" text-anchor="end">12 GB</text>
+<text class="ink2" x="60.0" y="364.5" font-size="13" text-anchor="end">0</text>
+<line class="axis" x1="70" x2="968" y1="112" y2="112" stroke-width="1"/>
+<text class="ink2" x="968.0" y="104.0" font-size="12" text-anchor="end">16.0 GB total RAM</text>
+<line class="axis" x1="70" x2="968" y1="360" y2="360" stroke-width="1"/>
+<text class="ink2" x="60.0" y="381.0" font-size="12" text-anchor="end">min</text>
+<line class="axis" x1="70.0" x2="70.0" y1="360" y2="365" stroke-width="1"/>
+<text class="ink2" x="70.0" y="381.0" font-size="13" text-anchor="middle">0</text>
+<line class="axis" x1="323.0" x2="323.0" y1="360" y2="365" stroke-width="1"/>
+<text class="ink2" x="323.0" y="381.0" font-size="13" text-anchor="middle">2</text>
+<line class="axis" x1="575.9" x2="575.9" y1="360" y2="365" stroke-width="1"/>
+<text class="ink2" x="575.9" y="381.0" font-size="13" text-anchor="middle">4</text>
+<line class="axis" x1="828.9" x2="828.9" y1="360" y2="365" stroke-width="1"/>
+<text class="ink2" x="828.9" y="381.0" font-size="13" text-anchor="middle">6</text>
+<text class="ink2" x="60.0" y="406.0" font-size="12" text-anchor="end">drops</text>
+<line class="tick" x1="179.6" x2="179.6" y1="396" y2="408" stroke-width="1"/>
+<line class="tick" x1="323.0" x2="323.0" y1="396" y2="408" stroke-width="1"/>
+<line class="tick" x1="392.5" x2="392.5" y1="396" y2="408" stroke-width="1"/>
+<line class="tick" x1="927.9" x2="927.9" y1="396" y2="408" stroke-width="1"/>
+<polygon class="usefill" opacity="0.07" points="70.0,360 70.0,144.6 968.0,144.6 968.0,360"/>
+<polygon class="usefill" opacity="0.10" points="70.0,360 70.0,256.2 179.6,182.9 198.6,235.1 323.0,145.4 329.3,210.1 392.5,182.2 455.8,175.8 584.3,175.4 710.8,174.8 839.4,174.5 927.9,174.7 968.0,186.7 968.0,360"/>
+<line class="use" x1="70" x2="968" y1="144.6" y2="144.6" stroke-width="2"/>
+<text class="ink" x="952.0" y="132.6" font-size="13" text-anchor="end" font-weight="600">8.2/8.3: 13.9 GB (+3.0 GB)</text>
+<line class="tick" x1="70" x2="968" y1="191.1" y2="191.1" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text class="ink2" x="952.0" y="225.1" font-size="13" text-anchor="end">8.1: 10.9 GB</text>
+<polyline class="cache" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="70.0,248.4 179.6,321.7 198.6,269.5 323.0,359.2 329.3,294.5 392.5,322.4 455.8,328.7 584.3,329.2 710.8,329.7 839.4,330.1 927.9,329.9 968.0,317.8"/>
+<polyline class="use" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="70.0,256.2 179.6,182.9 198.6,235.1 323.0,145.4 329.3,210.1 392.5,182.2 455.8,175.8 584.3,175.4 710.8,174.8 839.4,174.5 927.9,174.7 968.0,186.7"/>
+<circle class="usefill ring" cx="323.0" cy="145.4" r="5" stroke-width="2"/>
+<text class="ink" x="335.0" y="169.4" font-size="13" text-anchor="start" font-weight="600">peak: 13.8 GB</text>
+</svg>

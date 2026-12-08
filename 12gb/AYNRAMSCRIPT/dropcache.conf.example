@@ -1,13 +1,16 @@
-# Optional settings. To use them: copy this file to "dropcache.conf" in the same folder,
-# remove the # in front of the line you want, then start again with dropcache_run_plus.sh
-# (or dropcache_run.sh).
+# Optional settings. The window that opens when you start the script writes APPS and
+# AUTOSTART into dropcache.conf for you. For the others: copy this file to "dropcache.conf"
+# in the same folder (if the window has not made it yet), remove the # in front of the line
+# you want, then start again with dropcache_run_plus.sh (or dropcache_run_basic.sh).
 # Delete dropcache.conf to go back to the defaults.
 
 # Apps to watch, by package name, separated by commas. The script only acts while one of
 # them is open. The default is DroidDeck, the only one tested. The second name below
-# is a made-up example. Run dropcache_apps.sh to get the package names of the apps on
-# this device.
+# is a made-up example. The window writes this line for you.
 #APPS=com.droiddeck.launcher,com.example.other
+
+# Start by itself after every reboot: on or off. The window writes this line for you.
+#AUTOSTART=on
 
 # Limits in MB. Leave them alone unless you know why you are changing one.
 # The numbers shown are the ones for 16 GB of RAM. The log line that starts with "ram"
@@ -23,8 +26,8 @@
 #FLOOR_MB=384
 #FLOOR_NEW_MB=64
 
-# Two optional refinements. They come from real logs but have only had one short session
-# on a device, so they are off unless you switch them on here.
+# Two extras, off unless you switch them on here. They come from real logs but have only
+# been tried in one short session.
 # Check every second, instead of every 3, while free memory is below LOW_MB:
 #FAST_POLL=1
 # Do not repeat a drop that freed less than this many MB for the same files:

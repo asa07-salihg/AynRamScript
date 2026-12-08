@@ -1,7 +1,8 @@
 #!/system/bin/sh
 # dropcache_ctl.sh - installs, starts, stops and reports. The files the user picks call this file.
 #
-#   start [plus]       copy the script to /data/local/tmp and (re)start it
+#   start [plus]       show the window (apps to watch, autostart), then copy the script to
+#                      /data/local/tmp and (re)start it
 #   stop               stop it
 #   report             write dropcache_report.txt into this folder
 #   apps               write dropcache_apps.txt: package names of the apps on this device
@@ -27,6 +28,7 @@ MODEF=$DIR/dropcache.mode         # remembers "plus" or "basic" from the last st
 STATUS=$HERE/dropcache_status.txt
 REPORT=$HERE/dropcache_report.txt
 APPSF=$HERE/dropcache_apps.txt
+PICKER=dropcache_picker.dex       # the app window, a small Kotlin program run with app_process
 PKGDIR=/data/data                 # one folder per installed app, if 'pm' cannot be used
 
 log() { echo "$(date '+%m-%d %T') $*" >> "$LOG"; }
@@ -132,6 +134,13 @@ add_boot_line() {
 # ---- the commands ----
 cmd_start() {
   if [ "$1" = plus ]; then mode=plus; else mode=basic; fi
+  show_window
+  window=$?
+  if [ $window = 1 ]; then
+    say "${why_not:-window closed, nothing started or changed}"
+    return 0
+  fi
+  [ $window = 2 ] && list_apps_file quiet
   if ! stop_running; then
     say "start failed: the running copy (pid $old_pid) did not stop. Reboot and try again."
     return 1
@@ -141,7 +150,11 @@ cmd_start() {
     return 1
   fi
   echo "$mode" > "$MODEF"; chmod 666 "$MODEF" 2>/dev/null
-  [ "$(autostart_state)" = on ] && add_boot_line      # boot follows the last start
+  case $(conf_value AUTOSTART) in                     # boot follows dropcache.conf and the last start
+    on) add_boot_line ;;
+    off) remove_boot_line ;;
+    *) [ "$(autostart_state)" = on ] && add_boot_line ;;
+  esac
 
   if [ "$mode" = plus ]; then
     sh "$BODY" plus > /dev/null 2>&1 &
@@ -154,7 +167,12 @@ cmd_start() {
     waited=$((waited + 1))
   done
   if running; then
-    say "running (pid $pid), $mode"
+    if [ $window = 0 ]; then
+      watched_apps
+      say "running (pid $pid), $mode. Watching $(echo "$watched" | tr ',' ' '), autostart $(autostart_state)"
+    else
+      say "running (pid $pid), $mode"
+    fi
   else
     say "start failed: the script did not come up. The log lines below may say why."
     return 1
@@ -223,7 +241,75 @@ cmd_report() {
   say "report written to $REPORT"
 }
 
-cmd_apps() {
+# The value of $1 in the dropcache.conf of this folder (the last line wins), or nothing.
+conf_value() {
+  sed -n "s/^ *$1 *= *//p" "$HERE/dropcache.conf" 2>/dev/null | tail -n 1 | tr -d '\r' | sed 's/#.*//; s/ *$//'
+}
+
+# The apps that file lists, or the default. -> $watched (commas)
+watched_apps() {
+  watched=$(conf_value APPS | tr ' ' ',' | tr -s ',' | sed 's/^,//; s/,$//')
+  case $watched in ''|*[!A-Za-z0-9._,]*) watched=com.droiddeck.launcher ;; esac
+}
+
+# Sets $1=$2 in the dropcache.conf of this folder. Without that file, it starts from
+# dropcache.conf.example. The line takes the place of the "#$1=" example line if there is
+# one; every other line stays as it is. An empty $2 takes the line out (the default applies).
+set_conf() {
+  conf=$HERE/dropcache.conf
+  if [ ! -f "$conf" ]; then
+    if [ -r "$HERE/dropcache.conf.example" ]; then
+      cp "$HERE/dropcache.conf.example" "$conf" 2>/dev/null || return 1
+    else
+      : > "$conf" 2>/dev/null || return 1
+    fi
+  fi
+  awk -v key="$1" -v value="$2" '
+    $0 ~ "^[ \t]*" key "[ \t]*=" { next }
+    !done && $0 ~ "^[ \t]*#[ \t]*" key "[ \t]*=" { if (value != "") print key "=" value; else print; done = 1; next }
+    { print }
+    END { if (!done && value != "") print key "=" value }
+  ' "$conf" > "$conf.new" 2>/dev/null && mv -f "$conf.new" "$conf" 2>/dev/null
+}
+
+# The window: the apps on the handheld with the watched ones ticked, and the autostart
+# switch. Start writes both into dropcache.conf. -> 0 after Start, 1 after Cancel (or when
+# it can't go on; $why_not says why), 2 when the window can't be shown on this device.
+show_window() {
+  why_not=
+  if pidof aynramscript_picker > /dev/null 2>&1; then
+    why_not="the window is already open"
+    return 1
+  fi
+  [ -r "$HERE/$PICKER" ] && cp "$HERE/$PICKER" "$DIR/$PICKER" 2>/dev/null || return 2
+  chmod 644 "$DIR/$PICKER" 2>/dev/null
+  watched_apps
+  auto=$(conf_value AUTOSTART)
+  case $auto in on|off) ;; *) auto=$(autostart_state) ;; esac
+  output=$(CLASSPATH="$DIR/$PICKER" app_process /system/bin --nice-name=aynramscript_picker Picker \
+           "$watched" "$auto" 2>/dev/null | tr -d '\r' | grep -v '^# ')
+  answer=$(printf '%s\n' "$output" | tail -n 1)
+  case $answer in
+    CANCEL) return 1 ;;
+    APPS|"APPS "*) ;;
+    *) return 2 ;;
+  esac
+  picked=${answer#APPS}; picked=${picked# }
+  picked_auto=$(printf '%s\n' "$output" | sed -n 's/^AUTOSTART //p' | tail -n 1)
+  case $picked in
+    *[!A-Za-z0-9._,]*) why_not="start failed: the window gave back something that is not a package name"; return 1 ;;
+  esac
+  if ! set_conf APPS "$picked"; then
+    why_not="start failed: could not write $HERE/dropcache.conf"
+    return 1
+  fi
+  case $picked_auto in on|off) set_conf AUTOSTART "$picked_auto" ;; esac
+  return 0
+}
+
+# Writes dropcache_apps.txt: the package names of the installed apps. For handhelds where
+# the window can't be shown. $1 = quiet: no status line when it worked.
+list_apps_file() {
   installed=$(pm list packages -3 2>/dev/null | sed -n 's/^package://p' | tr -d '\r' | sort)
   title="The apps you installed, by package name:"
   if [ -z "$installed" ]; then              # 'pm' did not answer: use the app data folders
@@ -231,15 +317,16 @@ cmd_apps() {
     title="All apps on this device, by package name:"
   fi
   if [ -z "$installed" ]; then
-    say "apps failed: could not read the list of installed apps"
+    [ "$1" = quiet ] || say "apps failed: could not read the list of installed apps"
     return 1
   fi
   {
     echo "AYNRAMSCRIPT apps, $(date '+%Y-%m-%d %H:%M:%S')"
     echo
-    echo "To have the script watch apps other than DroidDeck: copy dropcache.conf.example"
-    echo "to dropcache.conf, write their package names from the list below into the APPS"
-    echo "line, separated by commas, then start again with dropcache_run_plus.sh. For example:"
+    echo "The window for picking apps can't be shown on this device. To have the script watch"
+    echo "apps other than DroidDeck: copy dropcache.conf.example to dropcache.conf, write"
+    echo "their package names from the list below into the APPS line, separated by commas,"
+    echo "then start again with dropcache_run_plus.sh. For example:"
     echo
     echo "APPS=com.droiddeck.launcher,another.package.name"
     echo
@@ -248,7 +335,11 @@ cmd_apps() {
     echo "$title"
     printf '%s\n' "$installed" | sed 's/^/  /'
   } > "$APPSF" 2>&1
-  say "app list written to $APPSF"
+  [ "$1" = quiet ] || say "app list written to $APPSF"
+}
+
+cmd_apps() {
+  list_apps_file
 }
 
 cmd_autostart() {
@@ -281,7 +372,7 @@ cmd_uninstall() {
   remove_boot_line
   rm -rf "$LOCKD"
   rm -f "$BODY" "$BODY.new" "$DIR/dropcache_tuning.sh" "$DIR/dropcache_tuning.sh.new" \
-        "$CONF" "$MODEF" "$LOG" "$LOG.tmp" "$STOP"
+        "$CONF" "$MODEF" "$LOG" "$LOG.tmp" "$STOP" "$DIR/$PICKER"
   say "uninstalled. Nothing of it is left on the system; this folder can be deleted."
 }
 

@@ -23,8 +23,8 @@ FLOOR_NEW_KB=65536     #               ... and at least 64 MB of new cache is th
 # --- Timing --------------------------------------------------------------------------
 POLL=3                 # seconds between checks while a watched app is open
 FAST_POLL=3            # the same while free memory is below LOW_KB. Loading can use several
-                       # hundred MB per second, so 1 reacts sooner; that is optional
-                       # because it has only had one short session on a device.
+                       # hundred MB per second, so 1 reacts sooner, but 1 has only been
+                       # tried in one short session.
 IDLE_POLL=30           # seconds between checks while no watched app is open
 RECHECK=20             # look the app's process up again every 20 checks
 LOW_GAP=6              # seconds to leave between two "low" drops
@@ -35,8 +35,8 @@ LOGMAX=204800          # the log is cut back to its newer half above ~200 KB
 # --- Files that are read back in (optional) ---------------------------------------------
 # With a value such as 131072 (128 MB): when a drop frees less than that and the cache
 # then climbs back to where it was, the same files were read in again, and they are left
-# alone instead of being dropped every half minute. 0 switches this off, which is how
-# every session on a device so far was played but one.
+# alone instead of being dropped every half minute. 0 switches this off. All sessions on
+# a device but one were played with 0.
 REREAD_KB=0
 
 # tune: called once at start, after the RAM size ($ram_kb) has been read.

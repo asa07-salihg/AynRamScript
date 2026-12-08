@@ -274,6 +274,8 @@ At the end 11.4 GB of the 13.9 GB Normal zone was in use, more than the 10.9 GB 
 hold without the move. Nothing was closed. How much of that the GPU took, the report does
 not show.
 
+![6 December, 8.2 in a game: the Normal zone](charts/normal_zone_v82.svg)
+
 To build `ramload` (from this folder):
 
 ```
@@ -321,6 +323,8 @@ being the ones that had stayed in Normal all morning, and lmkd's line went from 
 cuts a segment's power once all 8 of its blocks are off; whether it does anything for a
 segment with one block still on is not known, and the battery itself has not been
 measured.
+
+![7 December, 8.3: the blocks going back to Movable](charts/restore_v83.svg)
 
 **Cached processes (8.4).** u/Proud-Signal-4600 tested 8.3 on a 12 GB Thor Pro with Eden as the watched
 app: 24 of 24 blocks moved to Normal and 22 of 24 went back. But right after a reboot, with

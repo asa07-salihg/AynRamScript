@@ -335,7 +335,7 @@ def loop_tests(shell):
     check("T14 the app restart (new pid) is followed" + sfx, bool(later) and later[0][0] <= 70 + 30 + 3, f"first drop after restart t={later[0][0] if later else None}")
     clean(e)
 
-    # T15 pid reuse: The app dies but its /proc/<pid> stays (pid reused) -> noticed within 20 checks
+    # T15 pid reuse: the app dies but its /proc/<pid> stays (pid reused) -> noticed within 20 checks
     e = Env(free=int(3 * GB))
     def die_keep_dir(s):
         s.keep_procdir = True; s.alive = False
@@ -1006,9 +1006,12 @@ def control_tests(shell):
           d.pid() is not None and "plus=0" in last_start(d.f("dropcache_log.txt")),
           f"pid={d.pid()} log={last_start(d.f('dropcache_log.txt'))[:60]}")
 
-    # C6 uninstall while running, with a boot line and another tool's line present
+    # C6 uninstall while running, with a boot line and another tool's line present, and the
+    # copy of the window program that start leaves in the install dir
     with open(d.boot, "a") as f:
         f.write("sh /data/other_tool.sh &\n")
+    with open(J(d.wd, "dropcache_picker.dex"), "w") as f:
+        f.write("dex\n")
     r = d.ctl("uninstall")
     left = sorted(f for f in os.listdir(d.wd) if f.startswith("dropcache"))
     check("C6 uninstall: copy stopped, nothing left in the install dir, the other boot line kept, user folder kept" + sfx,
@@ -1063,6 +1066,77 @@ def control_tests(shell):
     shutil.rmtree(tmpbin, ignore_errors=True)
     d.close()
 
+    # C10 the window at the start: a stand-in app_process prints what the window would answer.
+    # Start writes the ticked apps and the autostart switch into dropcache.conf in the user
+    # folder (the rest of that file stays) and starts the script; Cancel changes nothing.
+    tmpbin = tempfile.mkdtemp(prefix="ddap_")
+    with open(J(tmpbin, "app_process"), "w") as f:
+        f.write('#!/bin/sh\necho "$*" > "$SIMDIR/picker_arg"\n'
+                'printf "# a note\\n%s\\n" "$PICKER_ANSWER"\n')
+    os.chmod(J(tmpbin, "app_process"), 0o755)
+
+    def start(d, answer, window=True):
+        open(J(d.user, "dropcache_picker.dex"), "w").write("dex\n035\n")
+        path = (tmpbin + os.pathsep if window else "") + d.env["PATH"]
+        env = dict(d.env, PATH=path, PICKER_ANSWER=answer)
+        return subprocess.run([d.sh, J(d.user, "dropcache_ctl.sh"), "start", "plus"], env=env,
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=90)
+
+    uconf = lambda d: read(J(d.user, "dropcache.conf"))
+    d = Device(shell)
+    r = start(d, "APPS com.winlator,com.droiddeck.launcher")
+    check("C10 window, no dropcache.conf yet: written with the ticked apps, DroidDeck ticked at first, started" + sfx,
+          r.returncode == 0 and uconf(d) == "APPS=com.winlator,com.droiddeck.launcher\n"
+          and d.f("picker_arg").strip().endswith("Picker com.droiddeck.launcher off") and d.f("dropcache_picker.dex") == "dex\n035\n"
+          and d.pid() and f"running (pid {d.pid()}), plus. Watching com.winlator com.droiddeck.launcher, autostart off" in d.status()
+          and d.f("dropcache.conf") == uconf(d) and not r.stderr.strip(),
+          f"rc={r.returncode} conf={uconf(d)!r} arg={d.f('picker_arg').strip()[-40:]} status={d.status().splitlines()[1:2]} err={r.stderr.strip()[:60]}")
+    d.close()
+
+    d = Device(shell, conf="# my settings\r\nAPPS = old.app , other.app\r\nLOW_MB=2000\n#APPS=com.droiddeck.launcher,com.example.other\n")
+    r = start(d, "APPS a.b")
+    pid1 = d.pid()
+    check("C10b existing dropcache.conf: its apps are ticked; the APPS line is replaced, other lines stay" + sfx,
+          r.returncode == 0 and d.f("picker_arg").strip().endswith("Picker old.app,other.app off")
+          and uconf(d) == "# my settings\nLOW_MB=2000\nAPPS=a.b\n" and pid1,
+          f"arg={d.f('picker_arg').strip()[-40:]} conf={uconf(d)!r}")
+    r = start(d, "CANCEL")
+    check("C10c Cancel: nothing changes, the running copy stays" + sfx,
+          r.returncode == 0 and uconf(d) == "# my settings\nLOW_MB=2000\nAPPS=a.b\n" and d.pid() == pid1
+          and "window closed, nothing started or changed" in d.status(), f"pid={pid1}->{d.pid()} status={d.status().splitlines()[1:2]}")
+    marker = J(d.wd, "picked_marker")
+    r = start(d, f"APPS a.b;touch {marker}")
+    check("C10d an answer that is not package names: refused, nothing written, run or restarted" + sfx,
+          uconf(d).endswith("APPS=a.b\n") and not os.path.exists(marker) and d.pid() == pid1
+          and "start failed: the window gave back" in d.status(), f"status={d.status().splitlines()[1:2]}")
+    r = start(d, "APPS")
+    pid2 = d.pid()
+    check("C10e nothing ticked: the APPS line goes, so the default applies; restarted" + sfx,
+          r.returncode == 0 and "APPS=" not in uconf(d).replace("#APPS=", "") and pid2 and pid2 != pid1
+          and "Watching com.droiddeck.launcher, autostart off" in d.status(), f"conf={uconf(d)!r}")
+    d.close()
+
+    d = Device(shell)
+    r = start(d, "AUTOSTART on\nAPPS com.winlator")
+    on_conf, on_boot = uconf(d), read(d.boot)
+    r2 = start(d, "AUTOSTART off\nAPPS com.winlator")
+    check("C10f the autostart switch: on goes into dropcache.conf and adds the boot line, off takes it out" + sfx,
+          r.returncode == 0 and r2.returncode == 0 and on_conf == "APPS=com.winlator\nAUTOSTART=on\n"
+          and "dropcache_body.sh plus" in on_boot and d.f("picker_arg").strip().endswith("Picker com.winlator on")
+          and uconf(d) == "APPS=com.winlator\nAUTOSTART=off\n" and "dropcache_body" not in read(d.boot)
+          and "autostart off" in d.status(),
+          f"conf on={on_conf!r} boot on={on_boot!r} conf off={uconf(d)!r} boot off={read(d.boot)!r}")
+    d.close()
+
+    d = Device(shell, conf="AUTOSTART=on\n")
+    r = start(d, "", window=False)
+    check("C10g no window on the device: starts anyway and follows AUTOSTART from dropcache.conf" + sfx,
+          r.returncode == 0 and d.pid() and "dropcache_body.sh plus" in read(d.boot)
+          and f"running (pid {d.pid()}), plus" in d.status() and "Watching" not in d.status(),
+          f"rc={r.returncode} boot={read(d.boot)!r} status={d.status().splitlines()[1:2]}")
+    d.close()
+    shutil.rmtree(tmpbin, ignore_errors=True)
+
 
 def package_tests():
     """The packages must stay the same script with different tuning, and the launchers must
@@ -1070,7 +1144,8 @@ def package_tests():
     base = PACKAGES["16gb"]
     names = sorted(os.listdir(base))
     shared = [n for n in names if n != "dropcache_tuning.sh"]
-    differ = [f"{p}/{n}" for p in PACKAGES for n in shared if read(J(PACKAGES[p], n)) != read(J(base, n))]
+    raw = lambda path: open(path, "rb").read()
+    differ = [f"{p}/{n}" for p in PACKAGES for n in shared if raw(J(PACKAGES[p], n)) != raw(J(base, n))]
     check("P1 all packages hold the same files; all but dropcache_tuning.sh are identical",
           all(sorted(os.listdir(PACKAGES[p])) == names for p in PACKAGES) and not differ, f"differ: {differ}")
     L = {p: tuning_limits(p) for p in PACKAGES}
@@ -1095,10 +1170,13 @@ def package_tests():
         if (len(cmds) != 1 or max(map(len, lines)) > 120 or any(c in l for l in lines if l.startswith("#") for c in "<>&|;$`")
                 or not cmds[0].startswith("sh /sdcard/Download/AYNRAMSCRIPT/dropcache_ctl.sh ") or not cmds[0].endswith(" > /dev/null 2>&1 &")):
             bad.append(n)
-    check("P3 launchers: 8 files, each one short command line that calls dropcache_ctl.sh in the background",
-          len(launchers) == 8 and not bad, f"launchers={len(launchers)} bad={bad}")
-    crlf = [f"{p}/{n}" for p in PACKAGES for n in names if b"\r" in open(J(PACKAGES[p], n), "rb").read()]
-    check("P4 no file in the packages has Windows line endings", not crlf, f"{crlf}")
+    check("P3 launchers: 5 files, each one short command line that calls dropcache_ctl.sh in the background",
+          len(launchers) == 5 and not bad, f"launchers={len(launchers)} bad={bad}")
+    crlf = [f"{p}/{n}" for p in PACKAGES for n in names
+            if not n.endswith(".dex") and b"\r" in open(J(PACKAGES[p], n), "rb").read()]
+    check("P4 no text file in the packages has Windows line endings", not crlf, f"{crlf}")
+    dex = raw(J(base, "dropcache_picker.dex")) if os.path.exists(J(base, "dropcache_picker.dex")) else b""
+    check("P5 the app window is in the package as a dex file", dex.startswith(b"dex\n"), f"{dex[:8]!r}")
 
 
 def main():

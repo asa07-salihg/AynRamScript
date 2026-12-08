@@ -11,8 +11,17 @@ Needs nothing but Python 3. Every number in a session chart is read from the log
 The "hb" lines give one point a minute. A drop line gives two more, the values just
 before and just after the drop, which is why the cache line looks like a saw.
 
-The charts count a GB as 1000^3 bytes, the way the "16 GB" on the box does, so the RAM
-of the Thor Max comes out as 16.0 GB. The tables in FINDINGS.md are in MB of 1024 kB.
+The session charts count a GB as 1000^3 bytes, the way the "16 GB" on the box does, so the
+RAM of the Thor Max comes out as 16.0 GB. The tables in FINDINGS.md are in MB of 1024 kB.
+
+Two charts are about the memory blocks plus moves (8.2 and 8.3). They count a GB as 1024 MB,
+so that one GB is 8 blocks of 128 MB and the numbers match sections 8 and 9 of FINDINGS.md:
+
+  normal_zone_v82   the Normal zone in a game: Normal "managed" from the zoneinfo in the
+                    report minus "normal_free" of each hb line and of each drop line (the
+                    value just before the drop; the log has none for just after)
+  restore_v83       the 24 blocks over one morning: how many are in Normal, counted from the
+                    "started" and "closed" lines, and how many are parked (offline_blocks)
 """
 import html
 import os
@@ -57,6 +66,7 @@ STYLE = """
   .use { stroke: #257de0; }
   .usefill { fill: #257de0; }
   .cache { stroke: #f47230; }
+  .cachefill { fill: #f47230; }
   .ring { stroke: #ffffff; }
   .quiet { fill: #c2c2c2; }
   @media (prefers-color-scheme: dark) {
@@ -69,6 +79,7 @@ STYLE = """
     .use { stroke: #338ced; }
     .usefill { fill: #338ced; }
     .cache { stroke: #e76624; }
+    .cachefill { fill: #e76624; }
     .ring { stroke: #191919; }
     .quiet { fill: #5c5c5c; }
   }
@@ -210,12 +221,228 @@ def loading_screen_chart():
     return svg_page(width, height, "Memory at a loading screen: 6.7 GB shown as available, 6.3 GB file cache, 0.2 GB free.", out)
 
 
+GIB = 1048576.0            # kB in a GB of 1024 MB, for the two block charts
+BLOCK_KB = 131072          # one memory block of the Thor Max, 128 MB
+EXTRA_BLOCKS = 24          # the 3 GB plus moves to Normal on the Thor Max
+
+# The game in data/real_v82_game_1206.txt: from the start of the script to the end of the log.
+GAME_LOG = "real_v82_game_1206.txt"
+GAME_FROM, GAME_TO = "22:27:40", "23:59:59"
+
+# The morning in data/real_v83_1207.txt, from two minutes before the driver parked blocks
+# again to the end of the log. At the start 2 of the 24 blocks are in Normal: the test in
+# ramload/revert_try.sh had put 22 back in Movable (data/revert_1207.txt), which the script's
+# own log can't show.
+RESTORE_LOG = "real_v83_1207.txt"
+RESTORE_FROM = "10:58:23"
+RESTORE_START_NORMAL = 2
+CLOSED_AT = "11:10:47"     # when DroidDeck was closed (FINDINGS.md, section 9); the log only has the restore
+MOVABLE_POOL_BLOCKS = 32   # the Movable zone at boot, 4 GB: the lowest 8 blocks plus the 24 plus moves
+TOTAL_BLOCKS = 128         # "memory blocks: 128" in the reports, 16 GB
+V82_BACK = 3               # with 8.2, 3 of the 24 went back after a game (data/real_v82_revert_1207.txt)
+
+NFREE = re.compile(r"\d\d-\d\d (\d\d:\d\d:\d\d) (?:hb|drop\(\w+\)).* normal_free (\d+)kB")
+MANAGED = re.compile(r"^\s+managed\s+(\d+)")
+STARTED = re.compile(r"\d\d-\d\d (\d\d:\d\d:\d\d) \S+ started \(pid \d+\): onlined (\d+) blocks as Normal "
+                     r"and \d+ as Movable, moved (\d+) from Movable to Normal.*offline now (\d+)")
+CLOSED = re.compile(r"\d\d-\d\d (\d\d:\d\d:\d\d) \S+ closed: put (\d+) blocks back in Movable")
+OFFLINE = re.compile(r"\d\d-\d\d (\d\d:\d\d:\d\d) hb .* offline_blocks (\d+)")
+
+
+def secs(hms):
+    h, m, s = hms.split(":")
+    return int(h) * 3600 + int(m) * 60 + int(s)
+
+
+def frame(out, left, right, top, bottom, t0, t1, ymax, ystep, top_label, ticks_name, ticks):
+    """Grid, axes, minutes and a row of ticks for the two block charts. ymax and ystep in GB."""
+    def px(t):
+        return left + (t - t0) / float(t1 - t0) * (right - left)
+
+    def py(gb):
+        return bottom - gb / float(ymax) * (bottom - top)
+
+    gb = ystep
+    while gb < ymax - 1e-9:
+        y = py(gb)
+        out += '<line class="grid" x1="%d" x2="%d" y1="%.1f" y2="%.1f" stroke-width="1"/>\n' % (left, right, y, y)
+        out += text(left - 10, y + 4.5, "%g GB" % gb, "ink2", 13, "end")
+        gb += ystep
+    out += text(left - 10, bottom + 4.5, "0", "ink2", 13, "end")
+    out += '<line class="axis" x1="%d" x2="%d" y1="%d" y2="%d" stroke-width="1"/>\n' % (left, right, top, top)
+    out += text(right, top - 8, top_label, "ink2", 12, "end")
+    out += '<line class="axis" x1="%d" x2="%d" y1="%d" y2="%d" stroke-width="1"/>\n' % (left, right, bottom, bottom)
+    span = (t1 - t0) / 60.0
+    step = next(s for s in (1, 2, 3, 5, 10, 20, 30, 60) if span / s <= 7)
+    out += text(left - 10, bottom + 21, "min", "ink2", 12, "end")
+    for minute in range(0, int(span) + 1, step):
+        x = px(t0 + minute * 60)
+        out += '<line class="axis" x1="%.1f" x2="%.1f" y1="%d" y2="%d" stroke-width="1"/>\n' % (x, x, bottom, bottom + 5)
+        out += text(x, bottom + 21, "%d" % minute, "ink2", 13, "middle")
+    out += text(left - 10, bottom + 46, ticks_name, "ink2", 12, "end")
+    for t in ticks:
+        out += '<line class="tick" x1="%.1f" x2="%.1f" y1="%d" y2="%d" stroke-width="1"/>\n' % (px(t), px(t), bottom + 36, bottom + 48)
+    return out, px, py
+
+
+def legend(items):
+    """items: (kind, label) with kind use, cache, tick or dash, in one row."""
+    out, x = "", 32
+    for kind, label in items:
+        if kind == "tick":
+            out += '<line class="tick" x1="%d" x2="%d" y1="65" y2="75" stroke-width="1"/>\n' % (x + 12, x + 12)
+            x += 20
+        elif kind == "dash":
+            out += '<line class="tick" x1="%d" x2="%d" y1="70" y2="70" stroke-width="1.5" stroke-dasharray="6 5"/>\n' % (x, x + 24)
+            x += 32
+        else:
+            out += '<line class="%s" x1="%d" x2="%d" y1="70" y2="70" stroke-width="2" stroke-linecap="round"/>\n' % (kind, x, x + 24)
+            x += 32
+        out += text(x, 74.5, label, "ink", 13)
+        x += int(len(label) * 7.4) + 40
+    return out
+
+
+def dot(x, y, cls):
+    return '<circle class="%s ring" cx="%.1f" cy="%.1f" r="5" stroke-width="2"/>\n' % (cls, x, y)
+
+
+def line(points, cls, px, py):
+    return ('<polyline class="%s" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="%s"/>\n'
+            % (cls, " ".join("%.1f,%.1f" % (px(t), py(v)) for (t, v) in points)))
+
+
+def area(points, px, py, bottom, opacity):
+    return '<polygon class="usefill" opacity="%.2f" points="%.1f,%d %s %.1f,%d"/>\n' % (
+        opacity, px(points[0][0]), bottom, " ".join("%.1f,%.1f" % (px(t), py(v)) for (t, v) in points),
+        px(points[-1][0]), bottom)
+
+
+def normal_zone_chart(log):
+    managed_kb, used, free, drops, zone = None, [], [], [], None
+    t_from, t_to = secs(GAME_FROM), secs(GAME_TO)
+    for row in open(log):
+        if row.startswith("Node "):
+            zone = row.split()[-1]
+        m = MANAGED.match(row)
+        if m and zone == "Normal" and managed_kb is None:
+            managed_kb = int(m.group(1)) * 4
+        m = NFREE.match(row)
+        if m and t_from <= secs(m.group(1)) <= t_to:
+            t, nf = secs(m.group(1)), int(m.group(2))
+            used.append((t, (managed_kb - nf) / GIB))
+            free.append((t, nf / GIB))
+            if " drop(" in row:
+                drops.append(t)
+    zone_gb = managed_kb / GIB
+    old_gb = (managed_kb - EXTRA_BLOCKS * BLOCK_KB) / GIB          # the Normal zone without the move
+    width, height = 1000, 440
+    left, right, top, bottom = 70, 968, 112, 360
+    t0, t1 = used[0][0], used[-1][0]
+
+    out = text(32, 42, "8.3 vs 8.1: GPU-usable RAM (+%.1f GB)" % (zone_gb - old_gb), "ink", 19, weight=600)
+    out += legend([("use", "Normal in use"), ("cache", "Normal free"), ("tick", "cache drop"),
+                   ("dash", "8.1 limit (%.1f GB)" % old_gb)])
+    out, px, py = frame(out, left, right, top, bottom, t0, t1, 16, 4,
+                        "%.1f GB total RAM" % (TOTAL_BLOCKS * BLOCK_KB / GIB), "drops", drops)
+    out += area([(t0, zone_gb), (t1, zone_gb)], px, py, bottom, 0.07)
+    out += area(used, px, py, bottom, 0.10)
+    y = py(zone_gb)
+    out += '<line class="use" x1="%d" x2="%d" y1="%.1f" y2="%.1f" stroke-width="2"/>\n' % (left, right, y, y)
+    out += text(right - 16, y - 12, "8.2/8.3: %.1f GB (+%.1f GB)" % (zone_gb, zone_gb - old_gb), "ink", 13, "end", 600)
+    y = py(old_gb)
+    out += '<line class="tick" x1="%d" x2="%d" y1="%.1f" y2="%.1f" stroke-width="1.5" stroke-dasharray="6 5"/>\n' % (left, right, y, y)
+    out += text(right - 16, y + 34, "8.1: %.1f GB" % old_gb, "ink2", 13, "end")
+    out += line(free, "cache", px, py)
+    out += line(used, "use", px, py)
+    peak_t, peak_gb = max(used, key=lambda p: p[1])
+    x, y = px(peak_t), py(peak_gb)
+    out += dot(x, y, "usefill")
+    out += text(x + 12, y + 24, "peak: %.1f GB" % peak_gb, "ink", 13, "start", 600)
+    label = ("8.3 vs 8.1: the Normal zone, the RAM the GPU can use, is %.1f GB instead of %.1f GB."
+             " Normal in use and free in one game session, peak %.1f GB." % (zone_gb, old_gb, peak_gb))
+    return svg_page(width, height, label, out)
+
+
+def restore_chart(log):
+    t_from = secs(RESTORE_FROM)
+    normal, parked = RESTORE_START_NORMAL, 0
+    states, events = [], []
+    for row in open(log):
+        m = STARTED.match(row) or CLOSED.match(row) or OFFLINE.match(row)
+        if not m or not row.startswith("12-07") or secs(m.group(1)) < t_from:
+            continue
+        t = secs(m.group(1))
+        if m.re is STARTED:
+            normal += int(m.group(2)) + int(m.group(3))
+            parked = int(m.group(4))
+            if int(m.group(2)) + int(m.group(3)):
+                events.append((t, "started", normal))
+        elif m.re is CLOSED:
+            normal -= int(m.group(2))
+            events.append((t, "closed", int(m.group(2))))
+        else:
+            parked = int(m.group(2))
+        states.append((t, normal, parked))
+    gb = BLOCK_KB / GIB
+    pool = MOVABLE_POOL_BLOCKS * gb
+
+    def steps(value):
+        pts, last = [], None
+        for st in states:
+            if last is not None:
+                pts.append((st[0], last))
+            last = value(st)
+            pts.append((st[0], last))
+        return pts
+
+    movable = steps(lambda st: (MOVABLE_POOL_BLOCKS - st[1]) * gb)
+    parked_pts = steps(lambda st: st[2] * gb)
+    stuck_gb = (MOVABLE_POOL_BLOCKS - EXTRA_BLOCKS + V82_BACK) * gb
+    width, height = 1000, 440
+    left, right, top, bottom = 70, 968, 112, 360
+    t0, t1 = states[0][0], states[-1][0]
+
+    out = text(32, 42, "8.3 vs 8.2: Movable RAM restore after exit", "ink", 19, weight=600)
+    out += legend([("use", "Movable RAM"), ("cache", "parked"), ("dash", "8.2 stuck (%.2f GB)" % stuck_gb)])
+    out, px, py = frame(out, left, right, top, bottom, t0, t1, pool, 1,
+                        "%.1f GB Movable pool" % pool, "events", [t for (t, _, _) in events])
+    out += area(movable, px, py, bottom, 0.10)
+    y = py(stuck_gb)
+    out += '<line class="tick" x1="%d" x2="%d" y1="%.1f" y2="%.1f" stroke-width="1.5" stroke-dasharray="6 5"/>\n' % (left, right, y, y)
+    out += text(left + 16, y - 10, "8.2: %.2f GB (0 parked)" % stuck_gb, "ink2", 13)
+    out += line(parked_pts, "cache", px, py)
+    out += line(movable, "use", px, py)
+
+    top_parked = max(st[2] for st in states)
+    t_parked = next(st[0] for st in states if st[2] == top_parked)
+    x, y = px(t_parked), py(top_parked * gb)
+    out += dot(x, y, "cachefill")
+    out += text(x, y - 14, "%d parked (%.1f GB)" % (top_parked, top_parked * gb), "ink", 13, "middle", 600)
+    for (t, kind, n) in events:
+        if kind == "closed":
+            x, y = px(t), py((MOVABLE_POOL_BLOCKS - next(st[1] for st in states if st[0] == t)) * gb)
+            out += dot(x, y, "usefill")
+            out += text(x - 12, y + 28, "%d/%d restored (+%ds)" % (n, EXTRA_BLOCKS, t - secs(CLOSED_AT)),
+                        "ink", 13, "end", 600)
+    first = events[0]
+    out += text(px(first[0]) + 12, py((MOVABLE_POOL_BLOCKS - first[2]) * gb) + 22,
+                "8.3 running: %.1f GB in Normal" % (first[2] * gb), "ink2", 13)
+    out += text(px(events[-1][0]) - 10, bottom - 12, "next start", "ink2", 13, "end")
+    label = ("8.3 vs 8.2: Movable RAM and parked RAM over one morning. %d of %d blocks went back to Movable"
+             " after DroidDeck was closed; with 8.2 the Movable zone stayed at %.2f GB." % (
+                 events[1][2] if len(events) > 1 else 0, EXTRA_BLOCKS, stuck_gb))
+    return svg_page(width, height, label, out)
+
+
 def main():
     if not os.path.isdir(OUT):
         os.makedirs(OUT)
     charts = [("loading_screen", loading_screen_chart())]
     for log, name, title in SESSIONS:
         charts.append((name, session_chart(os.path.join(HERE, "data", log), title)))
+    charts.append(("normal_zone_v82", normal_zone_chart(os.path.join(HERE, "data", GAME_LOG))))
+    charts.append(("restore_v83", restore_chart(os.path.join(HERE, "data", RESTORE_LOG))))
     for name, svg in charts:
         with open(os.path.join(OUT, name + ".svg"), "w", newline="\n") as f:
             f.write(svg)

@@ -34,8 +34,8 @@ All four are the same script, only the numbers in `dropcache_tuning.sh` differ. 
 
 1. On the handheld, download the zip and unpack it into `Download`. You should end up with a folder named exactly `Download/AYNRAMSCRIPT`.
 2. Open **Settings → Handheld Settings → Run script as Root** (called Odin Settings or Thor Settings on some firmware, and under **Advanced** on Retroid) and pick `Download/AYNRAMSCRIPT/dropcache_run_plus.sh`.
-3. Open `dropcache_status.txt` in the same folder. It should say `running`.
-4. Play. After a reboot, do step 2 again, or run `dropcache_autostart_on.sh` once and it starts by itself.
+3. A window opens with the apps on your handheld. Tick the ones you play with (DroidDeck is ticked already), switch **Autostart** on if it should start by itself after every reboot, and press **Start**.
+4. Play. Without autostart, do step 2 again after a reboot.
 
 With a computer it is one command from the unpacked zip, then step 2:
 
@@ -43,7 +43,7 @@ With a computer it is one command from the unpacked zip, then step 2:
 adb push AYNRAMSCRIPT /sdcard/Download/
 ```
 
-To update, copy the new folder over the old one and pick `dropcache_run_plus.sh` again. This also works coming from 7.2.
+To update, delete the old `AYNRAMSCRIPT` folder (your `dropcache.conf` in it, if you want to keep your settings, can be copied over), unpack the new one and pick `dropcache_run_plus.sh` again, even if autostart is on: until then the old version keeps running, after a reboot too. Copying the new folder over the old one works too, but leaves files from older versions behind.
 
 ## Which file does what
 
@@ -52,20 +52,17 @@ Everything works the same way: open **Run script as Root**, pick one file from `
 | You want to | Pick this file |
 |---|---|
 | **Start** (recommended) | `dropcache_run_plus.sh` |
-| Start without switching the parked RAM on | `dropcache_run.sh` |
+| Start without switching the parked RAM on | `dropcache_run_basic.sh` |
 | Stop | `dropcache_stop.sh` |
-| Have it start by itself after every reboot | `dropcache_autostart_on.sh` |
-| Undo that | `dropcache_autostart_off.sh` |
 | Get a report to attach to an issue | `dropcache_report.sh` |
-| Find the package name of an app, to watch it too | `dropcache_apps.sh` |
 | Remove it | `dropcache_uninstall.sh`, then delete the folder |
 
 - You will probably only ever need the first one. What plus adds is explained under [What it does](#what-it-does).
-- Picking a start file while the script is already running restarts it. Nothing breaks.
-- `dropcache_autostart_on.sh` only switches autostart on. It remembers whether you last started with or without plus.
+- Both start files open the window first. **Start** saves your choice into `dropcache.conf` and starts the script, or restarts it if it is already running. **Cancel** (or B) changes nothing. Next time the window shows what you picked before. Nothing is installed for the window, and no permission is asked for.
+- If the window can't open on your firmware, the script starts without it and you get `dropcache_apps.txt` with the package names, for setting `APPS` by hand.
+- Autostart follows the way you last started, with or without plus. After a reboot it starts straight away, without the window.
 - The report is written to `dropcache_report.txt`: state, device, settings, why Android last closed the app, and the full log.
-- `dropcache_apps.sh` writes `dropcache_apps.txt`: the package names of the apps on your device, read from the device itself, for the `APPS` setting below.
-- `dropcache_body.sh`, `dropcache_ctl.sh` and `dropcache_tuning.sh` are the script itself. Do not pick those.
+- `dropcache_body.sh`, `dropcache_ctl.sh`, `dropcache_tuning.sh` and `dropcache_picker.dex` are the script itself. Do not pick those.
 
 ## What it does
 
@@ -88,13 +85,17 @@ The rest of the time it sleeps and checks every 30 seconds whether one of the ap
 
 ## What has been tested
 
-One device so far: an AYN Thor Max (16 GB, Android 13, firmware `Thor_V1.0.0.377`). About three hours of UNBEATABLE through DroidDeck with plus on (in the Movable zone, as up to 8.1), and Android did not close it once. Without the script the same game kept getting closed on loading screens. Installing, restarting, stopping, the report and autostart across a reboot were checked on that device too.
+One device so far: an AYN Thor Max (16 GB, Android 13, firmware `Thor_V1.0.0.377`). About three hours of UNBEATABLE through DroidDeck with plus on (in the Movable zone, as up to 8.1), and Android did not close it once. Without the script the same game kept getting closed on loading screens. Installing, restarting, stopping, the report, autostart across a reboot and the start window (8.5) were checked on that device too.
 
 <p align="center"><img src="research/charts/session_1128_v7.svg" alt="A 108 minute session: memory in use climbs to 14.5 of 16 GB while the script keeps the file cache small, nothing is closed" width="100%"></p>
 
 This is the longest logged session. The game and the system climb to 14.5 of the 16 GB while the script keeps cutting the file cache back, and nothing gets closed. The dashed line is where the same game used to get closed without the script: at about 11 GB in use, as read off the RAM display in AYN's own panel. Every logged session is charted in [research/FINDINGS.md](research/FINDINGS.md).
 
 Besides that, a user has reported a 12 GB model working, with 8.2 and 8.3 as well. Other AYN models and the 8 GB limits have not been tried. Plus in the Normal zone (new in 8.2) has been checked on the Thor Max, where it switched 3 GB on for the GPU, measured with a synthetic GPU-like load, and played in one short session of UNBEATABLE (about 8 minutes, the first start included). Nothing was closed, and the RAM moved to Normal was in use. Giving it back (new in 8.3) was checked on the Thor Max too: about 30 seconds after DroidDeck was closed, 22 of the 24 blocks went back to Movable. A test script run after a game got the same 22, against 3 without freeing memory first.
+
+<p align="center"><img src="research/charts/normal_zone_v82.svg" alt="In a game the Normal zone, the RAM the GPU can use, is 13.9 GB with plus instead of 10.9 GB, and more than 10.9 GB of it was in use" width="100%"></p>
+
+<p align="center"><img src="research/charts/restore_v83.svg" alt="After DroidDeck was closed 22 of the 24 blocks went back to Movable, where the driver can park them again; with 8.2 only 1.38 GB was in Movable" width="100%"></p>
 
 Retroid handhelds have the same Run script as Root option (Settings → Handheld Settings → Advanced), for example the Pocket 5, Pocket Flip 2 and Pocket 6. The script should start there too, but nobody has tried it yet: parked RAM (plus) and autostart may not exist on that firmware, and whether the limits fit is something only a report from such a device can tell. If you try it, please run `dropcache_report.sh` and attach `dropcache_report.txt` to an [issue](https://github.com/asa07-salihg/AynRamScript/issues), even if everything works.
 
@@ -105,7 +106,7 @@ Retroid handhelds have the same Run script as Root option (Settings → Handheld
 
 | Log line | Meaning |
 |---|---|
-| `start v8.4 16gb plus=1 zone=normal restore=1 uid=0 ...` | Started, as root, with plus, putting parked RAM in the Normal zone and giving it back after the app closes. The second word is the package. |
+| `start v8.5 16gb plus=1 zone=normal restore=1 uid=0 ...` | Started, as root, with plus, putting parked RAM in the Normal zone and giving it back after the app closes. The second word is the package. |
 | `ram ... limits 16gb high ... apps ...` | RAM found, the limits in use (kB) and the apps watched. |
 | `note: ...` | Something to act on, such as a package that does not match the device's RAM. |
 | `lmkd line ...` | The free-memory level under which the low memory killer may close apps on this device. Measured only. |
@@ -119,9 +120,10 @@ Retroid handhelds have the same Run script as Root option (Settings → Handheld
 <details>
 <summary><b>Settings</b></summary>
 
-Copy `dropcache.conf.example` to `dropcache.conf` in the same folder, remove the `#` in front of the line you want, and start again with `dropcache_run_plus.sh` or `dropcache_run.sh`. Delete `dropcache.conf` to go back to the defaults.
+`dropcache.conf` in the same folder holds the settings. The window makes it the first time you press Start; otherwise copy `dropcache.conf.example` to `dropcache.conf`. Remove the `#` in front of the line you want and start again with `dropcache_run_plus.sh` or `dropcache_run_basic.sh`. Delete `dropcache.conf` to go back to the defaults.
 
-- `APPS` lists the apps to watch by package name, separated by commas. The default is DroidDeck (`com.droiddeck.launcher`), the only one tested. Any other app that runs your games goes here the same way; `dropcache_apps.sh` gives you the package names.
+- `APPS` lists the apps to watch by package name, separated by commas. The default is DroidDeck (`com.droiddeck.launcher`), the only one tested. Any other app that runs your games goes here the same way; the window writes this line for you.
+- `AUTOSTART=on` or `off`: start by itself after every reboot. The window writes this line too.
 - `HIGH_MB`, `CAP_MB`, `LOW_MB`, `LOW_NEW_MB`, `FLOOR_MB`, `FLOOR_NEW_MB` override single limits.
 - `FAST_POLL=1` and `REREAD_MB=128` switch on two optional refinements that have only had one short session on a device.
 - `PLUS_ZONE=movable` makes plus work as up to 8.1: parked RAM is switched on in the Movable zone, which the GPU can't use, and nothing is moved.
@@ -167,7 +169,7 @@ The file is read as plain `KEY=VALUE` lines and is never run as a script. A line
 16gb/ 12gb/ 8gb/ auto/    the packages, each with an AYNRAMSCRIPT folder ready to copy to the device
 tests/                    behaviour tests for all packages
 research/                 real logs, charts and what they showed, a reading of lmkd's source, a memory model
-tools/                    sync_packages.sh, make_release.sh
+tools/                    sync_packages.sh, make_release.sh, build_picker.sh, and picker/ (the app window's source)
 ```
 
 | File in a package | Role |
@@ -175,6 +177,7 @@ tools/                    sync_packages.sh, make_release.sh
 | `dropcache_body.sh` | The background script: reads memory, decides, drops. Start reading here. |
 | `dropcache_tuning.sh` | Every number the script decides with. The one file that differs between the packages. |
 | `dropcache_ctl.sh` | Install, start, stop, report, app list, autostart, uninstall. Never touches memory. |
+| `dropcache_picker.dex` | The window that opens at the start, built from `tools/picker/Picker.kt` (Kotlin). `dropcache_ctl.sh` runs it as root with `app_process`, so it is not installed as an app. |
 | the other `dropcache_*.sh` | The files the user picks: one command line each, calling `dropcache_ctl.sh`. |
 
 Run script as Root sends a file to AYN's root service one line at a time. Variables and the working directory do not carry over to the next line, and lines of 256 characters or more did not run correctly in testing. That is why each of those files is a single short line.
@@ -185,7 +188,7 @@ The tests run the real scripts under mksh, the shell Android uses, and play time
 python3 tests/test_dropcache.py
 ```
 
-Edit shared files in `16gb/`, run `sh tools/sync_packages.sh`, then the tests. `sh tools/make_release.sh` builds the four zips.
+Edit shared files in `16gb/`, run `sh tools/sync_packages.sh`, then the tests. `sh tools/make_release.sh` builds the four zips. After a change to the window, `ANDROID_HOME=/path/to/sdk KOTLIN_HOME=/path/to/kotlinc sh tools/build_picker.sh` builds `dropcache_picker.dex` again; it needs a JDK, the Kotlin compiler, and the Android SDK's build-tools and a platform.
 
 </details>
 
@@ -201,6 +204,7 @@ AynRamScript is [MIT](LICENSE) licensed, without warranty. AYN, Thor, Odin, Retr
 
 - [@reddraggone9](https://github.com/reddraggone9) found that AYN's root service runs `/data/boot_start.sh` at boot, which autostart uses.
 - [u/Proud-Signal-4600](https://www.reddit.com/user/Proud-Signal-4600/) tested 8.3 on a 12 GB Thor Pro and found that cached app processes counted as open, which 8.4 fixes.
+- [u/ocxtitan](https://www.reddit.com/user/ocxtitan/) and [u/ThaBalla79](https://www.reddit.com/user/ThaBalla79/) gave the idea for the start window in 8.5.
 - Memory offlining on Qualcomm devices is described in Sudarshan Rajagopalan's talk [Dynamic DDR Memory Offlining](https://lpc.events/event/17/contributions/1433/) at the Linux Plumbers Conference 2023.
 - `drop_caches` is documented in the [Linux kernel documentation](https://docs.kernel.org/admin-guide/sysctl/vm.html#drop-caches), lmkd in the [Android documentation](https://source.android.com/docs/core/perf/lmkd).
 - The lmkd source under `research/lmkd/source` is the Android Open Source Project's daemon with Qualcomm's changes (Apache-2.0), taken from the [AOSPA mirror](https://github.com/AOSPA/android_system_memory_lmkd).

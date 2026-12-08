@@ -11,7 +11,7 @@ assignees: ''
 Model and RAM, for example Thor Max 16 GB:
 
 **Package**
-Which zip (16gb, 12gb, 8gb or auto), and did you start with `dropcache_run_plus.sh` or `dropcache_run.sh`?
+Which zip (16gb, 12gb, 8gb or auto), and did you start with `dropcache_run_plus.sh` or `dropcache_run_basic.sh`?
 
 **What happened**
 What were you doing, and what did you see? If a game was closed: which game, which app runs it, and roughly when.
