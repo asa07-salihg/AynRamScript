@@ -78,7 +78,7 @@ This is what happens when a heavy game gets closed while loading, as far as the 
 
 <p align="center"><img src="research/charts/loading_screen.svg" alt="At a loading screen 6.7 GB showed as available, 6.3 GB of it was file cache and 0.2 GB was free" width="100%"></p>
 
-The script can't do anything about the two in the middle, so it works on the first and the last. It watches for the apps you tell it to (DroidDeck by default), and while one of them is open:
+The script can't do anything about the two in the middle, so it works on the first and the last. It watches for the apps you tell it to (DroidDeck by default), and while one of them is open (a process Android only keeps cached in the background doesn't count):
 
 - Every 3 seconds it looks at the free memory and the size of the file cache. If free memory is low and enough new cache has piled up to be worth it, it writes `1` to `/proc/sys/vm/drop_caches`. That only drops clean cache, meaning copies of files that are still on storage, so nothing is lost.
 - If it was started with plus, it gives that RAM to the GPU as soon as the app starts: parked RAM is switched on in the Normal zone, and RAM already on in the Movable zone is moved there, all but 1 GB. In a test that takes memory the way the GPU does, the 2 GB that were parked added 2 GB to what it could take; switched on the old way, as Movable, they added nothing ([details](research/FINDINGS.md#8-gpu-memory-and-the-movable-zone-82)). If that RAM gets parked while the app stays open, plus runs once more after the handheld wakes up.
@@ -94,7 +94,7 @@ One device so far: an AYN Thor Max (16 GB, Android 13, firmware `Thor_V1.0.0.377
 
 This is the longest logged session. The game and the system climb to 14.5 of the 16 GB while the script keeps cutting the file cache back, and nothing gets closed. The dashed line is where the same game used to get closed without the script: at about 11 GB in use, as read off the RAM display in AYN's own panel. Every logged session is charted in [research/FINDINGS.md](research/FINDINGS.md).
 
-Besides that, a user has reported a 12 GB model working, with 8.2 as well. Other AYN models and the 8 GB limits have not been tried. Plus in the Normal zone (new in 8.2) has been checked on the Thor Max, where it switched 3 GB on for the GPU, measured with a synthetic GPU-like load, and played in one short session of UNBEATABLE (about 8 minutes, the first start included). Nothing was closed, and the RAM moved to Normal was in use. Giving it back (new in 8.3) was checked on the Thor Max too: about 30 seconds after DroidDeck was closed, 22 of the 24 blocks went back to Movable. A test script run after a game got the same 22, against 3 without freeing memory first.
+Besides that, a user has reported a 12 GB model working, with 8.2 and 8.3 as well. Other AYN models and the 8 GB limits have not been tried. Plus in the Normal zone (new in 8.2) has been checked on the Thor Max, where it switched 3 GB on for the GPU, measured with a synthetic GPU-like load, and played in one short session of UNBEATABLE (about 8 minutes, the first start included). Nothing was closed, and the RAM moved to Normal was in use. Giving it back (new in 8.3) was checked on the Thor Max too: about 30 seconds after DroidDeck was closed, 22 of the 24 blocks went back to Movable. A test script run after a game got the same 22, against 3 without freeing memory first.
 
 Retroid handhelds have the same Run script as Root option (Settings → Handheld Settings → Advanced), for example the Pocket 5, Pocket Flip 2 and Pocket 6. The script should start there too, but nobody has tried it yet: parked RAM (plus) and autostart may not exist on that firmware, and whether the limits fit is something only a report from such a device can tell. If you try it, please run `dropcache_report.sh` and attach `dropcache_report.txt` to an [issue](https://github.com/asa07-salihg/AynRamScript/issues), even if everything works.
 
@@ -105,12 +105,12 @@ Retroid handhelds have the same Run script as Root option (Settings → Handheld
 
 | Log line | Meaning |
 |---|---|
-| `start v8.3 16gb plus=1 zone=normal restore=1 uid=0 ...` | Started, as root, with plus, putting parked RAM in the Normal zone and giving it back after the app closes. The second word is the package. |
+| `start v8.4 16gb plus=1 zone=normal restore=1 uid=0 ...` | Started, as root, with plus, putting parked RAM in the Normal zone and giving it back after the app closes. The second word is the package. |
 | `ram ... limits 16gb high ... apps ...` | RAM found, the limits in use (kB) and the apps watched. |
 | `note: ...` | Something to act on, such as a package that does not match the device's RAM. |
 | `lmkd line ...` | The free-memory level under which the low memory killer may close apps on this device. Measured only. |
 | `<app> started (pid N): onlined N blocks as Normal ..., moved K from Movable to Normal ...` | What plus did, 128 MB per block: parked RAM switched on, and RAM moved from Movable to Normal. The same line starting with `back after N s` is plus running again after sleep. |
-| `<app> closed: put N blocks back in Movable (K refused, ...)` | The RAM given back after the app closed. `retry: put N more ...` means refused blocks came back later. |
+| `<app> closed: put N blocks back in Movable (K refused)` | The RAM given back after the app closed. `retry: put N more ...` means refused blocks came back later. |
 | `hb free ... filecache ... psi_full10 ...` | Once a minute: free memory, file cache, memory pressure, and two more measurements. |
 | `drop(cache)`, `drop(low)`, `drop(floor)` | The cache was dropped, by which rule, and what that freed. |
 
@@ -200,6 +200,7 @@ If the script saved you a few loading screens, you can buy me a coffee.
 AynRamScript is [MIT](LICENSE) licensed, without warranty. AYN, Thor, Odin, Retroid, Qualcomm and Snapdragon belong to their owners.
 
 - [@reddraggone9](https://github.com/reddraggone9) found that AYN's root service runs `/data/boot_start.sh` at boot, which autostart uses.
+- [u/Proud-Signal-4600](https://www.reddit.com/user/Proud-Signal-4600/) tested 8.3 on a 12 GB Thor Pro and found that cached app processes counted as open, which 8.4 fixes.
 - Memory offlining on Qualcomm devices is described in Sudarshan Rajagopalan's talk [Dynamic DDR Memory Offlining](https://lpc.events/event/17/contributions/1433/) at the Linux Plumbers Conference 2023.
 - `drop_caches` is documented in the [Linux kernel documentation](https://docs.kernel.org/admin-guide/sysctl/vm.html#drop-caches), lmkd in the [Android documentation](https://source.android.com/docs/core/perf/lmkd).
 - The lmkd source under `research/lmkd/source` is the Android Open Source Project's daemon with Qualcomm's changes (Apache-2.0), taken from the [AOSPA mirror](https://github.com/AOSPA/android_system_memory_lmkd).

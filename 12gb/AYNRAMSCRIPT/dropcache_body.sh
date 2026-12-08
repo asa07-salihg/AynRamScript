@@ -23,7 +23,7 @@
 #   In this file:  1 paths   2 helpers   3 reading the system   4 settings
 #                  5 the decision   6 acting   7 the main loop
 
-VERSION=8.3
+VERSION=8.4
 umask 022                         # the log has to be readable over adb
 
 # ---- 1. Paths -------------------------------------------------------------------------
@@ -47,6 +47,11 @@ TUNEF=$DIR/dropcache_tuning.sh
 # Apps to watch. The process name of an Android app is its package name.
 # The default is DroidDeck. More can be listed in dropcache.conf.
 APPS=com.droiddeck.launcher
+# Android keeps the process of an app nobody is using as "cached", and may start one
+# that way right after a boot. Its oom_score_adj is this or higher (900 to 999); such a
+# process does not count as an open app. A game being played is at 0, one shown on the
+# other screen at 100, the app used just before at 700.
+CACHED_ADJ=900
 
 # plus = also switch parked RAM on. "ONLINE_MOVABLE=1" is how the start files before 8.0 ask for it.
 PLUS=${ONLINE_MOVABLE:-0}
@@ -73,7 +78,16 @@ nap() { sleep "$1"; }                                         # HOOK:nap
 dropnow() { echo 1 > "$DROPF"; }                              # HOOK:drop
 dropall() { sync; { echo 3 > "$DROPF"; echo 1 > "$COMPACTF"; } 2>/dev/null; sleep 1; }  # HOOK:dropall
 stamp() { date '+%m-%d %T'; }                                 # HOOK:stamp
-findapp() { app_pid=; for app_name in $APPS; do set -- $(pidof "$app_name" 2>/dev/null); [ -n "$1" ] && { app_pid=$1; return 0; }; done; app_name=; }  # HOOK:findapp
+findapp() { app_pid=; for app_name in $APPS; do for pid in $(pidof "$app_name" 2>/dev/null); do app_cached "$pid" || { app_pid=$pid; return 0; }; done; done; app_name=; }  # HOOK:findapp
+
+# Is process $1 one that Android only keeps cached? If its oom_score_adj can't be read,
+# it counts as open, as up to 8.3.
+app_cached() {
+  adj=
+  [ -r "$PROCD/$1/oom_score_adj" ] && read -r adj < "$PROCD/$1/oom_score_adj"
+  case $adj in ''|*[!0-9-]*|-) return 1 ;; esac
+  [ "$adj" -ge "$CACHED_ADJ" ]
+}
 
 # Adds a line to the log. The size is counted here instead of asking "wc" every time.
 log() {
@@ -405,7 +419,11 @@ restore_now() {
   [ "$1" = retry ] || dropall
   restore_blocks
   if [ "$1" != retry ]; then
-    log "$1: put $restored blocks back in Movable ($restore_left refused, they stay in Normal)"
+    if [ $restore_left -gt 0 ]; then
+      log "$1: put $restored blocks back in Movable ($restore_left refused, they stay in Normal)"
+    else
+      log "$1: put $restored blocks back in Movable (0 refused)"
+    fi
   elif [ $restored -gt 0 ]; then
     log "retry: put $restored more blocks back in Movable ($restore_left still in Normal)"
   fi
@@ -490,6 +508,12 @@ main() {
     [ $((checks % RECHECK)) -eq 0 ] && app_pid=
     if [ -z "$app_pid" ] || [ ! -d "$PROCD/$app_pid" ]; then
       findapp
+    fi
+    # The app went to the background and Android now only keeps it cached: that counts as
+    # closed, unless another watched app is open.
+    if [ -n "$app_pid" ] && app_cached "$app_pid"; then
+      findapp
+      if [ -n "$app_pid" ] && app_cached "$app_pid"; then app_pid=; fi
     fi
     if [ -z "$app_pid" ]; then
       if [ -n "$seen_pid" ]; then                   # the app was just closed

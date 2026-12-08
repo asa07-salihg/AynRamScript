@@ -127,9 +127,14 @@ def run(env, length, overrides=None, shell="mksh", actions=None, args=(), conf=N
                         "        cma      0\n        protection: (0, 0, 0)\n")
         for d in os.listdir(J(wd, "proc")):
             if (d != env.pid or not env.alive) and not getattr(env, "keep_procdir", False):
-                os.rmdir(J(wd, "proc", d))
+                shutil.rmtree(J(wd, "proc", d))
         if env.alive and env.pid and not os.path.isdir(J(wd, "proc", env.pid)):
             os.makedirs(J(wd, "proc", env.pid))
+        # env.adj = {pid: oom_score_adj}: written to /proc/<pid>/oom_score_adj
+        for apid, adj in getattr(env, "adj", {}).items():
+            os.makedirs(J(wd, "proc", apid), exist_ok=True)
+            with open(J(wd, "proc", apid, "oom_score_adj"), "w") as f:
+                f.write(f"{adj}\n")
 
     env.wd = wd
     write()
@@ -497,6 +502,23 @@ def loop_tests(shell):
           f"state={states(e.wd, [360])} log={[l for l in e.log.splitlines() if 'closed' in l or 'started' in l]}")
     clean(e)
 
+    # T27 the game goes to the background until Android only keeps it cached: that counts as
+    # closed, the RAM goes back; back in front, the same process counts as started again
+    e = Env(free=3 * GB)
+    e.adj = {"4242": 0}
+    e.blocks = {n: ("online", "Movable") for n in range(352, 360)}
+    e.blocks.update({n: ("online", "Normal") for n in range(360, 364)})
+    e.at(60.0, lambda s: s.adj.update({"4242": 999}))
+    e.at(200.0, lambda s: s.adj.update({"4242": 0}))
+    e = run(e, 260, args=("plus",), shell=shell)
+    closed = [l for l in e.log.splitlines() if " closed: " in l]
+    t_closed = int(closed[0].split()[0][2:]) - 100000 if closed else None
+    check("T27 game cached in the background: the RAM goes back one check later; back in front it counts as started again" + sfx,
+          len(closed) == 1 and closed[0].endswith("put 4 blocks back in Movable (0 refused)") and 80 <= t_closed <= 100
+          and e.log.count("com.droiddeck.launcher started (pid 4242)") == 2 and not e.stderr.strip(),
+          f"closed={closed} t={t_closed} starts={e.log.count('started (pid 4242)')} err={e.stderr.strip()[:80]}")
+    clean(e)
+
     # T22 plus runs again after the app restarts
     e = Env(free=3 * GB)
     e.blocks = {360: ("offline", "Movable Normal")}
@@ -786,6 +808,33 @@ def settings_tests(shell):
             extra_env=stub_first(sim_env("x", shell)))
     check("S3b several apps, none open: idle polling only" + sfx, {d for (_, d) in e.naps} == {30.0} and "started" not in e.log,
           f"polls={ {d for (_, d) in e.naps} }")
+    clean(e)
+
+    # S3c a cached process of the first app (oom_score_adj 999, as Android starts some right
+    #     after a boot) is skipped, and the second app, open in front, is found
+    e = Env(free=3 * GB, pid="777")
+    e.adj = {"555": 999, "777": 0}
+    def two(wd):
+        open(J(wd, "pidof_app.first"), "w").write("555\n")
+        open(J(wd, "pidof_app.second"), "w").write("777\n")
+    e = run(e, 40, shell=shell, keep=("findapp",), conf="APPS=app.first,app.second\n",
+            extra_env=stub_first(sim_env("x", shell)), setup=two)
+    check("S3c a cached process (oom_score_adj 999) does not count; the app in front is found" + sfx,
+          "app.second started (pid 777)" in e.log and "app.first started" not in e.log
+          and not e.stderr.strip(),
+          f"log={[l for l in e.log.splitlines() if 'started' in l]} err={e.stderr.strip()[:60]}")
+    clean(e)
+
+    # S3d only a cached process after a boot: nothing counts as open, plus moves nothing
+    e = Env(free=3 * GB, pid="555")
+    e.adj = {"555": 999}
+    e.blocks = {352: ("online", "Movable"), 360: ("offline", "Movable Normal")}
+    e = run(e, 100, shell=shell, args=("plus",), keep=("findapp",), conf="APPS=app.first\n",
+            extra_env=stub_first(sim_env("x", shell)), setup=lambda wd: open(J(wd, "pidof_app.first"), "w").write("555\n"))
+    st360 = open(J(e.wd, "sys", "memory360", "state")).read().strip()
+    check("S3d only a cached process after a boot: idle polling, no plus, the parked block stays parked" + sfx,
+          {d for (_, d) in e.naps} == {30.0} and "started" not in e.log and st360 == "offline" and not e.stderr.strip(),
+          f"polls={ {d for (_, d) in e.naps} } state={st360} err={e.stderr.strip()[:60]}")
     clean(e)
     shutil.rmtree(tmpbin, ignore_errors=True)
 

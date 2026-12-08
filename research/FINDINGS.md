@@ -321,3 +321,12 @@ being the ones that had stayed in Normal all morning, and lmkd's line went from 
 cuts a segment's power once all 8 of its blocks are off; whether it does anything for a
 segment with one block still on is not known, and the battery itself has not been
 measured.
+
+**Cached processes (8.4).** u/Proud-Signal-4600 tested 8.3 on a 12 GB Thor Pro with Eden as the watched
+app: 24 of 24 blocks moved to Normal and 22 of 24 went back. But right after a reboot, with
+nothing launched, Android had started a cached Eden process (`oom_score_adj` 999). 8.3 found
+apps with `pidof` only, so it counted that process as open, moved 3 GB to Normal and never
+gave it back; after Eden was force-stopped the RAM went back as it should. 8.4 skips any
+process whose `oom_score_adj` is 900 or higher, Android's range for cached processes, both
+when it looks for an app and every check while one is watched. A game left in the
+background long enough to be cached counts as closed, and the RAM goes back.
