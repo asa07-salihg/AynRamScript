@@ -25,17 +25,21 @@ It does not change any Android or kernel setting. After a reboot it is just not 
 |---|---|---|---|
 | **16gb** | 16 GB of RAM, such as the Thor Max | as measured on a Thor Max | yes |
 | **12gb** | 12 GB, such as the Thor Pro | the 16 GB limits times 3/4 | yes |
-| **8gb** | 8 GB, such as the Thor Base | the 16 GB limits times 1/2 | not yet |
+| **8gb** | 8 GB, such as the Thor Base | the 16 GB limits times 1/2 | yes (?) |
 | **auto** | any of the above | reads the RAM at start and uses the matching set | on a Thor Max |
 
 All four are the same script, only the numbers in `dropcache_tuning.sh` differ. The limits were measured on a 16 GB Thor Max. The 12 and 8 GB numbers are those scaled down. Take the package for your RAM, or auto if you are not sure.
 
 ## Install
 
-1. On the handheld, download the zip and unpack it into `Download`. You should end up with a folder `Download/AYNRAMSCRIPT`. If it lands one folder deeper (some file managers add one when unzipping), at the top of the internal storage or under another name, the files still find it (8.6 and later). Keep only one copy of the folder: with two, the first one found is used.
-2. Open **Settings → Handheld Settings → Run script as Root** (called Odin Settings or Thor Settings on some firmware, and under **Advanced** on Retroid) and pick `Download/AYNRAMSCRIPT/dropcache_run_plus.sh`.
-3. A window opens with the apps on your handheld. Tick the ones you play with (DroidDeck is ticked already), switch **Autostart** on if it should start by itself after every reboot, and press **Start**.
-4. Play. Without autostart, do step 2 again after a reboot.
+1. On the handheld, download the zip for your RAM and unpack it into `Download`. You should end up with a folder `Download/AYNRAMSCRIPT`. Anywhere else on the internal storage works too, except inside `Android`.
+2. Open **Settings → Handheld Settings → Run script as Root** (called Odin Settings or Thor Settings on some firmware, and under **Advanced** on Retroid).
+3. Pick **`dropcache_run_plus.sh`** in that folder. This is the **Start (menu)** file: a small window opens with the apps on your handheld.
+4. Tick the apps you play with (DroidDeck is ticked already), switch **Autostart** on if it should start by itself after every reboot, and press **Start**. That's it, go and play.
+
+**To change the apps or autostart later, or to check that it is running:** pick `dropcache_run_plus.sh` again. The window shows what you picked last time. Press **Start** to save a change, or **Cancel** to leave everything as it is. Either way, `dropcache_status.txt` in the folder then says whether the script is running.
+
+Without autostart, pick `dropcache_run_plus.sh` again after a reboot.
 
 With a computer it is one command from the unpacked zip, then step 2:
 
@@ -43,7 +47,7 @@ With a computer it is one command from the unpacked zip, then step 2:
 adb push AYNRAMSCRIPT /sdcard/Download/
 ```
 
-To update, delete the old `AYNRAMSCRIPT` folder (your `dropcache.conf` in it, if you want to keep your settings, can be copied over), unpack the new one and pick `dropcache_run_plus.sh` again, even if autostart is on: until then the old version keeps running, after a reboot too. Copying the new folder over the old one works too, but leaves files from older versions behind.
+To update, delete the old `AYNRAMSCRIPT` folder (your `dropcache.conf` in it, if you want to keep your settings, can be copied over), unpack the new one and pick `dropcache_run_plus.sh` again, even if autostart is on. If an old copy is still somewhere on the storage, the newest version is the one that runs. Until you start the new one, the old version keeps running, after a reboot too. Copying the new folder over the old one works too, but leaves files from older versions behind.
 
 To hear about new versions, [Obtainium](https://github.com/ImranR98/Obtainium) can track the releases. It only tells you when one is out: the zip still has to be unpacked by hand.
 
@@ -57,14 +61,14 @@ Everything works the same way: open **Run script as Root**, pick one file from `
 
 | You want to | Pick this file |
 |---|---|
-| **Start** (recommended) | `dropcache_run_plus.sh` |
-| Start without switching the parked RAM on | `dropcache_run_basic.sh` |
+| **Start (menu)**: also to change the apps or autostart, or to check that it is running | `dropcache_run_plus.sh` |
+| **Start (menu)** without switching the parked RAM on | `dropcache_run_basic.sh` |
 | Stop | `dropcache_stop.sh` |
 | Get a report to attach to an issue | `dropcache_report.sh` |
 | Remove it | `dropcache_uninstall.sh`, then delete the folder |
 
 - You will probably only ever need the first one. What plus adds is explained under [What it does](#what-it-does).
-- Both start files open the window first. **Start** saves your choice into `dropcache.conf` and starts the script, or restarts it if it is already running. **Cancel** (or B) changes nothing. Next time the window shows what you picked before. Nothing is installed for the window, and no permission is asked for.
+- Both start files open the window first. **Start** saves your choice into `dropcache.conf` and starts the script, or restarts it if it is already running. **Cancel** (or B) changes nothing and only writes into `dropcache_status.txt` whether the script is running. Next time the window shows what you picked before. Nothing is installed for the window, and no permission is asked for.
 - If the window can't open on your firmware, the script starts without it and you get `dropcache_apps.txt` with the package names, for setting `APPS` by hand.
 - Autostart follows the way you last started, with or without plus. After a reboot it starts straight away, without the window.
 - The report is written to `dropcache_report.txt`: state, device, settings, why Android last closed the app, and the full log.
@@ -85,7 +89,7 @@ The script can't do anything about the two in the middle, so it works on the fir
 
 - Every 3 seconds it looks at the free memory and the size of the file cache. If free memory is low and enough new cache has piled up to be worth it, it writes `1` to `/proc/sys/vm/drop_caches`. That only drops clean cache, meaning copies of files that are still on storage, so nothing is lost.
 - If it was started with plus, it gives that RAM to the GPU as soon as the app starts: parked RAM is switched on in the Normal zone, and RAM already on in the Movable zone is moved there, all but 1 GB. In a test that takes memory the way the GPU does, the 2 GB that were parked added 2 GB to what it could take; switched on the old way, as Movable, they added nothing ([details](research/FINDINGS.md#8-gpu-memory-and-the-movable-zone-82)). If that RAM gets parked while the app stays open, plus runs once more after the handheld wakes up.
-- Once the app is closed, plus gives the RAM back. In the Normal zone the kernel soon puts memory in it that can't be moved, and then Qualcomm's power saving can no longer park it during sleep. So about 30 seconds after the app closes, the script asks the kernel to let go of what it can, mostly memory the GPU keeps in its own pools after a game, and puts the RAM back in the Movable zone. Blocks the kernel won't give back yet are tried again every 5 minutes.
+- Once the app is closed, plus gives the RAM back. In the Normal zone the kernel soon puts memory in it that can't be moved, and then Qualcomm's power saving can no longer park it during sleep. So about 30 seconds after the app closes, the script asks the kernel to let go of what it can, mostly memory the GPU keeps in its own pools after a game, and puts the RAM back in the Movable zone. If the pools still hold more than 64 MB after that, they are emptied up to twice more, because one pass can leave a large part behind (8.7). Blocks the kernel won't give back yet are tried again every 5 minutes, with the pools emptied the same way first.
 
 The rest of the time it sleeps and checks every 30 seconds whether one of the apps has been opened.
 
@@ -97,7 +101,7 @@ One device so far: an AYN Thor Max (16 GB, Android 13, firmware `Thor_V1.0.0.377
 
 This is the longest logged session. The game and the system climb to 14.5 of the 16 GB while the script keeps cutting the file cache back, and nothing gets closed. The dashed line is where the same game used to get closed without the script: at about 11 GB in use, as read off the RAM display in AYN's own panel. Every logged session is charted in [research/FINDINGS.md](research/FINDINGS.md).
 
-Besides that, a user has reported a 12 GB model working, with 8.2 and 8.3 as well. On an Odin 3 (16 GB, Android 15) users' reports show the script running and dropping the cache, but Android refuses the start window there, so 8.6 starts without it; that device has no parked RAM, so plus has nothing to switch on. Whether the limits fit the Odin 3 is not known yet. Other AYN models and the 8 GB limits have not been tried. Plus in the Normal zone (new in 8.2) has been checked on the Thor Max, where it switched 3 GB on for the GPU, measured with a synthetic GPU-like load, and played in one short session of UNBEATABLE (about 8 minutes, the first start included). Nothing was closed, and the RAM moved to Normal was in use. Giving it back (new in 8.3) was checked on the Thor Max too: about 30 seconds after DroidDeck was closed, 22 of the 24 blocks went back to Movable. A test script run after a game got the same 22, against 3 without freeing memory first.
+Besides that, a user has reported a 12 GB model working, with 8.2 and 8.3 as well. On an Odin 3 (16 GB, Android 15) users' reports show the script running and dropping the cache, but Android refuses the start window there, so 8.6 starts without it; that device has no parked RAM, so plus has nothing to switch on. Whether the limits fit the Odin 3 is not known yet. Other AYN models have not been tried. Plus in the Normal zone (new in 8.2) has been checked on the Thor Max, where it switched 3 GB on for the GPU, measured with a synthetic GPU-like load, and played in one short session of UNBEATABLE (about 8 minutes, the first start included). Nothing was closed, and the RAM moved to Normal was in use. Giving it back (new in 8.3) was checked on the Thor Max too: about 30 seconds after DroidDeck was closed, 22 of the 24 blocks went back to Movable. A test script run after a game got the same 22, against 3 without freeing memory first. One user's Thor Max got only 2 of 24 back after heavy Switch emulation; there about 560 MB sat in the GPU's pools and another 340 MB of graphics memory was still held by something. On our Thor Max the pools filled up just as much without any game (635 MB, and 1.1 GB after a few minutes of normal use). One pass of emptying them once left 369 MB behind, and a second pass emptied them, which is why 8.7 repeats it. The graphics memory still in use there, about 260 to 290 MB, was held by the screen services, the launcher and the system UI; that part can't be freed while the screen is on. With plus on and the 3 GB in the Normal zone, the same Thor Max still went to sleep normally with the lid closed (8.7 test, not charging); while it charges, its fan keeps running anyway.
 
 <p align="center"><img src="research/charts/normal_zone_v82.svg" alt="In a game the Normal zone, the RAM the GPU can use, is 13.9 GB with plus instead of 10.9 GB, and more than 10.9 GB of it was in use" width="100%"></p>
 
@@ -112,12 +116,12 @@ Retroid handhelds have the same Run script as Root option (Settings → Handheld
 
 | Log line | Meaning |
 |---|---|
-| `start v8.5 16gb plus=1 zone=normal restore=1 uid=0 ...` | Started, as root, with plus, putting parked RAM in the Normal zone and giving it back after the app closes. The second word is the package. |
+| `start v8.7 16gb plus=1 zone=normal restore=1 uid=0 ...` | Started, as root, with plus, putting parked RAM in the Normal zone and giving it back after the app closes. The second word is the package. |
 | `ram ... limits 16gb high ... apps ...` | RAM found, the limits in use (kB) and the apps watched. |
 | `note: ...` | Something to act on, such as a package that does not match the device's RAM. |
 | `lmkd line ...` | The free-memory level under which the low memory killer may close apps on this device. Measured only. |
 | `<app> started (pid N): onlined N blocks as Normal ..., moved K from Movable to Normal ...` | What plus did, 128 MB per block: parked RAM switched on, and RAM moved from Movable to Normal. The same line starting with `back after N s` is plus running again after sleep. |
-| `<app> closed: put N blocks back in Movable (K refused)` | The RAM given back after the app closed. `retry: put N more ...` means refused blocks came back later. |
+| `<app> closed: put N blocks back in Movable (K refused), graphics pools A -> B MB` | The RAM given back after the app closed, and how much freed GPU memory the kernel held in its pools before and after it was asked to let go. `retry: put N more ...` means refused blocks came back later. |
 | `hb free ... filecache ... psi_full10 ...` | Once a minute: free memory, file cache, memory pressure, and two more measurements. |
 | `drop(cache)`, `drop(low)`, `drop(floor)` | The cache was dropped, by which rule, and what that freed. |
 
@@ -144,11 +148,11 @@ The file is read as plain `KEY=VALUE` lines and is never run as a script. A line
 
 | Problem | What to do |
 |---|---|
-| No `dropcache_status.txt` appears | The folder is more than two folders deep in `Download` or on the storage (put it at `Download/AYNRAMSCRIPT`), or one of the files that are the script itself was picked. |
+| No `dropcache_status.txt` appears | The folder is on the SD card or inside `Android` (put it at `Download/AYNRAMSCRIPT`), or one of the files that are the script itself was picked. |
 | Status says `start failed: could not copy the script` | The folder is incomplete. Unpack the zip again. |
 | Log says `note: these limits are for ...` | The package does not match the device's RAM. Take the one it names, or auto. |
 | Stutter | After a drop the game reads some files again, which can be felt. Compare with a session after `dropcache_stop.sh`. |
-| The game still closed | Run `dropcache_report.sh` soon after and attach `dropcache_report.txt` to an issue. |
+| The game still closed | Run `dropcache_report.sh` right after and attach `dropcache_report.txt` to an issue. Since 8.7 the report shows who closed it (Android's kill log), so do it before the next game. |
 | A script file was edited on Windows and no longer runs | It was saved with Windows line endings. Unpack the zip again. `dropcache.conf` is fine either way. |
 
 </details>

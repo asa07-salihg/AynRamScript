@@ -15,7 +15,10 @@
 # The script that does the actual work is dropcache_body.sh. This file never touches
 # memory; it only copies files, starts and stops that script, and collects information.
 
+MEDIA=/data/media/0               # the internal storage itself, faster to search as root
+SDCARD=/sdcard                    # the same storage as apps see it
 case $0 in */*) HERE=${0%/*} ;; *) HERE=. ;; esac     # the folder this file is in
+case $HERE in "$MEDIA"/*) HERE=$SDCARD/${HERE#"$MEDIA"/} ;; esac   # written to as apps see it
 DIR=/data/local/tmp               # the running copy lives here
 BOOTF=/data/boot_start.sh         # AYN's firmware runs this file at boot, if it exists
 
@@ -135,10 +138,21 @@ add_boot_line() {
 # ---- the commands ----
 cmd_start() {
   if [ "$1" = plus ]; then mode=plus; else mode=basic; fi
+  if [ -z "$AYNRAM_NEWEST" ] && newest_copy; then
+    say "started the newer copy in $newest_dir (version $newest_version)"
+    AYNRAM_NEWEST=1 exec sh "$newest_dir/dropcache_ctl.sh" start "$@"
+  fi
   show_window
   window=$?
   if [ $window = 1 ]; then
-    say "${why_not:-window closed, nothing started or changed}"
+    if [ -n "$why_not" ]; then
+      say "$why_not"
+    elif running; then
+      last_mode=; [ -r "$MODEF" ] && read -r last_mode < "$MODEF"
+      say "window closed, nothing changed. Still running (pid $pid), ${last_mode:-plus}. Watching $(echo "$watched" | tr ',' ' '), autostart $(autostart_state)"
+    else
+      say "window closed, nothing changed. Not running: press Start to start it."
+    fi
     return 0
   fi
   [ $window = 2 ] && list_apps_file quiet
@@ -223,6 +237,20 @@ cmd_report() {
     echo "-- vendor lmkd settings"
     grep -o 'Name="ro\.lmk\.[a-z_]*" *Value="[^"]*"' /vendor/etc/perf/perfconfigstore.xml 2>&1
     echo
+    echo "== graphics memory (what can keep the RAM from going back)"
+    echo "freed graphics memory kept in the pools: $(cat /sys/kernel/dma_heap/total_pools_kb 2>/dev/null || echo unknown) kB"
+    if command -v timeout > /dev/null 2>&1; then
+      timeout 20 dumpsys meminfo 2>/dev/null | grep -e 'DMA-BUF' -e 'GPU:' -e 'Lost RAM' -e 'ZRAM'
+    else
+      dumpsys meminfo 2>/dev/null | grep -e 'DMA-BUF' -e 'GPU:' -e 'Lost RAM' -e 'ZRAM'
+    fi
+    echo
+    echo "== developer options and what Android may close"
+    for key in development_settings_enabled settings_enable_monitor_phantom_procs always_finish_activities; do
+      echo "$key=$(settings get global $key 2>/dev/null)"
+    done
+    echo "max_phantom_processes=$(device_config get activity_manager max_phantom_processes 2>/dev/null)"
+    echo
     echo "== dropcache.conf"
     if [ -r "$CONF" ]; then cat "$CONF"; else echo "(none, defaults in use)"; fi
     echo
@@ -236,10 +264,39 @@ cmd_report() {
       fi
     done
     echo
+    echo "== recent kills (who closed what, newest last)"
+    logcat -d -b events 2>/dev/null | grep -e 'am_kill' | tail -n 30
+    logcat -d 2>/dev/null | grep -i -e 'lowmemorykiller' -e 'lmkd' -e 'phantom' | grep -v 'avc:' | tail -n 30
+    echo
     echo "== log"
     cat "$LOG" 2>&1
   } > "$REPORT" 2>&1
   say "report written to $REPORT"
+}
+
+# Version of the copy in folder $1 as a number that sorts: 8.6 -> 8006000, 8.5.1 -> 8005001.
+version_key() {
+  sed -n 's/^VERSION=//p' "$1/dropcache_body.sh" 2>/dev/null | head -n 1 |
+    awk -F. '$1 ~ /^[0-9]+$/ { printf "%d\n", $1 * 1000000 + $2 * 1000 + $3 }'
+}
+
+# Is there a newer copy of this folder on the internal storage? The whole storage is searched
+# except Android/, as root through $MEDIA when that can be read, else through $SDCARD.
+# -> $newest_dir and $newest_version (0 = yes, 1 = this copy is the newest or the only one)
+newest_copy() {
+  own=$(version_key "$HERE"); [ -n "$own" ] || own=0
+  if ls "$MEDIA" > /dev/null 2>&1; then root=$MEDIA; else root=$SDCARD; fi
+  best=$(find "$root" -path "$root/Android" -prune -o -name dropcache_ctl.sh -print 2>/dev/null |
+    while IFS= read -r found; do
+      dir=${found%/*}
+      case $dir in "$MEDIA"/*) dir=$SDCARD/${dir#"$MEDIA"/} ;; esac
+      key=$(version_key "$dir")
+      [ -n "$key" ] && [ "$key" -gt "$own" ] && echo "$key $dir"
+    done | sort -n | tail -n 1)
+  [ -n "$best" ] || return 1
+  newest_dir=${best#* }
+  newest_version=$(sed -n 's/^VERSION=//p' "$newest_dir/dropcache_body.sh" | head -n 1)
+  return 0
 }
 
 # The value of $1 in the dropcache.conf of this folder (the last line wins), or nothing.

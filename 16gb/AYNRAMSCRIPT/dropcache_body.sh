@@ -23,7 +23,7 @@
 #   In this file:  1 paths   2 helpers   3 reading the system   4 settings
 #                  5 the decision   6 acting   7 the main loop
 
-VERSION=8.6
+VERSION=8.7
 umask 022                         # the log has to be readable over adb
 
 # ---- 1. Paths -------------------------------------------------------------------------
@@ -37,6 +37,7 @@ IOPSIF=/proc/pressure/io
 ZONEF=/proc/zoneinfo
 MEMSYS=/sys/devices/system/memory
 PERFCONF=/vendor/etc/perf/perfconfigstore.xml     # Qualcomm's settings for lmkd, read only
+POOLF=/sys/kernel/dma_heap/total_pools_kb        # freed graphics memory kept for reuse
 
 LOG=$DIR/dropcache_log.txt
 STOP=$DIR/dropcache_stop          # creating this file stops the script
@@ -71,12 +72,17 @@ PLUS_RESTORE=1
 # is open (10 checks of 30 seconds = 5 minutes).
 RESTORE_EVERY=10
 
+# The graphics pools are emptied again (up to twice more) while they still hold more than
+# this (kB) after the first step of giving the RAM back, and before each retry.
+POOL_SHRINK_KB=65536
+
 # ---- 2. Helpers -----------------------------------------------------------------------
 # The lines marked HOOK are replaced by the tests, so that they can play time and memory
 # to the script. Keep each of them on one line.
 nap() { sleep "$1"; }                                         # HOOK:nap
 dropnow() { echo 1 > "$DROPF"; }                              # HOOK:drop
 dropall() { sync; { echo 3 > "$DROPF"; echo 1 > "$COMPACTF"; } 2>/dev/null; sleep 1; }  # HOOK:dropall
+shrink() { { echo 2 > "$DROPF"; echo 1 > "$COMPACTF"; } 2>/dev/null; sleep 1; }  # HOOK:shrink
 stamp() { date '+%m-%d %T'; }                                 # HOOK:stamp
 findapp() { app_pid=; for app_name in $APPS; do for pid in $(pidof "$app_name" 2>/dev/null); do app_cached "$pid" || { app_pid=$pid; return 0; }; done; done; app_name=; }  # HOOK:findapp
 
@@ -408,25 +414,50 @@ restore_blocks() {
   done
 }
 
+# Freed graphics memory the kernel keeps in its pools for reuse -> $pools_kb, empty if the
+# kernel does not show it.
+read_pools() {
+  pools_kb=
+  [ -r "$POOLF" ] && read -r pools_kb < "$POOLF"
+  case $pools_kb in ''|*[!0-9]*) pools_kb= ;; esac
+}
+
 # Gives the RAM back, with one log line, and nothing logged if there is nothing to give
 # back. The GPU's page pools hold on to memory after a game closes, which keeps most blocks
 # from being switched off, so the kernel is first asked to let go of what it can (dropall).
-# $1 says why it runs now; "retry" skips that step and logs only when a block came back.
+# $1 says why it runs now. A retry only empties slab and the pools (shrink), and only while
+# the pools hold more than POOL_SHRINK_KB; that still drops the cache of files whose entries
+# go with the slab. One pass often leaves part of the pools behind (on a Thor 635 -> 369 MB
+# once), a second one emptied them in every test, so up to two more passes follow while the
+# pools are still over POOL_SHRINK_KB. A retry logs only when a block came back.
 restore_now() {
   restore_retry_in=0
   [ "$PLUS" = 1 ] && [ "$PLUS_ZONE" = normal ] && [ "$PLUS_RESTORE" = 1 ] || return 0
   find_restore_blocks
   [ -n "$restore_list" ] || return 0
-  [ "$1" = retry ] || dropall
+  read_pools; pools_before=$pools_kb
+  if [ "$1" != retry ]; then
+    dropall
+  elif [ -n "$pools_kb" ] && [ "$pools_kb" -gt "$POOL_SHRINK_KB" ]; then
+    shrink
+  fi
+  read_pools
+  passes=0
+  while [ -n "$pools_kb" ] && [ "$pools_kb" -gt "$POOL_SHRINK_KB" ] && [ $passes -lt 2 ]; do
+    shrink; read_pools; passes=$((passes + 1))
+  done
+  pools_note=
+  [ -n "$pools_before" ] && [ -n "$pools_kb" ] &&
+    pools_note=", graphics pools $((pools_before / 1024)) -> $((pools_kb / 1024)) MB"
   restore_blocks
   if [ "$1" != retry ]; then
     if [ $restore_left -gt 0 ]; then
-      log "$1: put $restored blocks back in Movable ($restore_left refused, they stay in Normal)"
+      log "$1: put $restored blocks back in Movable ($restore_left refused, they stay in Normal)$pools_note"
     else
-      log "$1: put $restored blocks back in Movable (0 refused)"
+      log "$1: put $restored blocks back in Movable (0 refused)$pools_note"
     fi
   elif [ $restored -gt 0 ]; then
-    log "retry: put $restored more blocks back in Movable ($restore_left still in Normal)"
+    log "retry: put $restored more blocks back in Movable ($restore_left still in Normal)$pools_note"
   fi
   [ $restored -gt 0 ] && log_lmkd_line
   [ $restore_left -gt 0 ] && restore_retry_in=$RESTORE_EVERY

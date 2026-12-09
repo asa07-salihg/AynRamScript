@@ -22,6 +22,7 @@ HOOKS = {
     "drop": "dropnow() { printf 'D\\n'; read -r _ack; [ \"$_ack\" = ok ]; }",
     # freeing before the way back: only counted, so the tests can see that it ran
     "dropall": "dropall() { echo dropall >> \"$SIMDIR/dropall_calls\"; }",
+    "shrink": "shrink() { echo shrink >> \"$SIMDIR/dropall_calls\"; [ -n \"$SIMPOOLS_AFTER\" ] && echo \"$SIMPOOLS_AFTER\" > \"$SIMDIR/total_pools_kb\"; }",
     "stamp": "stamp() { read -r _t < \"$SIMCLOCK\"; echo \"t=$_t\"; }",
     "findapp": "findapp() { printf 'P\\n'; read -r app_pid; apid=$app_pid; app_name=${APPS%% *}; }",
     "now": "    read -r now < \"$SIMCLOCK\"",
@@ -38,6 +39,9 @@ PATHS = {
     "PERFCONF=": 'PERFCONF="$SIMDIR/perfconfigstore.xml"',
     "MEMSYS=": 'MEMSYS="$SIMSYS"',
     "PKGDIR=": 'PKGDIR="$SIMDIR/data_data"',
+    "POOLF=": 'POOLF="$SIMDIR/total_pools_kb"',
+    "MEDIA=": 'MEDIA="$SIMDIR/media0"',
+    "SDCARD=": 'SDCARD="$SIMDIR/sdcard"',
 }
 
 

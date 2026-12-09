@@ -488,6 +488,38 @@ def loop_tests(shell):
           and not any(v[3] for v in got.values()),
           f"{got}")
 
+    # T26d the graphics pools: their size goes into the log line; still over 64 MB after the
+    # first drop, they are emptied once more; a retry leaves small pools alone
+    e = Env(free=3 * GB)
+    e.blocks = {n: ("online", "Movable") for n in range(352, 360)}
+    e.blocks[360] = ("online", "Normal", "ro")
+    e.at(60.0, lambda s: setattr(s, "alive", False))
+    e = run(e, 1000, args=("plus",), shell=shell, extra_env={"SIMPOOLS_AFTER": "20000"},
+            setup=lambda wd: open(J(wd, "total_pools_kb"), "w").write("600000\n"))
+    closed = [l for l in e.log.splitlines() if " closed: " in l]
+    calls = read(J(e.wd, "dropall_calls")).split()
+    check("T26d graphics pools: in the log line; emptied once more while over 64 MB, small pools left alone on a retry" + sfx,
+          closed and closed[0].endswith("(1 refused, they stay in Normal), graphics pools 585 -> 19 MB")
+          and calls == ["dropall", "shrink"] and not e.stderr.strip(),
+          f"closed={closed} calls={calls} err={e.stderr.strip()[:80]}")
+    clean(e)
+
+    # T26e pools that do not go down: at most two more passes after the drop, and on each
+    # retry one shrink plus at most two more
+    e = Env(free=3 * GB)
+    e.blocks = {n: ("online", "Movable") for n in range(352, 360)}
+    e.blocks[360] = ("online", "Normal", "ro")
+    e.at(60.0, lambda s: setattr(s, "alive", False))
+    e = run(e, 1000, args=("plus",), shell=shell,
+            setup=lambda wd: open(J(wd, "total_pools_kb"), "w").write("600000\n"))
+    calls = read(J(e.wd, "dropall_calls")).split()
+    rest = calls[3:]
+    check("T26e pools that stay full: two more passes after the drop, three per retry, never more" + sfx,
+          calls[:3] == ["dropall", "shrink", "shrink"] and rest and len(rest) % 3 == 0
+          and set(rest) == {"shrink"} and not e.stderr.strip(),
+          f"calls={calls} err={e.stderr.strip()[:80]}")
+    clean(e)
+
     # T26c the app is back before that check (a quick restart): nothing is given back
     e = Env(free=3 * GB)
     e.blocks = {352: ("online", "Movable"), 360: ("online", "Normal")}
@@ -1105,7 +1137,8 @@ def control_tests(shell):
     r = start(d, "CANCEL")
     check("C10c Cancel: nothing changes, the running copy stays" + sfx,
           r.returncode == 0 and uconf(d) == "# my settings\nLOW_MB=2000\nAPPS=a.b\n" and d.pid() == pid1
-          and "window closed, nothing started or changed" in d.status(), f"pid={pid1}->{d.pid()} status={d.status().splitlines()[1:2]}")
+          and f"window closed, nothing changed. Still running (pid {pid1}), plus. Watching a.b, autostart off" in d.status(),
+          f"pid={pid1}->{d.pid()} status={d.status().splitlines()[1:2]}")
     marker = J(d.wd, "picked_marker")
     r = start(d, f"APPS a.b;touch {marker}")
     check("C10d an answer that is not package names: refused, nothing written, run or restarted" + sfx,
@@ -1159,10 +1192,41 @@ def control_tests(shell):
           r.returncode == 0 and took < 20 and d.pid() and "no window (no answer)" in d.f("dropcache_log.txt"),
           f"rc={r.returncode} took={took:.1f}s status={d.status().splitlines()[1:2]}")
     d.close()
+
+    # C11 a newer copy of the folder elsewhere on the storage: start hands over to it; an older
+    # or equal one is ignored
+    def copy_with(d, where, version):
+        folder = J(d.wd, "media0", where)
+        os.makedirs(folder)
+        if not os.path.exists(J(d.wd, "sdcard")):
+            os.symlink(J(d.wd, "media0"), J(d.wd, "sdcard"))   # /sdcard is the same storage
+        open(J(folder, "dropcache_body.sh"), "w").write(f"VERSION={version}\n")
+        open(J(folder, "dropcache_ctl.sh"), "w").write('echo "$0 $*" > "$SIMDIR/newer_called"\n')
+        return folder
+    own = re.search(r"^VERSION=(\S+)", read(J(PACKAGES[PKG], "dropcache_body.sh")), re.M).group(1)
+    d = Device(shell)
+    copy_with(d, "Download/old/AYNRAMSCRIPT", "8.1")
+    copy_with(d, "Download/same/AYNRAMSCRIPT", own)
+    newer = copy_with(d, "Documents/deep/er/AYNRAMSCRIPT", "99.0")
+    r = start(d, "CANCEL")
+    called = d.f("newer_called").strip()
+    check("C11 start hands over to the newest copy on the storage, as apps see the path; older and equal copies ignored" + sfx,
+          r.returncode == 0 and called.endswith("Documents/deep/er/AYNRAMSCRIPT/dropcache_ctl.sh start plus")
+          and "/sdcard/" in called and "started the newer copy" in d.status() and "(version 99.0)" in d.status(),
+          f"called={called!r} status={d.status().splitlines()[1:2]}")
+    d.close()
+    d = Device(shell)
+    copy_with(d, "Download/old/AYNRAMSCRIPT", "8.1")
+    r = start(d, "CANCEL")
+    check("C11b only older copies elsewhere: this one starts; Cancel says it is not running" + sfx,
+          not os.path.exists(J(d.wd, "newer_called"))
+          and "window closed, nothing changed. Not running: press Start to start it." in d.status(),
+          f"status={d.status().splitlines()[1:2]}")
+    d.close()
     shutil.rmtree(tmpbin, ignore_errors=True)
 
 
-FIND_CTL = 'sh "$(find /sdcard/Download/ /sdcard/ -maxdepth 3 -name dropcache_ctl.sh 2>/dev/null | head -n 1)"'
+FIND_CTL = 'sh "$(find /sdcard/ -path \'*/Android\' -prune -o -name dropcache_ctl.sh -print0 2>/dev/null | xargs -0 ls -t | head -n 1)"'
 
 
 def package_tests():
@@ -1194,21 +1258,27 @@ def package_tests():
         cmds = [l for l in lines if l and not l.startswith("#")]
         # one command line, well under the 200 characters the runner was seen to handle,
         # nothing in the comment that a shell could act on, the same search for the folder
-        if (len(cmds) != 1 or max(map(len, lines)) > 140 or any(c in l for l in lines if l.startswith("#") for c in "<>&|;$`")
+        if (len(cmds) != 1 or max(map(len, lines)) > 160 or any(c in l for l in lines if l.startswith("#") for c in "<>&|;$`")
                 or not cmds[0].startswith(FIND_CTL + " ") or not cmds[0].endswith(" > /dev/null 2>&1 &")):
             bad.append(n)
     check("P3 launchers: 5 files, each one short command line that calls dropcache_ctl.sh in the background",
           len(launchers) == 5 and not bad, f"launchers={len(launchers)} bad={bad}")
 
     # P6 the launchers find the folder where it ended up: in Download as it should be, one level
-    # deeper (a zip unpacked into its own folder), at the top of the storage, or renamed
+    # deeper (a zip unpacked into its own folder), at the top of the storage, renamed, or deep
+    # in other folders; with an older copy elsewhere, the newest one is used
     stub = '#!/bin/sh\necho "$0 $*" >> "$(dirname "$0")/called"\n'
     wrong = []
     for where in ("Download/AYNRAMSCRIPT", "Download/AynRamScript-16gb/AYNRAMSCRIPT", "AYNRAMSCRIPT",
-                  "Download/AYNRAMSCRIPT (1)"):
+                  "Download/AYNRAMSCRIPT (1)", "Documents/Games/Tools/Old stuff/AYNRAMSCRIPT"):
         root = tempfile.mkdtemp(prefix="ddsd_")
         os.makedirs(J(root, "Download", "Other"))
-        os.makedirs(J(root, "Android", "data", "some.app", "files"))
+        os.makedirs(J(root, "Android", "data", "some.app", "files", "AYNRAMSCRIPT"))
+        open(J(root, "Android", "data", "some.app", "files", "AYNRAMSCRIPT", "dropcache_ctl.sh"), "w").write(stub)
+        older = J(root, "Backup", "AYNRAMSCRIPT")
+        os.makedirs(older)
+        open(J(older, "dropcache_ctl.sh"), "w").write(stub)
+        os.utime(J(older, "dropcache_ctl.sh"), (1000000000, 1000000000))
         folder = J(root, where)
         os.makedirs(folder, exist_ok=True)
         open(J(folder, "dropcache_ctl.sh"), "w").write(stub)
@@ -1221,7 +1291,7 @@ def package_tests():
         if args != sorted(["start plus", "start", "stop", "report", "uninstall"]):
             wrong.append(f"{where}: {args}")
         shutil.rmtree(root, ignore_errors=True)
-    check("P6 launchers find the folder in Download, one level deeper, at the top of the storage, or renamed",
+    check("P6 launchers find the newest copy anywhere on the storage outside Android/",
           not wrong, f"wrong={wrong}")
     crlf = [f"{p}/{n}" for p in PACKAGES for n in names
             if not n.endswith(".dex") and b"\r" in open(J(PACKAGES[p], n), "rb").read()]
