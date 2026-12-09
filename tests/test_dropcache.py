@@ -870,12 +870,12 @@ class Device:
     and an empty install directory. The background script runs for real here (real sleep
     and clock) and watches an app that does not exist, so it just idles."""
 
-    def __init__(self, shell, conf=None, boot=None):
+    def __init__(self, shell, conf=None, boot=None, overrides=None):
         self.wd = tempfile.mkdtemp(prefix="ddctl_")
         self.user = J(self.wd, "user")
         os.makedirs(self.user)
         os.makedirs(J(self.wd, "proc"))
-        instrument(PACKAGES[PKG], self.user, overrides={"APPS": "no.such.app.here"},
+        instrument(PACKAGES[PKG], self.user, overrides={"APPS": "no.such.app.here", **(overrides or {})},
                    keep=("nap", "drop", "stamp", "findapp", "now"))
         with open(J(self.wd, "meminfo"), "w") as f:
             f.write("MemTotal:       15621188 kB\nMemFree:         3000000 kB\n")
@@ -1072,7 +1072,9 @@ def control_tests(shell):
     tmpbin = tempfile.mkdtemp(prefix="ddap_")
     with open(J(tmpbin, "app_process"), "w") as f:
         f.write('#!/bin/sh\necho "$*" > "$SIMDIR/picker_arg"\n'
-                'printf "# a note\\n%s\\n" "$PICKER_ANSWER"\n')
+                'printf "# a note\\n"\n'
+                '[ "$PICKER_ANSWER" = HANG ] && exec sleep 60\n'
+                'printf "%s\\n" "$PICKER_ANSWER"\n')
     os.chmod(J(tmpbin, "app_process"), 0o755)
 
     def start(d, answer, window=True):
@@ -1135,7 +1137,32 @@ def control_tests(shell):
           and f"running (pid {d.pid()}), plus" in d.status() and "Watching" not in d.status(),
           f"rc={r.returncode} boot={read(d.boot)!r} status={d.status().splitlines()[1:2]}")
     d.close()
+
+    # C10h the window program failed on the device (as on an Android 15 handheld): it answers
+    # ERROR, the script starts anyway, and what the window said goes into the log
+    d = Device(shell)
+    os.makedirs(J(d.wd, "data_data", "com.example.game"))
+    r = start(d, "ERROR")
+    log = d.f("dropcache_log.txt")
+    check("C10h window answers ERROR: started anyway, app list written, the window's notes in the log" + sfx,
+          r.returncode == 0 and d.pid() and f"running (pid {d.pid()}), plus" in d.status()
+          and os.path.exists(J(d.user, "dropcache_apps.txt")) and "no window (ERROR)" in log and "  a note" in log,
+          f"rc={r.returncode} status={d.status().splitlines()[1:2]} log={log[-200:]!r}")
+    d.close()
+
+    # C10i a window that never answers is stopped after PICKER_WAIT seconds, then it starts anyway
+    d = Device(shell, overrides={"PICKER_WAIT": "2"})
+    t = time.time()
+    r = start(d, "HANG")
+    took = time.time() - t
+    check("C10i window that hangs: stopped after PICKER_WAIT, started anyway" + sfx,
+          r.returncode == 0 and took < 20 and d.pid() and "no window (no answer)" in d.f("dropcache_log.txt"),
+          f"rc={r.returncode} took={took:.1f}s status={d.status().splitlines()[1:2]}")
+    d.close()
     shutil.rmtree(tmpbin, ignore_errors=True)
+
+
+FIND_CTL = 'sh "$(find /sdcard/Download/ /sdcard/ -maxdepth 3 -name dropcache_ctl.sh 2>/dev/null | head -n 1)"'
 
 
 def package_tests():
@@ -1166,12 +1193,36 @@ def package_tests():
         lines = read(J(base, n)).splitlines()
         cmds = [l for l in lines if l and not l.startswith("#")]
         # one command line, well under the 200 characters the runner was seen to handle,
-        # nothing in the comment that a shell could act on, ctl path spelled right
-        if (len(cmds) != 1 or max(map(len, lines)) > 120 or any(c in l for l in lines if l.startswith("#") for c in "<>&|;$`")
-                or not cmds[0].startswith("sh /sdcard/Download/AYNRAMSCRIPT/dropcache_ctl.sh ") or not cmds[0].endswith(" > /dev/null 2>&1 &")):
+        # nothing in the comment that a shell could act on, the same search for the folder
+        if (len(cmds) != 1 or max(map(len, lines)) > 140 or any(c in l for l in lines if l.startswith("#") for c in "<>&|;$`")
+                or not cmds[0].startswith(FIND_CTL + " ") or not cmds[0].endswith(" > /dev/null 2>&1 &")):
             bad.append(n)
     check("P3 launchers: 5 files, each one short command line that calls dropcache_ctl.sh in the background",
           len(launchers) == 5 and not bad, f"launchers={len(launchers)} bad={bad}")
+
+    # P6 the launchers find the folder where it ended up: in Download as it should be, one level
+    # deeper (a zip unpacked into its own folder), at the top of the storage, or renamed
+    stub = '#!/bin/sh\necho "$0 $*" >> "$(dirname "$0")/called"\n'
+    wrong = []
+    for where in ("Download/AYNRAMSCRIPT", "Download/AynRamScript-16gb/AYNRAMSCRIPT", "AYNRAMSCRIPT",
+                  "Download/AYNRAMSCRIPT (1)"):
+        root = tempfile.mkdtemp(prefix="ddsd_")
+        os.makedirs(J(root, "Download", "Other"))
+        os.makedirs(J(root, "Android", "data", "some.app", "files"))
+        folder = J(root, where)
+        os.makedirs(folder, exist_ok=True)
+        open(J(folder, "dropcache_ctl.sh"), "w").write(stub)
+        for n in launchers:
+            cmd = [l for l in read(J(base, n)).splitlines() if l and not l.startswith("#")][0]
+            cmd = cmd.replace("/sdcard/", root + "/").replace(" &", "")
+            subprocess.run(["sh", "-c", cmd], timeout=20)
+        called = read(J(folder, "called")).split("\n") if os.path.exists(J(folder, "called")) else []
+        args = sorted(c.split("dropcache_ctl.sh ", 1)[1] for c in called if c)
+        if args != sorted(["start plus", "start", "stop", "report", "uninstall"]):
+            wrong.append(f"{where}: {args}")
+        shutil.rmtree(root, ignore_errors=True)
+    check("P6 launchers find the folder in Download, one level deeper, at the top of the storage, or renamed",
+          not wrong, f"wrong={wrong}")
     crlf = [f"{p}/{n}" for p in PACKAGES for n in names
             if not n.endswith(".dex") and b"\r" in open(J(PACKAGES[p], n), "rb").read()]
     check("P4 no text file in the packages has Windows line endings", not crlf, f"{crlf}")

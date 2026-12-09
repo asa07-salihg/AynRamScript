@@ -32,7 +32,7 @@ All four are the same script, only the numbers in `dropcache_tuning.sh` differ. 
 
 ## Install
 
-1. On the handheld, download the zip and unpack it into `Download`. You should end up with a folder named exactly `Download/AYNRAMSCRIPT`.
+1. On the handheld, download the zip and unpack it into `Download`. You should end up with a folder `Download/AYNRAMSCRIPT`. If it lands one folder deeper (some file managers add one when unzipping), at the top of the internal storage or under another name, the files still find it (8.6 and later). Keep only one copy of the folder: with two, the first one found is used.
 2. Open **Settings → Handheld Settings → Run script as Root** (called Odin Settings or Thor Settings on some firmware, and under **Advanced** on Retroid) and pick `Download/AYNRAMSCRIPT/dropcache_run_plus.sh`.
 3. A window opens with the apps on your handheld. Tick the ones you play with (DroidDeck is ticked already), switch **Autostart** on if it should start by itself after every reboot, and press **Start**.
 4. Play. Without autostart, do step 2 again after a reboot.
@@ -91,7 +91,7 @@ One device so far: an AYN Thor Max (16 GB, Android 13, firmware `Thor_V1.0.0.377
 
 This is the longest logged session. The game and the system climb to 14.5 of the 16 GB while the script keeps cutting the file cache back, and nothing gets closed. The dashed line is where the same game used to get closed without the script: at about 11 GB in use, as read off the RAM display in AYN's own panel. Every logged session is charted in [research/FINDINGS.md](research/FINDINGS.md).
 
-Besides that, a user has reported a 12 GB model working, with 8.2 and 8.3 as well. Other AYN models and the 8 GB limits have not been tried. Plus in the Normal zone (new in 8.2) has been checked on the Thor Max, where it switched 3 GB on for the GPU, measured with a synthetic GPU-like load, and played in one short session of UNBEATABLE (about 8 minutes, the first start included). Nothing was closed, and the RAM moved to Normal was in use. Giving it back (new in 8.3) was checked on the Thor Max too: about 30 seconds after DroidDeck was closed, 22 of the 24 blocks went back to Movable. A test script run after a game got the same 22, against 3 without freeing memory first.
+Besides that, a user has reported a 12 GB model working, with 8.2 and 8.3 as well. On an Odin 3 (16 GB, Android 15) users' reports show the script running and dropping the cache, but Android refuses the start window there, so 8.6 starts without it; that device has no parked RAM, so plus has nothing to switch on. Whether the limits fit the Odin 3 is not known yet. Other AYN models and the 8 GB limits have not been tried. Plus in the Normal zone (new in 8.2) has been checked on the Thor Max, where it switched 3 GB on for the GPU, measured with a synthetic GPU-like load, and played in one short session of UNBEATABLE (about 8 minutes, the first start included). Nothing was closed, and the RAM moved to Normal was in use. Giving it back (new in 8.3) was checked on the Thor Max too: about 30 seconds after DroidDeck was closed, 22 of the 24 blocks went back to Movable. A test script run after a game got the same 22, against 3 without freeing memory first.
 
 <p align="center"><img src="research/charts/normal_zone_v82.svg" alt="In a game the Normal zone, the RAM the GPU can use, is 13.9 GB with plus instead of 10.9 GB, and more than 10.9 GB of it was in use" width="100%"></p>
 
@@ -138,7 +138,7 @@ The file is read as plain `KEY=VALUE` lines and is never run as a script. A line
 
 | Problem | What to do |
 |---|---|
-| No `dropcache_status.txt` appears | The folder is not at `Download/AYNRAMSCRIPT`, or one of the three files that are the script itself was picked. |
+| No `dropcache_status.txt` appears | The folder is more than two folders deep in `Download` or on the storage (put it at `Download/AYNRAMSCRIPT`), or one of the files that are the script itself was picked. |
 | Status says `start failed: could not copy the script` | The folder is incomplete. Unpack the zip again. |
 | Log says `note: these limits are for ...` | The package does not match the device's RAM. Take the one it names, or auto. |
 | Stutter | After a drop the game reads some files again, which can be felt. Compare with a session after `dropcache_stop.sh`. |

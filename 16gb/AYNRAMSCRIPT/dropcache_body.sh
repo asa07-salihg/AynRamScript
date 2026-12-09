@@ -23,7 +23,7 @@
 #   In this file:  1 paths   2 helpers   3 reading the system   4 settings
 #                  5 the decision   6 acting   7 the main loop
 
-VERSION=8.5
+VERSION=8.6
 umask 022                         # the log has to be readable over adb
 
 # ---- 1. Paths -------------------------------------------------------------------------

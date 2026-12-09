@@ -1,2 +1,2 @@
 # AYNRAMSCRIPT: start plus (cache control and parked RAM switched on). Recommended.
-sh /sdcard/Download/AYNRAMSCRIPT/dropcache_ctl.sh start plus > /dev/null 2>&1 &
+sh "$(find /sdcard/Download/ /sdcard/ -maxdepth 3 -name dropcache_ctl.sh 2>/dev/null | head -n 1)" start plus > /dev/null 2>&1 &

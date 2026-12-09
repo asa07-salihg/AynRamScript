@@ -7,6 +7,7 @@
 // argument. It answers and exits:
 //   AUTOSTART on|off, then APPS pkg,pkg,...   after Start
 //   CANCEL                                    after Cancel, Back, or 3 minutes without an answer
+//   ERROR                                     when no window could be shown, or the program failed
 // Lines starting with "# " say what happened along the way.
 //
 // A process started this way is not an app, and a few things Android does for apps have to
@@ -54,6 +55,7 @@ object Picker {
     private lateinit var wm: WindowManager
     private var root: View? = null
     private var done = false
+    @Volatile private var windowUp = false
 
     private fun note(text: String) {
         println("# $text")
@@ -65,6 +67,7 @@ object Picker {
         t.stackTrace.take(20).forEach { note("  at $it") }
     }
 
+    @Synchronized
     private fun finish(line: String) {
         if (done) return
         done = true
@@ -111,10 +114,16 @@ object Picker {
     fun main(args: Array<String>) {
         Thread.setDefaultUncaughtExceptionHandler { _, t ->
             trace("crash", t)
-            println("CANCEL")
+            println("ERROR")
             System.out.flush()
             exitProcess(1)
         }
+        // Started first, so that a step that hangs before the window is up is stopped too.
+        Thread {
+            Thread.sleep(180_000)
+            note(if (windowUp) "no answer in 3 minutes" else "the window did not come up in 3 minutes")
+            finish(if (windowUp) "CANCEL" else "ERROR")
+        }.apply { isDaemon = true }.start()
         val ticked = LinkedHashSet<String>()
         args.getOrNull(0)?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }?.let { ticked.addAll(it) }
         val autostartAtStart = args.getOrNull(1) == "on"
@@ -319,6 +328,7 @@ object Picker {
             if (root != null && dim.hasWindowFocus()) {
                 note("window type ${types[next - 1]} has focus, staying with it")
                 rows.getChildAt(0)?.requestFocus()
+                windowUp = true
                 note("waiting for an answer")
                 return@Runnable
             }
@@ -342,7 +352,7 @@ object Picker {
             }
             note("no type got focus; showing the first one that worked without focus")
             if (firstShown < 0) {
-                finish("CANCEL")
+                finish("ERROR")
                 return@Runnable
             }
             try {
@@ -350,14 +360,13 @@ object Picker {
                 root = dim
             } catch (t: Throwable) {
                 trace("show", t)
-                finish("CANCEL")
+                finish("ERROR")
             }
+            windowUp = true
             note("waiting for an answer")
         }
         wm = sys.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         tryNext.run()
-
-        handler.postDelayed({ finish("CANCEL") }, 180_000)
         Looper.loop()
     }
 }

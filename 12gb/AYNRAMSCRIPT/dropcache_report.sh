@@ -1,2 +1,2 @@
 # AYNRAMSCRIPT: write dropcache_report.txt (state, device, settings, full log) into this folder.
-sh /sdcard/Download/AYNRAMSCRIPT/dropcache_ctl.sh report > /dev/null 2>&1 &
+sh "$(find /sdcard/Download/ /sdcard/ -maxdepth 3 -name dropcache_ctl.sh 2>/dev/null | head -n 1)" report > /dev/null 2>&1 &

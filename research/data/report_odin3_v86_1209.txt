@@ -1,0 +1,119 @@
+AYNRAMSCRIPT report, 2026-12-09 00:45:03
+
+== state
+running (pid 710)
+last start: plus
+autostart: off
+installed: VERSION=8.6 TUNING=16gb
+
+== device
+ro.product.manufacturer=ayn
+ro.product.model=Odin3
+ro.product.device=sun
+ro.build.display.id=Odin3_V1.0.0.187_20260616_193307_user
+ro.build.version.release=15
+ro.soc.model=CQ8725S
+
+== memory
+MemTotal:       15500028 kB
+MemFree:          246900 kB
+MemAvailable:    3257856 kB
+Cached:          6722648 kB
+SwapCached:         3324 kB
+Active(file):    1197732 kB
+Inactive(file):  1689992 kB
+SwapTotal:       6291452 kB
+SwapFree:        5397988 kB
+some avg10=0.00 avg60=0.00 avg300=0.00 total=1440531
+full avg10=0.00 avg60=0.00 avg300=0.00 total=1133931
+memory blocks: 126, offline: 0
+
+== zones and watermarks (what lmkd compares free memory with)
+Node 0, zone    DMA32
+  pages free     0
+        min      0
+        low      0
+        high     0
+        present  0
+        managed  0
+        protection: (0, 0, 0, 0, 0)
+Node 0, zone   Normal
+  pages free     61469
+        min      2896
+        low      12971
+        high     23046
+        present  4098653
+        managed  3875007
+        protection: (0, 0, 0, 0, 0)
+      nr_free_cma  2183
+Node 0, zone  Movable
+  pages free     0
+        min      32
+        low      32
+        high     32
+        present  0
+        managed  0
+        protection: (0, 0, 0, 0, 0)
+Node 0, zone  NoSplit
+  pages free     0
+        min      32
+        low      32
+        high     32
+        present  0
+        managed  0
+        protection: (0, 0, 0, 0, 0)
+Node 0, zone  NoMerge
+  pages free     0
+        min      32
+        low      32
+        high     32
+        present  0
+        managed  0
+        protection: (0, 0, 0, 0, 0)
+watermark_scale_factor=26 min_free_kbytes=11584
+-- vendor lmkd settings
+Name="ro.lmk.enable_userspace_lmk"        Value="true"
+Name="ro.lmk.kill_heaviest_task_dup"      Value="true"
+Name="ro.lmk.enable_preferred_apps"       Value="true"
+Name="ro.lmk.kill_timeout_ms_dup"         Value="100"
+Name="ro.lmk.thrashing_threshold"         Value="30"
+Name="ro.lmk.thrashing_decay"             Value="5"
+Name="ro.lmk.nstrat_low_swap"             Value="10"
+Name="ro.lmk.nstrat_psi_partial_ms"       Value="70"
+Name="ro.lmk.nstrat_psi_complete_ms"      Value="70"
+Name="ro.lmk.psi_scrit_complete_stall_ms" Value="400"
+Name="ro.lmk.nstrat_wmark_boost_factor"   Value="1"
+Name="ro.lmk.cache_percent"               Value="10"
+
+== dropcache.conf
+(none, defaults in use)
+
+== why Android last closed the watched apps
+-- com.droiddeck.launcher
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 2026-12-09 00:35:51.812
+
+== log
+12-09 00:44:25 no window (ERROR), starting without it. What the window said:
+12-09 00:44:25   fonts loaded
+12-09 00:44:25   settings provider true
+12-09 00:44:25   context android
+12-09 00:44:25   57 apps
+12-09 00:44:25   building the window
+12-09 00:44:25   search bar ok
+12-09 00:44:25   list ok
+12-09 00:44:25   views ready
+12-09 00:44:25   window type 2017 refused: java.lang.IllegalStateException: Unknown pid=552 uid=0
+12-09 00:44:25   window type 2020 refused: java.lang.IllegalStateException: Unknown pid=552 uid=0
+12-09 00:44:25   window type 2008 refused: java.lang.IllegalStateException: Unknown pid=552 uid=0
+12-09 00:44:25   window type 2003 refused: java.lang.IllegalStateException: Unknown pid=552 uid=0
+12-09 00:44:25   window type 2010 refused: java.lang.IllegalStateException: Unknown pid=552 uid=0
+12-09 00:44:25   window type 2009 refused: java.lang.IllegalStateException: Unknown pid=552 uid=0
+12-09 00:44:25   window type 2014 refused: java.lang.IllegalStateException: Unknown pid=552 uid=0
+12-09 00:44:25   window type 2024 refused: java.lang.IllegalStateException: Unknown pid=552 uid=0
+12-09 00:44:25   window type 2002 refused: java.lang.IllegalStateException: Unknown pid=552 uid=0
+12-09 00:44:25   window type 2007 refused: java.lang.IllegalStateException: Unknown pid=552 uid=0
+12-09 00:44:25   no type got focus; showing the first one that worked without focus
+12-09 00:44:25 start v8.6 16gb plus=1 zone=normal restore=1 uid=0 pid=710 sh=@(#)MIRBSD KSH R59 2020/10/31 Android offline_blocks=0
+12-09 00:44:25 ram 15500028kB limits 16gb high 2621440 cap 786432 low 1048576/131072 floor 393216/65536 apps com.droiddeck.launcher
+12-09 00:44:25 lmkd line 92184kB = boost 1 x (high 23046 + protection 0 pages), free outside Movable 160456kB

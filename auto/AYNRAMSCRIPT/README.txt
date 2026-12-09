@@ -1,7 +1,7 @@
 AYNRAMSCRIPT
 
-1. This folder has to be at   Download/AYNRAMSCRIPT   on the handheld's internal storage,
-   with exactly that name.
+1. Put this folder at   Download/AYNRAMSCRIPT   on the handheld's internal storage. One
+   folder deeper or at the top of the storage works too. Keep only one copy of it.
 2. Open Settings > Handheld Settings > Run script as Root
    (the menu is called Odin Settings or Thor Settings on some firmware, and it is
    under Advanced on Retroid).

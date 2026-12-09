@@ -29,6 +29,7 @@ STATUS=$HERE/dropcache_status.txt
 REPORT=$HERE/dropcache_report.txt
 APPSF=$HERE/dropcache_apps.txt
 PICKER=dropcache_picker.dex       # the app window, a small Kotlin program run with app_process
+PICKER_WAIT=200                   # seconds after which a window that never answers is stopped
 PKGDIR=/data/data                 # one folder per installed app, if 'pm' cannot be used
 
 log() { echo "$(date '+%m-%d %T') $*" >> "$LOG"; }
@@ -275,6 +276,7 @@ set_conf() {
 # The window: the apps on the handheld with the watched ones ticked, and the autostart
 # switch. Start writes both into dropcache.conf. -> 0 after Start, 1 after Cancel (or when
 # it can't go on; $why_not says why), 2 when the window can't be shown on this device.
+# Then the window's own notes go into the log, so a report shows why.
 show_window() {
   why_not=
   if pidof aynramscript_picker > /dev/null 2>&1; then
@@ -286,14 +288,20 @@ show_window() {
   watched_apps
   auto=$(conf_value AUTOSTART)
   case $auto in on|off) ;; *) auto=$(autostart_state) ;; esac
-  output=$(CLASSPATH="$DIR/$PICKER" app_process /system/bin --nice-name=aynramscript_picker Picker \
-           "$watched" "$auto" 2>/dev/null | tr -d '\r' | grep -v '^# ')
-  answer=$(printf '%s\n' "$output" | tail -n 1)
+  limit=
+  command -v timeout > /dev/null 2>&1 && limit="timeout $PICKER_WAIT"
+  output=$(CLASSPATH="$DIR/$PICKER" $limit app_process /system/bin --nice-name=aynramscript_picker Picker \
+           "$watched" "$auto" 2>/dev/null | tr -d '\r')
+  answer=$(printf '%s\n' "$output" | grep -v '^# ' | tail -n 1)
   case $answer in
     CANCEL) return 1 ;;
     APPS|"APPS "*) ;;
-    *) return 2 ;;
+    *)
+      log "no window (${answer:-no answer}), starting without it. What the window said:"
+      printf '%s\n' "$output" | sed -n 's/^# /  /p' | head -n 40 | while IFS= read -r line; do log "$line"; done
+      return 2 ;;
   esac
+  output=$(printf '%s\n' "$output" | grep -v '^# ')
   picked=${answer#APPS}; picked=${picked# }
   picked_auto=$(printf '%s\n' "$output" | sed -n 's/^AUTOSTART //p' | tail -n 1)
   case $picked in
