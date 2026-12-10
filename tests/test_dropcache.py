@@ -1121,7 +1121,7 @@ def control_tests(shell):
     r = start(d, "APPS com.winlator,com.droiddeck.launcher")
     check("C10 window, no dropcache.conf yet: written with the ticked apps, DroidDeck ticked at first, started" + sfx,
           r.returncode == 0 and uconf(d) == "APPS=com.winlator,com.droiddeck.launcher\n"
-          and d.f("picker_arg").strip().endswith("Picker com.droiddeck.launcher off") and d.f("dropcache_picker.dex") == "dex\n035\n"
+          and d.f("picker_arg").strip().endswith("Picker com.droiddeck.launcher off  plus") and d.f("dropcache_picker.dex") == "dex\n035\n"
           and d.pid() and f"running (pid {d.pid()}), plus. Watching com.winlator com.droiddeck.launcher, autostart off" in d.status()
           and d.f("dropcache.conf") == uconf(d) and not r.stderr.strip(),
           f"rc={r.returncode} conf={uconf(d)!r} arg={d.f('picker_arg').strip()[-40:]} status={d.status().splitlines()[1:2]} err={r.stderr.strip()[:60]}")
@@ -1131,19 +1131,19 @@ def control_tests(shell):
     r = start(d, "APPS a.b")
     pid1 = d.pid()
     check("C10b existing dropcache.conf: its apps are ticked; the APPS line is replaced, other lines stay" + sfx,
-          r.returncode == 0 and d.f("picker_arg").strip().endswith("Picker old.app,other.app off")
+          r.returncode == 0 and d.f("picker_arg").strip().endswith("Picker old.app,other.app off  plus")
           and uconf(d) == "# my settings\nLOW_MB=2000\nAPPS=a.b\n" and pid1,
           f"arg={d.f('picker_arg').strip()[-40:]} conf={uconf(d)!r}")
     r = start(d, "CANCEL")
     check("C10c Cancel: nothing changes, the running copy stays" + sfx,
           r.returncode == 0 and uconf(d) == "# my settings\nLOW_MB=2000\nAPPS=a.b\n" and d.pid() == pid1
-          and f"window closed, nothing changed. Still running (pid {pid1}), plus. Watching a.b, autostart off" in d.status(),
+          and f"menu closed, nothing changed. Still running (pid {pid1}), plus. Watching a.b, autostart off" in d.status(),
           f"pid={pid1}->{d.pid()} status={d.status().splitlines()[1:2]}")
     marker = J(d.wd, "picked_marker")
     r = start(d, f"APPS a.b;touch {marker}")
     check("C10d an answer that is not package names: refused, nothing written, run or restarted" + sfx,
           uconf(d).endswith("APPS=a.b\n") and not os.path.exists(marker) and d.pid() == pid1
-          and "start failed: the window gave back" in d.status(), f"status={d.status().splitlines()[1:2]}")
+          and "start failed: the menu gave back" in d.status(), f"status={d.status().splitlines()[1:2]}")
     r = start(d, "APPS")
     pid2 = d.pid()
     check("C10e nothing ticked: the APPS line goes, so the default applies; restarted" + sfx,
@@ -1157,7 +1157,7 @@ def control_tests(shell):
     r2 = start(d, "AUTOSTART off\nAPPS com.winlator")
     check("C10f the autostart switch: on goes into dropcache.conf and adds the boot line, off takes it out" + sfx,
           r.returncode == 0 and r2.returncode == 0 and on_conf == "APPS=com.winlator\nAUTOSTART=on\n"
-          and "dropcache_body.sh plus" in on_boot and d.f("picker_arg").strip().endswith("Picker com.winlator on")
+          and "dropcache_body.sh plus" in on_boot and d.f("picker_arg").strip().endswith("Picker com.winlator on plus plus")
           and uconf(d) == "APPS=com.winlator\nAUTOSTART=off\n" and "dropcache_body" not in read(d.boot)
           and "autostart off" in d.status(),
           f"conf on={on_conf!r} boot on={on_boot!r} conf off={uconf(d)!r} boot off={read(d.boot)!r}")
@@ -1179,7 +1179,7 @@ def control_tests(shell):
     log = d.f("dropcache_log.txt")
     check("C10h window answers ERROR: started anyway, app list written, the window's notes in the log" + sfx,
           r.returncode == 0 and d.pid() and f"running (pid {d.pid()}), plus" in d.status()
-          and os.path.exists(J(d.user, "dropcache_apps.txt")) and "no window (ERROR)" in log and "  a note" in log,
+          and os.path.exists(J(d.user, "dropcache_apps.txt")) and "no menu (ERROR)" in log and "  a note" in log,
           f"rc={r.returncode} status={d.status().splitlines()[1:2]} log={log[-200:]!r}")
     d.close()
 
@@ -1189,7 +1189,7 @@ def control_tests(shell):
     r = start(d, "HANG")
     took = time.time() - t
     check("C10i window that hangs: stopped after PICKER_WAIT, started anyway" + sfx,
-          r.returncode == 0 and took < 20 and d.pid() and "no window (no answer)" in d.f("dropcache_log.txt"),
+          r.returncode == 0 and took < 20 and d.pid() and "no menu (no answer)" in d.f("dropcache_log.txt"),
           f"rc={r.returncode} took={took:.1f}s status={d.status().splitlines()[1:2]}")
     d.close()
 
@@ -1220,8 +1220,220 @@ def control_tests(shell):
     r = start(d, "CANCEL")
     check("C11b only older copies elsewhere: this one starts; Cancel says it is not running" + sfx,
           not os.path.exists(J(d.wd, "newer_called"))
-          and "window closed, nothing changed. Not running: press Start to start it." in d.status(),
+          and "menu closed, nothing changed. Not running: press Start to start it." in d.status(),
           f"status={d.status().splitlines()[1:2]}")
+    d.close()
+    shutil.rmtree(tmpbin, ignore_errors=True)
+    control_nowindow(shell, sfx)
+    control_notify(shell, sfx)
+
+
+def control_nowindow(shell, sfx):
+    # C12 WINDOW=off in dropcache.conf: no window, the apps set there are watched, the conf
+    # stays as it is, and the status line lists them as after the window
+    tmpbin = tempfile.mkdtemp(prefix="ddnw_")
+    with open(J(tmpbin, "app_process"), "w") as f:
+        f.write('#!/bin/sh\necho "$*" > "$SIMDIR/picker_arg"\nprintf "APPS x.y\\n"\n')
+    os.chmod(J(tmpbin, "app_process"), 0o755)
+    def run(d, *args):
+        open(J(d.user, "dropcache_picker.dex"), "w").write("dex\n035\n")
+        env = dict(d.env, PATH=tmpbin + os.pathsep + d.env["PATH"])
+        return subprocess.run([d.sh, J(d.user, "dropcache_ctl.sh"), "start", *args], env=env,
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=90)
+    conf = "APPS=a.b,c.d\nAUTOSTART=off\nWINDOW=off\n"
+    d = Device(shell, conf=conf)
+    r = run(d, "plus")
+    check("C12 WINDOW=off: no window, the apps from dropcache.conf, conf unchanged, status lists them" + sfx,
+          r.returncode == 0 and not os.path.exists(J(d.wd, "picker_arg")) and d.pid()
+          and read(J(d.user, "dropcache.conf")) == conf
+          and f"running (pid {d.pid()}), plus. Watching a.b c.d, autostart off" in d.status()
+          and "ignored" not in d.f("dropcache_log.txt")
+          and not r.stderr.strip(),
+          f"rc={r.returncode} picker={os.path.exists(J(d.wd, 'picker_arg'))} status={d.status().splitlines()[1:2]} err={r.stderr.strip()[:60]}")
+    d.close()
+    # C12b "start plus nowindow" (for another app that starts the script): the same, and
+    # "start nowindow" alone starts basic
+    d = Device(shell, conf="APPS=a.b\n")
+    r = run(d, "plus", "nowindow")
+    ok1 = (r.returncode == 0 and not os.path.exists(J(d.wd, "picker_arg"))
+           and f"running (pid {d.pid()}), plus. Watching a.b, autostart off" in d.status())
+    r = run(d, "nowindow")
+    ok2 = (r.returncode == 0 and not os.path.exists(J(d.wd, "picker_arg"))
+           and f"running (pid {d.pid()}), basic. Watching a.b, autostart off" in d.status())
+    check("C12b start plus nowindow / start nowindow: no window, plus or basic" + sfx,
+          ok1 and ok2 and not r.stderr.strip(), f"ok1={ok1} ok2={ok2} status={d.status().splitlines()[1:2]}")
+    d.close()
+    # C12c WINDOW=on (or no line): the window still opens
+    d = Device(shell, conf="APPS=a.b\nWINDOW=on\n")
+    r = run(d, "plus")
+    check("C12c WINDOW=on: the window opens as before" + sfx,
+          r.returncode == 0 and os.path.exists(J(d.wd, "picker_arg")) and "Watching x.y" in d.status(),
+          f"picker={os.path.exists(J(d.wd, 'picker_arg'))} status={d.status().splitlines()[1:2]}")
+    d.close()
+    shutil.rmtree(tmpbin, ignore_errors=True)
+
+
+
+def control_notify(shell, sfx):
+    """The dot and Stop in the window, and the notification: posted when the script starts,
+    a tap (reason 1 in Android's event log) opens the window, a swipe (reason 2) stops it."""
+    tmpbin = tempfile.mkdtemp(prefix="ddnt_")
+    with open(J(tmpbin, "app_process"), "w") as f:     # the window: answers what picker_answer says
+        f.write('#!/bin/sh\necho "$*" >> "$SIMDIR/picker_args"\n'
+                'cat "$SIMDIR/picker_answer"\n')
+    os.chmod(J(tmpbin, "app_process"), 0o755)
+    def env_of(d):
+        return dict(d.env, PATH=tmpbin + os.pathsep + d.env["PATH"], SIMNOTE="1")
+    def start(d, answer, *args):
+        open(J(d.user, "dropcache_picker.dex"), "w").write("dex\n035\n")
+        open(J(d.wd, "picker_answer"), "w").write(answer + "\n")
+        return subprocess.run([d.sh, J(d.user, "dropcache_ctl.sh"), "start", "plus", *args], env=env_of(d),
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=90)
+    def wait_for(test, seconds=8):
+        end = time.time() + seconds
+        while time.time() < end:
+            if test():
+                return True
+            time.sleep(0.2)
+        return test()
+    def event(d, reason):
+        with open(J(d.wd, "note_events"), "a") as f:
+            f.write(f"12-10 05:19:48.303  2202  2202 I notification_canceled: [0|android|7008|null|1000,{reason},4289,4289,3447,3,4,NULL]\n")
+    calls = lambda d: d.f("note_calls").split("\n")
+    args = lambda d: [l.strip() for l in d.f("picker_args").strip().splitlines()]
+
+    # C13 the window gets how the script runs (the dot), and Stop in it stops the script
+    d = Device(shell)
+    r = start(d, "APPS a.b")
+    pid1 = d.pid()
+    r2 = start(d, "STOP")
+    a = args(d)
+    check("C13 window: nothing running = no state, running = plus; Stop stops it" + sfx,
+          r.returncode == 0 and pid1 and a[0].endswith("Picker com.droiddeck.launcher off  plus")
+          and a[1].endswith("Picker a.b off plus plus") and r2.returncode == 0 and not d.pid()
+          and "stopped. Tap the notification to start again." in d.status(),
+          f"args={a} pid={d.pid()} status={d.status().splitlines()[1:2]}")
+    d.close()
+
+    # C14 the notification is posted at the start; a swipe stops the script at once (the
+    # 30 s sleep is cut short) and the status file says why
+    d = Device(shell)
+    start(d, "APPS a.b")
+    posted = wait_for(lambda: "post plus" in calls(d))
+    time.sleep(1)                                 # the watcher is reading the log by now
+    t0 = time.time()
+    event(d, 2)
+    gone = wait_for(lambda: not d.pid(), 10)
+    took = time.time() - t0
+    check("C14 notification: posted at the start; a swipe stops the script within seconds, status says so" + sfx,
+          posted and gone and took < 6 and "closed (notification swiped away)" in d.f("dropcache_log.txt")
+          and "closed (notification swiped away)" in d.status(),
+          f"posted={posted} gone={gone} took={took:.1f}s calls={calls(d)} status={d.status().splitlines()[1:2]}")
+    d.close()
+
+    # C14b a tap opens the window (with the running state); Cancel leaves the script running
+    # and puts the notification back; another app's notification in the log changes nothing
+    d = Device(shell)
+    start(d, "APPS a.b")
+    pid1 = d.pid()
+    wait_for(lambda: "post plus" in calls(d))
+    open(J(d.wd, "picker_answer"), "w").write("CANCEL\n")
+    with open(J(d.wd, "note_events"), "a") as f:
+        f.write("12-10 05:19:48.303  2202  2202 I notification_canceled: [0|com.other|7008|null|10100,2,1,1,1,3,4,NULL]\n")
+    event(d, 1)
+    back = wait_for(lambda: calls(d).count("post plus") >= 2, 10)
+    check("C14b tap: the window opens with the state, Cancel keeps the script and the notification comes back" + sfx,
+          back and d.pid() == pid1 and len(args(d)) == 2 and args(d)[1].endswith("Picker a.b off plus plus"),
+          f"back={back} pid={pid1}->{d.pid()} args={args(d)} calls={calls(d)}")
+    # C14c a tap, then Stop in the window: stopped, the notification is removed
+    open(J(d.wd, "picker_answer"), "w").write("STOP\n")
+    event(d, 1)
+    stopped = wait_for(lambda: not d.pid(), 10)
+    check("C14c tap, then Stop: the script stops and its notification goes" + sfx,
+          stopped and calls(d)[-2:] == ["cancel", ""],
+          f"stopped={stopped} calls={calls(d)}")
+    d.close()
+
+    # C16 Stop in the window leaves a standby: the notification says off, the script is gone
+    def standby(d):
+        p = d.f("dropcache.standby").strip()
+        return bool(p) and os.path.exists(f"/proc/{p}") and "standby" in read(f"/proc/{p}/cmdline")
+    d = Device(shell)
+    start(d, "APPS a.b")
+    wait_for(lambda: "post plus" in calls(d))
+    time.sleep(1)
+    open(J(d.wd, "picker_answer"), "w").write("STOP\n")
+    event(d, 1)
+    ok = wait_for(lambda: not d.pid() and standby(d) and "post stopped" in calls(d), 12)
+    check("C16 tap, then Stop: the script stops, a standby shows the off notification" + sfx,
+          ok and "stopped. Tap the notification to start again." in d.status(),
+          f"pid={d.pid()} standby={standby(d)} calls={calls(d)} status={d.status().splitlines()[1:2]}")
+    # C16b a tap on the off notification, Cancel: still off, the notification comes back
+    time.sleep(1)
+    open(J(d.wd, "picker_answer"), "w").write("CANCEL\n")
+    event(d, 1)
+    ok = wait_for(lambda: calls(d).count("post stopped") >= 2, 10)
+    check("C16b off notification, tap, Cancel: still off, the standby stays, the notification comes back" + sfx,
+          ok and standby(d) and not d.pid() and args(d)[-1].endswith("Picker a.b off  plus"),
+          f"calls={calls(d)} standby={standby(d)} args={args(d)[-1:]}")
+    # C16c a tap on the off notification, Start: running again, the standby is gone
+    time.sleep(1)
+    open(J(d.wd, "picker_answer"), "w").write("APPS a.b\n")
+    event(d, 1)
+    ok = wait_for(lambda: d.pid() and not standby(d) and calls(d)[-2:] == ["post plus", ""], 15)
+    check("C16c off notification, tap, Start: running again, the standby has gone" + sfx,
+          ok, f"pid={d.pid()} standby={standby(d)} calls={calls(d)}")
+    # C16d Stop again, then a swipe on the off notification: nothing is left
+    time.sleep(1)
+    open(J(d.wd, "picker_answer"), "w").write("STOP\n")
+    event(d, 1)
+    wait_for(lambda: standby(d), 12)
+    time.sleep(1)
+    event(d, 2)
+    ok = wait_for(lambda: not standby(d) and not os.path.exists(J(d.wd, "dropcache.standby")), 10)
+    check("C16d off notification swiped away: the standby ends, nothing runs" + sfx,
+          ok and not d.pid() and calls(d)[-2:] == ["cancel", ""], f"standby={standby(d)} calls={calls(d)}")
+    # C16e the stop file while only the standby is there: it ends, status says stopped
+    open(J(d.wd, "picker_answer"), "w").write("APPS a.b\n")
+    start(d, "APPS a.b")
+    open(J(d.wd, "picker_answer"), "w").write("STOP\n")
+    start(d, "STOP")
+    wait_for(lambda: standby(d), 8)
+    r = d.ctl("stop")
+    check("C16e dropcache_stop.sh with only the standby left: it ends too" + sfx,
+          r.returncode == 0 and not standby(d) and d.status().splitlines()[1].endswith("stopped"),
+          f"standby={standby(d)} status={d.status().splitlines()[1:2]}")
+    d.close()
+
+    # C15 the Basic / Plus switch: MODE basic from plus's start file starts basic, and the
+    # window after that gets basic both as the state and for the switch
+    d = Device(shell)
+    r = start(d, "MODE basic\nAUTOSTART off\nAPPS a.b")
+    st1 = d.status().splitlines()[1]
+    r2 = start(d, "CANCEL")
+    check("C15 Basic / Plus switch: MODE basic starts basic; next time the switch and the dot say basic" + sfx,
+          r.returncode == 0 and f"running (pid {d.pid()}), basic. Watching a.b" in st1
+          and d.f("dropcache.mode").strip() == "basic" and args(d)[-1].endswith("Picker a.b off basic basic"),
+          f"status={st1} mode={d.f('dropcache.mode').strip()} args={args(d)}")
+    d.close()
+
+    # C14d NOTIFY=off: no notification, nothing watches the event log
+    d = Device(shell, conf="APPS=a.b\nNOTIFY=off\n")
+    start(d, "APPS a.b")
+    time.sleep(2)
+    check("C14d NOTIFY=off: no notification, no watcher" + sfx,
+          d.pid() and d.f("note_calls") == "" and not os.path.exists(J(d.wd, "note_events"))
+          and "ignored" not in d.f("dropcache_log.txt"),
+          f"calls={calls(d)} events={os.path.exists(J(d.wd, 'note_events'))}")
+    d.close()
+
+    # C14e notifications switched off by the user: at most 5 tries, the script keeps running
+    d = Device(shell, overrides={"IDLE_POLL": "1"})
+    open(J(d.wd, "note_blocked"), "w").write("")
+    start(d, "APPS a.b")
+    time.sleep(9)
+    check("C14e notification never shows: 5 tries, then it stops trying; the script runs on" + sfx,
+          d.pid() and calls(d).count("post plus") == 5, f"calls={calls(d)}")
     d.close()
     shutil.rmtree(tmpbin, ignore_errors=True)
 

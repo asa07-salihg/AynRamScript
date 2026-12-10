@@ -34,10 +34,22 @@ All four are the same script, only the numbers in `dropcache_tuning.sh` differ. 
 
 1. On the handheld, download the zip for your RAM and unpack it into `Download`. You should end up with a folder `Download/AYNRAMSCRIPT`. Anywhere else on the internal storage works too, except inside `Android`.
 2. Open **Settings → Handheld Settings → Run script as Root** (called Odin Settings or Thor Settings on some firmware, and under **Advanced** on Retroid).
-3. Pick **`dropcache_run_plus.sh`** in that folder. This is the **Start (menu)** file: a small window opens with the apps on your handheld.
+3. Pick **`dropcache_run_plus.sh`** in that folder. This is the **Start (menu)** file: a small menu opens with the apps on your handheld.
 4. Tick the apps you play with (DroidDeck is ticked already), switch **Autostart** on if it should start by itself after every reboot, and press **Start**. That's it, go and play.
 
-**To change the apps or autostart later, or to check that it is running:** pick `dropcache_run_plus.sh` again. The window shows what you picked last time. Press **Start** to save a change, or **Cancel** to leave everything as it is. Either way, `dropcache_status.txt` in the folder then says whether the script is running.
+While it runs you'll see a notification. **Tap it to open the menu**, or **swipe it away to close the script completely**. "Clear all" won't touch it. If you press **Stop** in the menu, the notification stays and says the script is off, so one tap starts it again.
+
+<p align="center">
+  <img src="artwork/notification_on.png" alt="The notification while the script runs: AynRamScript is on (plus). Tap for the menu. Swipe to close completely." width="49%">
+  <img src="artwork/notification_off.png" alt="After Stop in the menu: AynRamScript is off. Tap to start. Swipe to close completely." width="49%">
+</p>
+
+**To change your apps or autostart, or to see if it's running,** tap the notification or pick `dropcache_run_plus.sh` again. The dot next to the search bar shows **On** or **Off**. **Update** saves your changes, **Stop** stops the script, and **Cancel** leaves everything as it was.
+
+<p align="center">
+  <img src="artwork/menu_light.png" alt="The menu: a search bar, the On dot, the Autostart switch, the apps with tick boxes, the Basic / Plus switch, and Cancel, Stop and Update" width="49%">
+  <img src="artwork/menu_dark.png" alt="The same menu in dark mode, with the script off: the dot is red and the button says Start" width="49%">
+</p>
 
 Without autostart, pick `dropcache_run_plus.sh` again after a reboot.
 
@@ -62,15 +74,18 @@ Everything works the same way: open **Run script as Root**, pick one file from `
 | You want to | Pick this file |
 |---|---|
 | **Start (menu)**: also to change the apps or autostart, or to check that it is running | `dropcache_run_plus.sh` |
-| **Start (menu)** without switching the parked RAM on | `dropcache_run_basic.sh` |
+| **Start (menu)**, with the switch set to Basic (the parked RAM stays off) | `dropcache_run_basic.sh` |
 | Stop | `dropcache_stop.sh` |
 | Get a report to attach to an issue | `dropcache_report.sh` |
 | Remove it | `dropcache_uninstall.sh`, then delete the folder |
 
 - You will probably only ever need the first one. What plus adds is explained under [What it does](#what-it-does).
-- Both start files open the window first. **Start** saves your choice into `dropcache.conf` and starts the script, or restarts it if it is already running. **Cancel** (or B) changes nothing and only writes into `dropcache_status.txt` whether the script is running. Next time the window shows what you picked before. Nothing is installed for the window, and no permission is asked for.
-- If the window can't open on your firmware, the script starts without it and you get `dropcache_apps.txt` with the package names, for setting `APPS` by hand.
-- Autostart follows the way you last started, with or without plus. After a reboot it starts straight away, without the window.
+- Both start files open the menu, and so does tapping the notification. **Start** (**Update** while it runs) saves your choice to `dropcache.conf` and starts or restarts the script. **Stop** stops it, and the notification stays so you can start it again. **Cancel** (or B) changes nothing and only notes in `dropcache_status.txt` whether the script is running. The **Basic / Plus** switch sets how it runs. The menu remembers what you picked last time. Nothing gets installed for it and no permission is asked.
+- On a controller, **Start** is already selected when the menu opens, so just press A. The Start button does the same, B cancels, Y switches Basic / Plus and X switches Autostart. Pressing up at the top jumps to the buttons, and down at the bottom jumps back to the first app. The menu follows the system's dark mode.
+- The notification doesn't need an app either. The menu program posts it as Android's own system user, and the script checks Android's event log to tell a tap from a swipe. It uses no CPU while it waits. If you don't want it, put `NOTIFY=off` in `dropcache.conf` (8.8).
+- To skip the menu, put `WINDOW=off` in `dropcache.conf` (8.8). The start files then start right away with the apps and autostart you already saved. An app that starts the script itself can run `dropcache_ctl.sh start plus nowindow`.
+- If the menu can't open on your firmware, the script starts without it and you get `dropcache_apps.txt` with the package names, for setting `APPS` by hand.
+- Autostart follows the way you last started, with or without plus. After a reboot it starts right away, without the menu.
 - The report is written to `dropcache_report.txt`: state, device, settings, why Android last closed the app, and the full log.
 - `dropcache_body.sh`, `dropcache_ctl.sh`, `dropcache_tuning.sh` and `dropcache_picker.dex` are the script itself. Do not pick those.
 
@@ -121,6 +136,7 @@ Retroid handhelds have the same Run script as Root option (Settings → Handheld
 | `note: ...` | Something to act on, such as a package that does not match the device's RAM. |
 | `lmkd line ...` | The free-memory level under which the low memory killer may close apps on this device. Measured only. |
 | `<app> started (pid N): onlined N blocks as Normal ..., moved K from Movable to Normal ...` | What plus did, 128 MB per block: parked RAM switched on, and RAM moved from Movable to Normal. The same line starting with `back after N s` is plus running again after sleep. |
+| `closed (notification swiped away)` | The notification was swiped away, so the script closed (8.8). |
 | `<app> closed: put N blocks back in Movable (K refused), graphics pools A -> B MB` | The RAM given back after the app closed, and how much freed GPU memory the kernel held in its pools before and after it was asked to let go. `retry: put N more ...` means refused blocks came back later. |
 | `hb free ... filecache ... psi_full10 ...` | Once a minute: free memory, file cache, memory pressure, and two more measurements. |
 | `drop(cache)`, `drop(low)`, `drop(floor)` | The cache was dropped, by which rule, and what that freed. |
@@ -130,10 +146,10 @@ Retroid handhelds have the same Run script as Root option (Settings → Handheld
 <details>
 <summary><b>Settings</b></summary>
 
-`dropcache.conf` in the same folder holds the settings. The window makes it the first time you press Start; otherwise copy `dropcache.conf.example` to `dropcache.conf`. Remove the `#` in front of the line you want and start again with `dropcache_run_plus.sh` or `dropcache_run_basic.sh`. Delete `dropcache.conf` to go back to the defaults.
+`dropcache.conf` in the same folder holds the settings. The menu makes it the first time you press Start; otherwise copy `dropcache.conf.example` to `dropcache.conf`. Remove the `#` in front of the line you want and start again with `dropcache_run_plus.sh` or `dropcache_run_basic.sh`. Delete `dropcache.conf` to go back to the defaults.
 
 - `APPS` lists the apps to watch by package name, separated by commas. The default is DroidDeck (`com.droiddeck.launcher`), the only one tested. Any other app that runs your games goes here the same way; the window writes this line for you.
-- `AUTOSTART=on` or `off`: start by itself after every reboot. The window writes this line too.
+- `AUTOSTART=on` or `off`: start by itself after every reboot. The menu writes this line too.
 - `HIGH_MB`, `CAP_MB`, `LOW_MB`, `LOW_NEW_MB`, `FLOOR_MB`, `FLOOR_NEW_MB` override single limits.
 - `FAST_POLL=1` and `REREAD_MB=128` switch on two optional refinements that have only had one short session on a device.
 - `PLUS_ZONE=movable` makes plus work as up to 8.1: parked RAM is switched on in the Movable zone, which the GPU can't use, and nothing is moved.
@@ -179,7 +195,7 @@ The file is read as plain `KEY=VALUE` lines and is never run as a script. A line
 16gb/ 12gb/ 8gb/ auto/    the packages, each with an AYNRAMSCRIPT folder ready to copy to the device
 tests/                    behaviour tests for all packages
 research/                 real logs, charts and what they showed, a reading of lmkd's source, a memory model
-tools/                    sync_packages.sh, make_release.sh, build_picker.sh, and picker/ (the app window's source)
+tools/                    sync_packages.sh, make_release.sh, build_picker.sh, and picker/ (the source of the menu and the notification)
 ```
 
 | File in a package | Role |
@@ -187,7 +203,7 @@ tools/                    sync_packages.sh, make_release.sh, build_picker.sh, an
 | `dropcache_body.sh` | The background script: reads memory, decides, drops. Start reading here. |
 | `dropcache_tuning.sh` | Every number the script decides with. The one file that differs between the packages. |
 | `dropcache_ctl.sh` | Install, start, stop, report, app list, autostart, uninstall. Never touches memory. |
-| `dropcache_picker.dex` | The window that opens at the start, built from `tools/picker/Picker.kt` (Kotlin). `dropcache_ctl.sh` runs it as root with `app_process`, so it is not installed as an app. |
+| `dropcache_picker.dex` | The menu and the notification, built from `tools/picker/Picker.kt` and `Status.kt` (Kotlin). `dropcache_ctl.sh` runs it as root with `app_process`, so it is not installed as an app. |
 | the other `dropcache_*.sh` | The files the user picks: one command line each, calling `dropcache_ctl.sh`. |
 
 Run script as Root sends a file to AYN's root service one line at a time. Variables and the working directory do not carry over to the next line, and lines of 256 characters or more did not run correctly in testing. That is why each of those files is a single short line.
@@ -198,7 +214,7 @@ The tests run the real scripts under mksh, the shell Android uses, and play time
 python3 tests/test_dropcache.py
 ```
 
-Edit shared files in `16gb/`, run `sh tools/sync_packages.sh`, then the tests. `sh tools/make_release.sh` builds the four zips. After a change to the window, `ANDROID_HOME=/path/to/sdk KOTLIN_HOME=/path/to/kotlinc sh tools/build_picker.sh` builds `dropcache_picker.dex` again; it needs a JDK, the Kotlin compiler, and the Android SDK's build-tools and a platform.
+Edit shared files in `16gb/`, run `sh tools/sync_packages.sh`, then the tests. `sh tools/make_release.sh` builds the four zips. After a change to the menu or the notification, `ANDROID_HOME=/path/to/sdk KOTLIN_HOME=/path/to/kotlinc sh tools/build_picker.sh` builds `dropcache_picker.dex` again; it needs a JDK, the Kotlin compiler, and the Android SDK's build-tools and a platform.
 
 </details>
 
@@ -214,7 +230,7 @@ AynRamScript is [MIT](LICENSE) licensed, without warranty. AYN, Thor, Odin, Retr
 
 - [@reddraggone9](https://github.com/reddraggone9) found that AYN's root service runs `/data/boot_start.sh` at boot, which autostart uses.
 - [u/Proud-Signal-4600](https://www.reddit.com/user/Proud-Signal-4600/) tested 8.3 on a 12 GB Thor Pro and found that cached app processes counted as open, which 8.4 fixes.
-- [u/ocxtitan](https://www.reddit.com/user/ocxtitan/) and [u/ThaBalla79](https://www.reddit.com/user/ThaBalla79/) gave the idea for the start window in 8.5.
+- [u/ocxtitan](https://www.reddit.com/user/ocxtitan/) and [u/ThaBalla79](https://www.reddit.com/user/ThaBalla79/) gave the idea for the start menu in 8.5.
 - Memory offlining on Qualcomm devices is described in Sudarshan Rajagopalan's talk [Dynamic DDR Memory Offlining](https://lpc.events/event/17/contributions/1433/) at the Linux Plumbers Conference 2023.
 - `drop_caches` is documented in the [Linux kernel documentation](https://docs.kernel.org/admin-guide/sysctl/vm.html#drop-caches), lmkd in the [Android documentation](https://source.android.com/docs/core/perf/lmkd).
 - The lmkd source under `research/lmkd/source` is the Android Open Source Project's daemon with Qualcomm's changes (Apache-2.0), taken from the [AOSPA mirror](https://github.com/AOSPA/android_system_memory_lmkd).

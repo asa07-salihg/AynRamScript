@@ -5,22 +5,27 @@ AYNRAMSCRIPT
 2. Open Settings > Handheld Settings > Run script as Root (called Odin Settings or
    Thor Settings on some firmware, and under Advanced on Retroid).
 3. Pick dropcache_run_plus.sh in this folder. This is the Start (menu) file: a small
-   window opens with the apps on your handheld.
+   menu opens with the apps on your handheld.
 4. Tick the apps you play with (DroidDeck is ticked already), switch Autostart on if
    it should start by itself after every reboot, and press Start. That's it, go and
    play.
 
-To change the apps or autostart later, or to check that it is running: pick
-dropcache_run_plus.sh again. The window shows what you picked last time. Press Start
-to save a change, or Cancel to leave everything as it is. Either way,
-dropcache_status.txt in this folder then says whether the script is running.
+While it runs you'll see a notification. Tap it to open the menu, or swipe it away to
+close the script completely. "Clear all" won't touch it. If you press Stop in the menu,
+the notification stays and says the script is off, so one tap starts it again.
+
+To change your apps or autostart, or to see if it's running, tap the notification or
+pick dropcache_run_plus.sh again. The dot next to the search bar shows On or Off.
+Update saves your changes, Stop stops the script, and Cancel leaves everything as it
+was.
 
 Without autostart, pick dropcache_run_plus.sh again after a reboot.
 
 Which file does what:
   dropcache_run_plus.sh       Start (menu): also to change the apps or autostart, or
                               to check that it is running
-  dropcache_run_basic.sh      Start (menu) without switching the parked RAM on
+  dropcache_run_basic.sh      Start (menu), with the switch set to Basic (the parked
+                              RAM stays off)
   dropcache_stop.sh           Stop
   dropcache_report.sh         Get a report to attach to an issue (dropcache_report.txt)
   dropcache_uninstall.sh      Remove it, then delete this folder

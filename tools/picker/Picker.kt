@@ -2,11 +2,16 @@
 // box each, and an autostart switch.
 // dropcache_ctl.sh runs it as root with app_process, so nothing is installed and no
 // permission is asked for:
-//   CLASSPATH=dropcache_picker.dex app_process /system/bin Picker pkg,pkg,... on|off
+//   CLASSPATH=dropcache_picker.dex app_process /system/bin Picker pkg,pkg,... on|off [plus|basic] [plus|basic]
 // The packages given are ticked at the start, and the autostart switch is set to the second
-// argument. It answers and exits:
-//   AUTOSTART on|off, then APPS pkg,pkg,...   after Start
-//   CANCEL                                    after Cancel, Back, or 3 minutes without an answer
+// argument. The third says how the script runs now (empty = not running): a green dot with
+// On or a red one with Off shows it, and while it runs there is a Stop button and Start reads
+// Update. The fourth sets the Basic / Plus switch (plus if not given). It answers and exits:
+//   MODE plus|basic, AUTOSTART on|off, then APPS pkg,pkg,...   after Start or Update (or the
+//                                             controller's Start button)
+//   STOP                                      after Stop
+//   CANCEL                                    after Cancel, Back or B, or 3 minutes without an answer
+// With a controller, Y flips Basic / Plus and X flips Autostart.
 //   ERROR                                     when no window could be shown, or the program failed
 // Lines starting with "# " say what happened along the way.
 //
@@ -16,6 +21,7 @@
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ResolveInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
@@ -30,6 +36,7 @@ import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.ContextThemeWrapper
+import android.view.FocusFinder
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -50,15 +57,20 @@ import android.widget.TextView
 import kotlin.system.exitProcess
 
 object Picker {
-    class App(val label: String, val pkg: String, val icon: Drawable?)
+    class App(val label: String, val pkg: String, val info: ResolveInfo) {
+        @Volatile var icon: Drawable? = null      // loaded in the background, after the names
+    }
 
     private lateinit var wm: WindowManager
     private var root: View? = null
     private var done = false
     @Volatile private var windowUp = false
 
+    private val began = System.nanoTime()
+
+    // Every note carries the time since main began, so dropcache_window.txt shows what is slow.
     private fun note(text: String) {
-        println("# $text")
+        println("# +${(System.nanoTime() - began) / 1_000_000} ms $text")
         System.out.flush()
     }
 
@@ -124,9 +136,12 @@ object Picker {
             note(if (windowUp) "no answer in 3 minutes" else "the window did not come up in 3 minutes")
             finish(if (windowUp) "CANCEL" else "ERROR")
         }.apply { isDaemon = true }.start()
+        note("main, clock ${System.currentTimeMillis() % 100_000_000}")
         val ticked = LinkedHashSet<String>()
         args.getOrNull(0)?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }?.let { ticked.addAll(it) }
         val autostartAtStart = args.getOrNull(1) == "on"
+        val runningAs = args.getOrNull(2)?.trim().orEmpty()
+        val plusAtStart = args.getOrNull(3)?.trim() != "basic"
 
         Looper.prepareMainLooper()
         // app_process skips what zygote does for apps: loading the system fonts
@@ -140,29 +155,92 @@ object Picker {
         val thread = activityThread.getMethod("systemMain").invoke(null)
         val sys = activityThread.getMethod("getSystemContext").invoke(thread) as Context
         fixSettings()
-        val ctx = ContextThemeWrapper(sys, android.R.style.Theme_DeviceDefault_Light_Dialog)
+        // Dark mode as the system has it now: the activity manager's own configuration, since this
+        // process was not handed one the way apps are.
+        val night = try {
+            val am = Class.forName("android.app.ActivityManager").getMethod("getService").invoke(null)
+            val conf = am.javaClass.getMethod("getConfiguration").invoke(am) as android.content.res.Configuration
+            (conf.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+        } catch (t: Throwable) {
+            trace("dark mode", t)
+            false
+        }
+        note("dark mode $night")
+        val ctx = ContextThemeWrapper(sys,
+            if (night) android.R.style.Theme_DeviceDefault_Dialog else android.R.style.Theme_DeviceDefault_Light_Dialog)
+        val fg = if (night) 0xFFE8E8E8.toInt() else 0xFF202020.toInt()      // text
+        val fg2 = if (night) 0xFFA0A0A0.toInt() else 0xFF808080.toInt()     // package names
+        val bg = if (night) 0xFF2B2B2B.toInt() else Color.WHITE
+        val hl = if (night) 0x33FFFFFF else 0x22000000                       // a row under focus
         note("context ${sys.packageName}")
 
         val pm = sys.packageManager
         val launch = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val all = pm.queryIntentActivities(launch, 0)
             .distinctBy { it.activityInfo.packageName }
-            .map { ri ->
-                val icon = try { ri.loadIcon(pm) } catch (t: Throwable) { null }
-                App(ri.loadLabel(pm).toString(), ri.activityInfo.packageName, icon)
-            }
+            .map { ri -> App(ri.loadLabel(pm).toString(), ri.activityInfo.packageName, ri) }
             .sortedWith(compareBy<App> { it.pkg !in ticked }.thenBy { it.label.lowercase() })
         note("${all.size} apps")
+        // The icons take longest to load, so the window does not wait for them: they are loaded
+        // here in the list's order and put into the rows as they come.
+        val ui = Handler(Looper.getMainLooper())
+        val iconViews = HashMap<String, ImageView>()      // touched on the main thread only
+        Thread {
+            for (app in all) {
+                val icon = try { app.info.loadIcon(pm) } catch (t: Throwable) { null } ?: continue
+                app.icon = icon
+                ui.post { iconViews[app.pkg]?.setImageDrawable(icon) }
+            }
+            note("icons loaded")
+        }.apply { isDaemon = true }.start()
 
         note("building the window")
         val metrics = sys.resources.displayMetrics
         val dp = metrics.density
         fun px(v: Int) = (v * dp).toInt()
 
+        var startButton: Button? = null
+        var listScroll: ScrollView? = null
+        var listRows: LinearLayout? = null
+        var modeSwitch: Switch? = null
+        var autoSwitch: Switch? = null
+        // The controller: up from the top goes round to the buttons at the bottom, and down from
+        // the bottom to the first app. Y flips Basic / Plus, X flips Autostart.
         val dim = object : FrameLayout(ctx) {
             override fun dispatchKeyEvent(e: KeyEvent): Boolean {
-                if (e.keyCode == KeyEvent.KEYCODE_BACK) {
+                val down = e.action == KeyEvent.ACTION_DOWN
+                if (e.keyCode == KeyEvent.KEYCODE_DPAD_UP || e.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                    val up = e.keyCode == KeyEvent.KEYCODE_DPAD_UP
+                    val focused = findFocus()
+                    if (focused != null &&
+                        FocusFinder.getInstance().findNextFocus(this, focused, if (up) View.FOCUS_UP else View.FOCUS_DOWN) == null) {
+                        if (down) {
+                            if (up) {
+                                startButton?.requestFocus()
+                            } else {
+                                listScroll?.fullScroll(View.FOCUS_UP)
+                                listRows?.getChildAt(0)?.requestFocus()
+                            }
+                        }
+                        return true
+                    }
+                }
+                if (e.keyCode == KeyEvent.KEYCODE_BACK || e.keyCode == KeyEvent.KEYCODE_BUTTON_B) {
                     if (e.action == KeyEvent.ACTION_UP) finish("CANCEL")
+                    return true
+                }
+                val flip = when (e.keyCode) {
+                    KeyEvent.KEYCODE_BUTTON_Y -> modeSwitch
+                    KeyEvent.KEYCODE_BUTTON_X -> autoSwitch
+                    else -> null
+                }
+                if (flip != null) {
+                    if (e.action == KeyEvent.ACTION_UP) flip.isChecked = !flip.isChecked
+                    return true
+                }
+                if (e.keyCode == KeyEvent.KEYCODE_BUTTON_START) {
+                    if (e.action == KeyEvent.ACTION_UP) startButton?.performClick()
                     return true
                 }
                 return super.dispatchKeyEvent(e)
@@ -174,34 +252,52 @@ object Picker {
         box.orientation = LinearLayout.VERTICAL
         box.setPadding(px(12), px(12), px(12), px(12))
         box.background = GradientDrawable().apply {
-            setColor(Color.WHITE)
+            setColor(bg)
             cornerRadius = 12 * dp
         }
         val width = minOf((metrics.widthPixels * 0.7f).toInt(), px(560))
         val height = (metrics.heightPixels * 0.85f).toInt()
         dim.addView(box, FrameLayout.LayoutParams(width, height, Gravity.CENTER))
 
-        // search bar, and the autostart switch to its right
+        // the search bar, whether the script runs now, and the autostart switch
         var search: EditText? = null
         var autostart: Switch? = null
         try {
+            val state = TextView(ctx)
+            state.text = if (runningAs.isEmpty()) "Off" else "On"
+            state.setTextColor(fg)
+            state.textSize = 14f
+            state.compoundDrawablePadding = px(6)
+            val dot = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(if (runningAs.isEmpty()) 0xFFD33A2C.toInt() else 0xFF2E9E44.toInt())
+                // a little below the middle of the line, where it looks centred next to the word
+                val down = (1.5f * dp).toInt()
+                setBounds(0, down, px(10), px(10) + down)
+            }
+            state.setCompoundDrawablesRelative(dot, null, null, null)
             val field = EditText(ctx)
             field.hint = "Search"
             field.isSingleLine = true
             val switch = Switch(ctx)
             switch.text = "Autostart"
-            switch.setTextColor(0xFF202020.toInt())
+            switch.setTextColor(fg)
             switch.isChecked = autostartAtStart
+            // children line up on the baseline of their text, so the words sit on one line
             val top = LinearLayout(ctx)
             top.orientation = LinearLayout.HORIZONTAL
-            top.gravity = Gravity.CENTER_VERTICAL
+            top.isBaselineAligned = true
             top.addView(field, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            top.addView(state, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
+                setMargins(px(12), 0, 0, 0)
+            })
             top.addView(switch, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
                 setMargins(px(12), 0, px(4), 0)
             })
             box.addView(top, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             search = field
             autostart = switch
+            autoSwitch = switch
             note("search bar ok")
         } catch (t: Throwable) {
             trace("no search bar", t)
@@ -213,10 +309,13 @@ object Picker {
         val rows = LinearLayout(ctx)
         rows.orientation = LinearLayout.VERTICAL
         scroll.addView(rows, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        listScroll = scroll
+        listRows = rows
         box.addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
 
         fun fill() {
             rows.removeAllViews()
+            iconViews.clear()
             for (app in shown) {
                 val row = LinearLayout(ctx)
                 row.orientation = LinearLayout.HORIZONTAL
@@ -225,8 +324,8 @@ object Picker {
                 row.isFocusable = true
                 row.isClickable = true
                 row.background = StateListDrawable().apply {
-                    addState(intArrayOf(android.R.attr.state_focused), ColorDrawable(0x22000000))
-                    addState(intArrayOf(android.R.attr.state_pressed), ColorDrawable(0x22000000))
+                    addState(intArrayOf(android.R.attr.state_focused), ColorDrawable(hl))
+                    addState(intArrayOf(android.R.attr.state_pressed), ColorDrawable(hl))
                     addState(intArrayOf(), ColorDrawable(Color.TRANSPARENT))
                 }
                 val tick = CheckBox(ctx)
@@ -236,6 +335,7 @@ object Picker {
                 row.addView(tick)
                 val image = ImageView(ctx)
                 app.icon?.let { image.setImageDrawable(it) }
+                iconViews[app.pkg] = image
                 row.addView(image, LinearLayout.LayoutParams(px(36), px(36)).apply {
                     setMargins(px(8), 0, px(8), 0)
                 })
@@ -243,12 +343,12 @@ object Picker {
                 texts.orientation = LinearLayout.VERTICAL
                 texts.addView(TextView(ctx).apply {
                     text = app.label
-                    setTextColor(0xFF202020.toInt())
+                    setTextColor(fg)
                     textSize = 16f
                 })
                 texts.addView(TextView(ctx).apply {
                     text = app.pkg
-                    setTextColor(0xFF808080.toInt())
+                    setTextColor(fg2)
                     textSize = 12f
                 })
                 row.addView(texts)
@@ -275,25 +375,57 @@ object Picker {
             }
         })
 
+        // Basic [switch] Plus on the left; Cancel, Stop (while it runs) and Start or Update on the right
         val buttons = LinearLayout(ctx)
         buttons.orientation = LinearLayout.HORIZONTAL
-        buttons.gravity = Gravity.END
+        buttons.gravity = Gravity.CENTER_VERTICAL
+        var plus: Switch? = null
+        try {
+            val sw = Switch(ctx)
+            sw.isChecked = plusAtStart
+            val basicLabel = TextView(ctx).apply { text = "Basic"; setTextColor(fg); textSize = 14f }
+            val plusLabel = TextView(ctx).apply { text = "Plus"; setTextColor(fg); textSize = 14f }
+            basicLabel.setOnClickListener { sw.isChecked = false }
+            plusLabel.setOnClickListener { sw.isChecked = true }
+            // a touch on a word sets the switch; with a controller the switch itself gets focus
+            basicLabel.isFocusable = false
+            plusLabel.isFocusable = false
+            buttons.addView(basicLabel, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
+                setMargins(px(8), 0, px(6), 0)
+            })
+            buttons.addView(sw)
+            buttons.addView(plusLabel, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
+                setMargins(px(6), 0, 0, 0)
+            })
+            plus = sw
+            modeSwitch = sw
+        } catch (t: Throwable) {
+            trace("no mode switch", t)
+        }
+        buttons.addView(View(ctx), LinearLayout.LayoutParams(0, 0, 1f))
         val cancel = Button(ctx, null, android.R.attr.borderlessButtonStyle)
         cancel.text = "Cancel"
-        val start = Button(ctx, null, android.R.attr.borderlessButtonStyle)
-        start.text = "Start"
         buttons.addView(cancel)
+        if (runningAs.isNotEmpty()) {
+            val stop = Button(ctx, null, android.R.attr.borderlessButtonStyle)
+            stop.text = "Stop"
+            stop.setOnClickListener { finish("STOP") }
+            buttons.addView(stop)
+        }
+        val start = Button(ctx, null, android.R.attr.borderlessButtonStyle)
+        start.text = if (runningAs.isEmpty()) "Start" else "Update"
+        startButton = start
         buttons.addView(start)
         box.addView(buttons, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         cancel.setOnClickListener { finish("CANCEL") }
         start.setOnClickListener {
+            println("MODE " + if (plus?.isChecked ?: plusAtStart) "plus" else "basic")
             val on = autostart?.isChecked ?: autostartAtStart
             println("AUTOSTART " + if (on) "on" else "off")
             finish("APPS " + ticked.joinToString(","))
         }
         note("views ready")
 
-        dim.viewTreeObserver.addOnWindowFocusChangeListener { has -> note("window focus $has") }
         val keyboard = sys.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager?
         search?.let { field ->
             // Done on the keyboard: close it and go to the list. The text field would do this by
@@ -327,7 +459,7 @@ object Picker {
             if (done) return@Runnable
             if (root != null && dim.hasWindowFocus()) {
                 note("window type ${types[next - 1]} has focus, staying with it")
-                rows.getChildAt(0)?.requestFocus()
+                start.requestFocus()             // A on a controller starts right away
                 windowUp = true
                 note("waiting for an answer")
                 return@Runnable
@@ -340,7 +472,9 @@ object Picker {
             while (next < types.size) {
                 val type = types[next++]
                 try {
+                    dim.alpha = 0f                   // fades in instead of popping up
                     wm.addView(dim, params(type))
+                    dim.animate().alpha(1f).setDuration(150).start()
                     root = dim
                     if (firstShown < 0) firstShown = type
                     note("window type $type shown")
@@ -356,6 +490,8 @@ object Picker {
                 return@Runnable
             }
             try {
+                dim.animate().cancel()
+                dim.alpha = 1f
                 wm.addView(dim, params(firstShown))
                 root = dim
             } catch (t: Throwable) {
@@ -364,6 +500,14 @@ object Picker {
             }
             windowUp = true
             note("waiting for an answer")
+        }
+        // The moment the window gets focus it stays, instead of waiting for the next look.
+        dim.viewTreeObserver.addOnWindowFocusChangeListener { has ->
+            note("window focus $has")
+            if (has && !windowUp && root != null) {
+                handler.removeCallbacks(tryNext)
+                tryNext.run()
+            }
         }
         wm = sys.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         tryNext.run()

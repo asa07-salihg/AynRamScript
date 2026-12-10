@@ -1,13 +1,19 @@
 #!/system/bin/sh
 # dropcache_ctl.sh - installs, starts, stops and reports. The files the user picks call this file.
 #
-#   start [plus]       show the window (apps to watch, autostart), then copy the script to
-#                      /data/local/tmp and (re)start it
+#   start [plus] [nowindow]
+#                      show the window (apps to watch, autostart), then copy the script to
+#                      /data/local/tmp and (re)start it. With nowindow, or WINDOW=off in
+#                      dropcache.conf, it starts straight away with the apps already set there
 #   stop               stop it
 #   report             write dropcache_report.txt into this folder
 #   apps               write dropcache_apps.txt: package names of the apps on this device
 #   autostart on|off   start it at every boot, or stop doing that
 #   uninstall          stop it and remove everything outside this folder
+#   menu               the window, after a tap on the notification (the script runs this)
+#   note TEXT          write TEXT into the status file (the script runs this)
+#   standby            after Stop in the window: a "stopped, tap to start" notification and
+#                      nothing else, until it is tapped (window) or swiped away (gone)
 #
 # Every command writes its result to dropcache_status.txt in this folder, so it can be
 # read on the device itself with any file manager.
@@ -33,9 +39,24 @@ REPORT=$HERE/dropcache_report.txt
 APPSF=$HERE/dropcache_apps.txt
 PICKER=dropcache_picker.dex       # the app window, a small Kotlin program run with app_process
 PICKER_WAIT=200                   # seconds after which a window that never answers is stopped
+FOLDERF=$DIR/dropcache.folder     # tells the running copy where this folder is
+STANDBYF=$DIR/dropcache.standby   # pid of the standby (see cmd_standby)
+WINDOWF=$DIR/dropcache_window.txt # what the window said the last time, with timings
+NEWERF=$DIR/dropcache.newer       # a newer copy, found while the window opens
 PKGDIR=/data/data                 # one folder per installed app, if 'pm' cannot be used
 
 log() { echo "$(date '+%m-%d %T') $*" >> "$LOG"; }
+
+# A clock in ms for timings (the last 100000 s, so it fits the shell's numbers).
+now_ms() {
+  t=${EPOCHREALTIME:-}
+  if [ -n "$t" ]; then
+    f=${t#*.}000; f=${f%"${f#???}"}
+    echo $(( (${t%.*} % 100000) * 1000 + 1$f - 1000 ))
+  else
+    echo $(( $(date +%s) % 100000 * 1000 ))
+  fi
+}
 
 # Rewrites the status file. $1 is the one line that says what just happened.
 say() {
@@ -88,6 +109,11 @@ install_files() {
     mv -f "$DIR/$file.new" "$DIR/$file" 2>/dev/null || return 1
     chmod 666 "$DIR/$file" 2>/dev/null      # so "adb push" can still replace it
   done
+  if [ -r "$HERE/$PICKER" ]; then                # the window program also shows the notification
+    cp "$HERE/$PICKER" "$DIR/$PICKER.new" 2>/dev/null && mv -f "$DIR/$PICKER.new" "$DIR/$PICKER" 2>/dev/null &&
+      chmod 644 "$DIR/$PICKER" 2>/dev/null
+  fi
+  echo "$HERE" > "$FOLDERF" 2>/dev/null && chmod 666 "$FOLDERF" 2>/dev/null
   if [ -r "$HERE/dropcache.conf" ]; then
     cp "$HERE/dropcache.conf" "$CONF" 2>/dev/null && chmod 666 "$CONF" 2>/dev/null
   else
@@ -136,26 +162,79 @@ add_boot_line() {
 }
 
 # ---- the commands ----
+hand_over() {
+  say "started the newer copy in $newest_dir (version $newest_version)"
+  AYNRAM_NEWEST=1 exec sh "$newest_dir/dropcache_ctl.sh" start "$@"
+}
+
 cmd_start() {
-  if [ "$1" = plus ]; then mode=plus; else mode=basic; fi
-  if [ -z "$AYNRAM_NEWEST" ] && newest_copy; then
-    say "started the newer copy in $newest_dir (version $newest_version)"
-    AYNRAM_NEWEST=1 exec sh "$newest_dir/dropcache_ctl.sh" start "$@"
+  mode=basic; nowindow=; menu=
+  for arg in "$@"; do
+    case $arg in plus) mode=plus ;; nowindow) nowindow=1 ;; menu) menu=1 ;; esac
+  done
+  if [ -z "$menu" ] && { [ -n "$nowindow" ] || [ "$(conf_value WINDOW)" = off ]; }; then
+    want_window=
+  else
+    want_window=1
   fi
-  show_window
-  window=$?
+  # A newer copy on the storage takes over. Searching takes about half a second, so with a
+  # window it runs alongside it: when it finds one, that window is closed and the newer
+  # copy opens its own (only after an update with the old copy still there).
+  t_find=$(now_ms); search=
+  if [ -z "$AYNRAM_NEWEST" ]; then
+    if [ -z "$want_window" ]; then
+      newest_copy && hand_over "$@"
+    else
+      rm -f "$NEWERF"
+      (
+        if newest_copy; then
+          echo "$newest_dir" > "$NEWERF"
+          echo "$newest_version" >> "$NEWERF"
+          for p in $(pidof aynramscript_picker 2>/dev/null); do kill "$p" 2>/dev/null; done
+        fi
+      ) &
+      search=$!
+    fi
+  fi
+  t_find=$(( $(now_ms) - t_find ))
+  if [ -z "$want_window" ]; then
+    window=0                       # as if Start was pressed with the apps already set
+  else
+    show_window
+    window=$?
+  fi
+  if [ -n "$search" ]; then
+    wait "$search"
+    if [ -s "$NEWERF" ]; then
+      { read -r newest_dir; read -r newest_version; } < "$NEWERF"
+      rm -f "$NEWERF"
+      hand_over "$@"
+    fi
+  fi
+  if [ $window = 3 ]; then         # Stop in the window: stopped, with a way back in the notification
+    cmd_stop || return 1
+    if start_standby; then
+      say "stopped. Tap the notification to start again."
+    fi
+    return 0
+  fi
+  if [ -n "$menu" ] && [ $window = 2 ]; then
+    window=1; why_not="the menu could not open, nothing changed"
+  fi
   if [ $window = 1 ]; then
     if [ -n "$why_not" ]; then
       say "$why_not"
     elif running; then
       last_mode=; [ -r "$MODEF" ] && read -r last_mode < "$MODEF"
-      say "window closed, nothing changed. Still running (pid $pid), ${last_mode:-plus}. Watching $(echo "$watched" | tr ',' ' '), autostart $(autostart_state)"
+      say "menu closed, nothing changed. Still running (pid $pid), ${last_mode:-plus}. Watching $(echo "$watched" | tr ',' ' '), autostart $(autostart_state)"
     else
-      say "window closed, nothing changed. Not running: press Start to start it."
+      say "menu closed, nothing changed. Not running: press Start to start it."
     fi
+    [ -n "$menu" ] && note_back
     return 0
   fi
   [ $window = 2 ] && list_apps_file quiet
+  stop_standby
   if ! stop_running; then
     say "start failed: the running copy (pid $old_pid) did not stop. Reboot and try again."
     return 1
@@ -194,9 +273,95 @@ cmd_start() {
   fi
 }
 
+# A tap on the notification: the window, for the mode the script runs in now.
+cmd_menu() {
+  cmd statusbar collapse > /dev/null 2>&1     # the panel slides away before the window comes
+  last_mode=basic; [ -r "$MODEF" ] && read -r last_mode < "$MODEF"
+  AYNRAM_NEWEST=1
+  cmd_start "$last_mode" menu
+}
+
+# The tap took the notification away: it is shown again while the script still runs.
+note_back() {
+  [ "$(conf_value NOTIFY)" = off ] && return 0
+  if running; then
+    last_mode=basic; [ -r "$MODEF" ] && read -r last_mode < "$MODEF"
+    note_post "$last_mode"
+  elif standby_pid; then
+    note_post stopped
+  fi
+}
+note_post() { t=; command -v timeout > /dev/null 2>&1 && t="timeout 30"; CLASSPATH="$DIR/$PICKER" $t app_process /system/bin --nice-name=aynramscript_status Status post "$1" > /dev/null 2>&1; }  # HOOK:note_post
+
+# ---- the standby: after Stop in the window, the notification stays as "stopped, tap to
+# start". This small loop waits on Android's event log for it (no CPU while nobody touches
+# it): a tap opens the window, a swipe ends the standby too. Starting stops the standby.
+note_cancel() { t=; command -v timeout > /dev/null 2>&1 && t="timeout 30"; CLASSPATH="$DIR/$PICKER" $t app_process /system/bin --nice-name=aynramscript_status Status cancel > /dev/null 2>&1; }  # HOOK:note_cancel
+note_events() { logcat -b events -T "$(date '+%m-%d %T.000')" -s notification_canceled 2>/dev/null; }  # HOOK:note_events
+detach() { ( exec < /dev/null > /dev/null 2>&1; if command -v setsid > /dev/null 2>&1; then exec setsid "$@"; else exec "$@"; fi ) & }
+
+standby_pid() {
+  spid=
+  [ -r "$STANDBYF" ] && read -r spid < "$STANDBYF"
+  case $spid in ''|*[!0-9]*) spid=; return 1 ;; esac
+  [ -r "/proc/$spid/cmdline" ] && grep -q standby "/proc/$spid/cmdline" 2>/dev/null
+}
+
+start_standby() {
+  [ "$(conf_value NOTIFY)" = off ] && return 1
+  [ -r "$DIR/$PICKER" ] && [ -r "$HERE/dropcache_ctl.sh" ] || return 1
+  detach sh "$HERE/dropcache_ctl.sh" standby
+  return 0
+}
+
+stop_standby() {
+  standby_pid || { rm -f "$STANDBYF"; return 0; }
+  kill -TERM "$spid" 2>/dev/null
+  waited=0
+  while standby_pid && [ $waited -lt 10 ]; do
+    sleep 1
+    waited=$((waited + 1))
+  done
+  rm -f "$STANDBYF"
+}
+
+cmd_standby() {
+  standby_pid && return 0                    # one is enough
+  echo $$ > "$STANDBYF"; chmod 666 "$STANDBYF" 2>/dev/null
+  swatch=
+  trap standby_end EXIT
+  trap 'exit 0' INT TERM HUP
+  note_post stopped
+  standby_watch &
+  swatch=$!
+  wait "$swatch"
+}
+
+standby_end() {
+  if [ -n "$swatch" ]; then
+    pkill -P "$swatch" 2>/dev/null
+    kill "$swatch" 2>/dev/null
+  fi
+  note_cancel
+  rm -f "$STANDBYF"
+}
+
+standby_watch() {
+  note_events | while IFS= read -r line; do
+    case $line in *"|android|7008|"*) ;; *) continue ;; esac
+    reason=${line#*"|android|7008|"}; reason=${reason#*,}; reason=${reason%%,*}
+    case $reason in
+      1) detach sh "$HERE/dropcache_ctl.sh" menu ;;
+      2) kill -TERM $$ 2>/dev/null; break ;;
+    esac
+  done
+}
+
 cmd_stop() {
+  had_standby=
+  if standby_pid; then stop_standby; had_standby=1; fi
   if ! running; then
-    say "not running"
+    if [ -n "$had_standby" ]; then say "stopped"; else say "not running"; fi
   elif stop_running; then
     say "stopped"
   else
@@ -268,6 +433,9 @@ cmd_report() {
     logcat -d -b events 2>/dev/null | grep -e 'am_kill' | tail -n 30
     logcat -d 2>/dev/null | grep -i -e 'lowmemorykiller' -e 'lmkd' -e 'phantom' | grep -v 'avc:' | tail -n 30
     echo
+    echo "== the window, last time (with timings)"
+    cat "$WINDOWF" 2>/dev/null || echo "not opened yet"
+    echo
     echo "== log"
     cat "$LOG" 2>&1
   } > "$REPORT" 2>&1
@@ -337,7 +505,7 @@ set_conf() {
 show_window() {
   why_not=
   if pidof aynramscript_picker > /dev/null 2>&1; then
-    why_not="the window is already open"
+    why_not="the menu is already open"
     return 1
   fi
   [ -r "$HERE/$PICKER" ] && cp "$HERE/$PICKER" "$DIR/$PICKER" 2>/dev/null || return 2
@@ -345,30 +513,45 @@ show_window() {
   watched_apps
   auto=$(conf_value AUTOSTART)
   case $auto in on|off) ;; *) auto=$(autostart_state) ;; esac
+  state=                            # the dot in the window: empty = not running
+  if running; then state=basic; [ -r "$MODEF" ] && read -r state < "$MODEF"; fi
+  switch=${state:-$mode}            # the Basic / Plus switch: as it runs, else as this file starts
   limit=
   command -v timeout > /dev/null 2>&1 && limit="timeout $PICKER_WAIT"
+  t_window=$(now_ms)
   output=$(CLASSPATH="$DIR/$PICKER" $limit app_process /system/bin --nice-name=aynramscript_picker Picker \
-           "$watched" "$auto" 2>/dev/null | tr -d '\r')
+           "$watched" "$auto" "$state" "$switch" 2>/dev/null | tr -d '\r')
+  {
+    echo "$(date '+%m-%d %T') the window, from $HERE"
+    echo "waited for the search for a newer copy: ${t_find:-0} ms, app_process started at clock $(( t_window % 100000000 ))"
+    echo "window open until the answer: $(( $(now_ms) - t_window )) ms"
+    printf '%s\n' "$output" | sed -n 's/^# /  /p' | head -n 60
+  } > "$WINDOWF" 2>/dev/null
+  chmod 666 "$WINDOWF" 2>/dev/null                 # so it can be read with adb too
   answer=$(printf '%s\n' "$output" | grep -v '^# ' | tail -n 1)
   case $answer in
     CANCEL) return 1 ;;
+    STOP) return 3 ;;
     APPS|"APPS "*) ;;
     *)
-      log "no window (${answer:-no answer}), starting without it. What the window said:"
+      [ -s "$NEWERF" ] && return 2                  # closed because a newer copy takes over
+      log "no menu (${answer:-no answer}), starting without it. What the menu said:"
       printf '%s\n' "$output" | sed -n 's/^# /  /p' | head -n 40 | while IFS= read -r line; do log "$line"; done
       return 2 ;;
   esac
   output=$(printf '%s\n' "$output" | grep -v '^# ')
   picked=${answer#APPS}; picked=${picked# }
   picked_auto=$(printf '%s\n' "$output" | sed -n 's/^AUTOSTART //p' | tail -n 1)
+  picked_mode=$(printf '%s\n' "$output" | sed -n 's/^MODE //p' | tail -n 1)
   case $picked in
-    *[!A-Za-z0-9._,]*) why_not="start failed: the window gave back something that is not a package name"; return 1 ;;
+    *[!A-Za-z0-9._,]*) why_not="start failed: the menu gave back something that is not a package name"; return 1 ;;
   esac
   if ! set_conf APPS "$picked"; then
     why_not="start failed: could not write $HERE/dropcache.conf"
     return 1
   fi
   case $picked_auto in on|off) set_conf AUTOSTART "$picked_auto" ;; esac
+  case $picked_mode in plus|basic) mode=$picked_mode ;; esac     # the Basic / Plus switch
   return 0
 }
 
@@ -433,20 +616,24 @@ cmd_autostart() {
 }
 
 cmd_uninstall() {
+  stop_standby
   stop_running
   remove_boot_line
   rm -rf "$LOCKD"
   rm -f "$BODY" "$BODY.new" "$DIR/dropcache_tuning.sh" "$DIR/dropcache_tuning.sh.new" \
-        "$CONF" "$MODEF" "$LOG" "$LOG.tmp" "$STOP" "$DIR/$PICKER"
+        "$CONF" "$MODEF" "$LOG" "$LOG.tmp" "$STOP" "$DIR/$PICKER" "$FOLDERF" "$STANDBYF" "$WINDOWF"
   say "uninstalled. Nothing of it is left on the system; this folder can be deleted."
 }
 
 case $1 in
-  start)     cmd_start "$2" ;;
+  start)     cmd_start "$2" "$3" ;;
+  menu)      cmd_menu ;;
+  standby)   cmd_standby ;;
+  note)      say "$2" ;;
   stop)      cmd_stop ;;
   report)    cmd_report ;;
   apps)      cmd_apps ;;
   autostart) cmd_autostart "$2" ;;
   uninstall) cmd_uninstall ;;
-  *) echo "usage: dropcache_ctl.sh start [plus] | stop | report | apps | autostart on|off | uninstall" ;;
+  *) echo "usage: dropcache_ctl.sh start [plus] [nowindow] | stop | report | apps | autostart on|off | uninstall" ;;
 esac

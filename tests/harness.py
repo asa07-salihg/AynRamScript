@@ -26,6 +26,12 @@ HOOKS = {
     "stamp": "stamp() { read -r _t < \"$SIMCLOCK\"; echo \"t=$_t\"; }",
     "findapp": "findapp() { printf 'P\\n'; read -r app_pid; apid=$app_pid; app_name=${APPS%% *}; }",
     "now": "    read -r now < \"$SIMCLOCK\"",
+    # the notification: posting and removing are counted, "shown" is a file, and the event
+    # log is a file the tests write lines into (only when SIMNOTE is set; otherwise none)
+    "note_post": "note_post() { echo \"post $1\" >> \"$SIMDIR/note_calls\"; [ -f \"$SIMDIR/note_blocked\" ] || : > \"$SIMDIR/note_shown\"; }",
+    "note_cancel": "note_cancel() { echo cancel >> \"$SIMDIR/note_calls\"; rm -f \"$SIMDIR/note_shown\"; }",
+    "note_shown": "note_shown() { [ -f \"$SIMDIR/note_shown\" ]; }",
+    "note_events": "note_events() { [ -n \"$SIMNOTE\" ] || return 0; : >> \"$SIMDIR/note_events\"; exec tail -n 0 -f \"$SIMDIR/note_events\"; }",
 }
 
 PATHS = {

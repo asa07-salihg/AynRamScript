@@ -9,5 +9,6 @@ for package in 16gb 12gb 8gb auto; do
   zip_file=$PWD/dist/AynRamScript-$package.zip      # no version in the name: README links to releases/latest
   rm -f "$zip_file"
   (cd "$package" && zip -q -r -X "$zip_file" AYNRAMSCRIPT) || exit 1
+  echo "AynRamScript $version ($package) by asa07-salihg" | zip -q -z "$zip_file"   # the zip's comment
   echo "$zip_file"
 done

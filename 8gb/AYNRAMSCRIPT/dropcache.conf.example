@@ -1,16 +1,24 @@
-# Optional settings. The window that opens when you start the script writes APPS and
+# Optional settings. The menu that opens when you start the script writes APPS and
 # AUTOSTART into dropcache.conf for you. For the others: copy this file to "dropcache.conf"
-# in the same folder (if the window has not made it yet), remove the # in front of the line
+# in the same folder (if the menu has not made it yet), remove the # in front of the line
 # you want, then start again with dropcache_run_plus.sh (or dropcache_run_basic.sh).
 # Delete dropcache.conf to go back to the defaults.
 
 # Apps to watch, by package name, separated by commas. The script only acts while one of
 # them is open. The default is DroidDeck, the only one tested. The second name below
-# is a made-up example. The window writes this line for you.
+# is a made-up example. The menu writes this line for you.
 #APPS=com.droiddeck.launcher,com.example.other
 
-# Start by itself after every reboot: on or off. The window writes this line for you.
+# Start by itself after every reboot: on or off. The menu writes this line for you.
 #AUTOSTART=on
+
+# The menu at the start: on (the default) or off. With off, the start files start right
+# away with the apps and autostart set above. Remove the line to get the menu back.
+#WINDOW=off
+
+# The notification while the script runs: on (the default) or off. Tap it to open the
+# menu, swipe it away to close the script completely.
+#NOTIFY=off
 
 # Limits in MB. Leave them alone unless you know why you are changing one.
 # The numbers shown are the ones for 16 GB of RAM. The log line that starts with "ram"

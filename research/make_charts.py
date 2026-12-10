@@ -113,11 +113,16 @@ def read_log(path):
     return [s for s in segments if len(s) > 1], drops
 
 
+# Who made the charts, for programs that read an SVG's metadata.
+CREATOR = '<metadata>Author: asa07-salihg</metadata>'
+
+
 def svg_page(width, height, label, body):
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" role="img" aria-label="%s">\n'
+            '%s\n'
             '<style>%s</style>\n'
             '<rect class="bg" x="0.5" y="0.5" width="%d" height="%d" rx="10"/>\n%s</svg>\n'
-            % (width, height, html.escape(label, quote=True), STYLE, width - 1, height - 1, body))
+            % (width, height, html.escape(label, quote=True), CREATOR, STYLE, width - 1, height - 1, body))
 
 
 def text(x, y, content, cls="ink2", size=13, anchor="start", weight=None):
