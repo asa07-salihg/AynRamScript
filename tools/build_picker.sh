@@ -4,7 +4,7 @@
 # packages. Needs a JDK, the Kotlin compiler and the Android SDK (build-tools for R8, and a
 # platform for android.jar):
 #   ANDROID_HOME=/path/to/android/sdk KOTLIN_HOME=/path/to/kotlinc sh tools/build_picker.sh
-# The dex in the packages was built with Kotlin 2.1.0, build-tools 36.0.0 and android-36.
+# The dex in the packages was built with Kotlin 2.4.10, build-tools 37.0.0 and android-36.1.
 cd "$(dirname "$0")/.." || exit 1
 sdk=${ANDROID_HOME:-$ANDROID_SDK_ROOT}
 [ -d "$sdk" ] || { echo "set ANDROID_HOME to the folder of the Android SDK"; exit 1; }

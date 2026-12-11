@@ -1,0 +1,67 @@
+# Releases come from the repo, so nothing has to be done by hand on GitHub.
+#
+# Push a tag like 8.9: the tests run, the four zips are built and the release is published
+# with .github/release-notes/<tag>.md as its text, marked latest. The tag has to match
+# VERSION in dropcache_body.sh, and the notes file has to be there, or nothing is published.
+#
+# Push a change to .github/release-notes/ to main (or run this workflow by hand): the text of
+# every release that exists is set from its file, so the release pages match the repo.
+name: Release
+
+on:
+  push:
+    tags: ['*.*']
+    branches: [main]
+    paths: ['.github/release-notes/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag, version and notes agree
+        run: |
+          v=$(sed -n 's/^VERSION=//p' 16gb/AYNRAMSCRIPT/dropcache_body.sh)
+          [ "$v" = "$GITHUB_REF_NAME" ] || { echo "::error::the tag is $GITHUB_REF_NAME, but dropcache_body.sh says VERSION=$v"; exit 1; }
+          [ -s ".github/release-notes/$v.md" ] || { echo "::error::.github/release-notes/$v.md is missing"; exit 1; }
+
+      - name: mksh, the shell Android uses
+        run: sudo apt-get update -q && sudo apt-get install -y -q mksh
+
+      - name: Tests
+        run: python3 tests/test_dropcache.py
+
+      - name: Zips
+        run: sh tools/make_release.sh
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.zip --verify-tag --latest \
+            --title "$GITHUB_REF_NAME" --notes-file ".github/release-notes/$GITHUB_REF_NAME.md"
+
+  notes:
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Release texts from the repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for f in .github/release-notes/*.md; do
+            tag=$(basename "$f" .md)
+            if gh release view "$tag" > /dev/null 2>&1; then
+              gh release edit "$tag" --notes-file "$f" > /dev/null && echo "$tag: text set from $f"
+            else
+              echo "$tag: no release yet, skipped"
+            fi
+          done

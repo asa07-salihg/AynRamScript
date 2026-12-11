@@ -31,7 +31,11 @@ HOOKS = {
     "note_post": "note_post() { echo \"post $1\" >> \"$SIMDIR/note_calls\"; [ -f \"$SIMDIR/note_blocked\" ] || : > \"$SIMDIR/note_shown\"; }",
     "note_cancel": "note_cancel() { echo cancel >> \"$SIMDIR/note_calls\"; rm -f \"$SIMDIR/note_shown\"; }",
     "note_shown": "note_shown() { [ -f \"$SIMDIR/note_shown\" ]; }",
-    "note_events": "note_events() { [ -n \"$SIMNOTE\" ] || return 0; : >> \"$SIMDIR/note_events\"; exec tail -n 0 -f \"$SIMDIR/note_events\"; }",
+    # Only lines written after it started, like the event log read from "now" on. Not
+    # "tail -n 0 -f": the tail of Android's toybox prints the whole file for "-n 0", so every
+    # new watcher would be handed every old tap again, and each of those opens a menu.
+    "note_events": ("note_events() { [ -n \"$SIMNOTE\" ] || return 0; : >> \"$SIMDIR/note_events\"; _n=$(wc -l < \"$SIMDIR/note_events\"); "
+                    "while :; do _m=$(wc -l < \"$SIMDIR/note_events\"); [ \"$_m\" -gt \"$_n\" ] && { sed -n \"$((_n + 1)),${_m}p\" \"$SIMDIR/note_events\"; _n=$_m; }; sleep 0.3; done; }"),
 }
 
 PATHS = {

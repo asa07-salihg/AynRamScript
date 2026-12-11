@@ -50,6 +50,7 @@ int main(int argc, char **argv) {
     if (heap < 0) { perror("no dma heap"); return 1; }
     double t0 = now(); long long s0 = psi_full_us();
     long have = 0; const char *why = "target reached";
+    static int held[8192]; int nheld = 0;   /* the buffers taken, to give them back before the last line */
     printf("   t(s)  taken MB  Normal free  Movable free  stall ms\n");
     printf("%7.1f %9ld %12ld %13ld %9lld\n", 0.0, have, zone_free_mb("Normal"), zone_free_mb("Movable"), 0LL);
     while (have < target) {
@@ -58,6 +59,7 @@ int main(int argc, char **argv) {
         struct dma_heap_allocation_data d = { .len = (uint64_t)step << 20, .fd_flags = O_RDWR | O_CLOEXEC };
         if (ioctl(heap, DMA_HEAP_IOCTL_ALLOC, &d) < 0) { why = "allocation failed"; perror("alloc"); break; }
         have += step;  /* the fd is kept open on purpose: that holds the memory */
+        if (nheld < 8192) held[nheld++] = (int)d.fd;
         printf("%7.1f %9ld %12ld %13ld %9lld\n", now() - t0, have, zone_free_mb("Normal"),
                zone_free_mb("Movable"), (psi_full_us() - s0) / 1000);
         fflush(stdout);
@@ -66,6 +68,10 @@ int main(int argc, char **argv) {
     printf("stopped: %s, holding %ld MB for %ld s\n", why, have, hold);
     fflush(stdout);
     for (long i = 0; i < hold; i++) sleep(1);
+    /* Given back here, so that the numbers in the last line are those after the release. They
+     * used to be read while everything was still held. */
+    for (int i = 0; i < nheld; i++) close(held[i]);
+    usleep(500000);
     printf("%7.1f released; Normal free %ld, Movable free %ld, stall total %lld ms\n", now() - t0,
            zone_free_mb("Normal"), zone_free_mb("Movable"), (psi_full_us() - s0) / 1000);
     return 0;

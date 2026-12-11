@@ -10,9 +10,10 @@
 //   MODE plus|basic, AUTOSTART on|off, then APPS pkg,pkg,...   after Start or Update (or the
 //                                             controller's Start button)
 //   STOP                                      after Stop
-//   CANCEL                                    after Cancel, Back or B, or 3 minutes without an answer
+//   CANCEL                                    after Cancel, Back or B, after 3 minutes without a touch
+//                                             or a key, or when the program fails with its window up
 // With a controller, Y flips Basic / Plus and X flips Autostart.
-//   ERROR                                     when no window could be shown, or the program failed
+//   ERROR                                     when no window could be shown
 // Lines starting with "# " say what happened along the way.
 //
 // A process started this way is not an app, and a few things Android does for apps have to
@@ -29,6 +30,7 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
+import android.media.AudioManager
 import android.os.Binder
 import android.os.Handler
 import android.os.IBinder
@@ -39,6 +41,7 @@ import android.view.ContextThemeWrapper
 import android.view.FocusFinder
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -57,7 +60,8 @@ import android.widget.TextView
 import kotlin.system.exitProcess
 
 object Picker {
-    class App(val label: String, val pkg: String, val info: ResolveInfo) {
+    // info is null for a package that is ticked but is not among the apps on the handheld
+    class App(val label: String, val pkg: String, val info: ResolveInfo?) {
         @Volatile var icon: Drawable? = null      // loaded in the background, after the names
     }
 
@@ -67,6 +71,20 @@ object Picker {
     @Volatile private var windowUp = false
 
     private val began = System.nanoTime()
+    @Volatile private var lastUse = began           // the last touch or key, for the 3 minutes
+    private var ownKeysNoted = 0
+
+    // Keys Android would otherwise hand to its own fallback handling, which for these asks
+    // for services a process started with app_process does not have. A volume key ended the
+    // menu with an error that way, and the script was then started as if no menu could be
+    // shown. They are taken here; the volume keys still change the volume where that works.
+    private val ownKeys = setOf(
+        KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE, KeyEvent.KEYCODE_MUTE,
+        KeyEvent.KEYCODE_HEADSETHOOK, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE,
+        KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_STOP, KeyEvent.KEYCODE_MEDIA_NEXT,
+        KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_REWIND, KeyEvent.KEYCODE_MEDIA_RECORD,
+        KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK, KeyEvent.KEYCODE_CALL,
+        KeyEvent.KEYCODE_CAMERA, KeyEvent.KEYCODE_SEARCH)
 
     // Every note carries the time since main began, so dropcache_window.txt shows what is slow.
     private fun note(text: String) {
@@ -122,18 +140,43 @@ object Picker {
         }
     }
 
+    // A volume key while the menu is open: the volume is changed directly. If the audio
+    // service refuses a process that is not an app, the key simply does nothing.
+    private fun volumeKey(sys: Context, keyCode: Int) {
+        val direction = when (keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP -> AudioManager.ADJUST_RAISE
+            KeyEvent.KEYCODE_VOLUME_DOWN -> AudioManager.ADJUST_LOWER
+            KeyEvent.KEYCODE_VOLUME_MUTE -> AudioManager.ADJUST_TOGGLE_MUTE
+            else -> return
+        }
+        try {
+            (sys.getSystemService(Context.AUDIO_SERVICE) as AudioManager)
+                .adjustSuggestedStreamVolume(direction, AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI)
+        } catch (t: Throwable) {
+            note("volume key: $t")
+        }
+    }
+
     @JvmStatic
     fun main(args: Array<String>) {
         Thread.setDefaultUncaughtExceptionHandler { _, t ->
             trace("crash", t)
-            println("ERROR")
+            // With the window up the user was choosing: that counts as Cancel, nothing changes.
+            // ERROR is only for a window that never came, where the script starts without it.
+            println(if (windowUp) "CANCEL" else "ERROR")
             System.out.flush()
             exitProcess(1)
         }
-        // Started first, so that a step that hangs before the window is up is stopped too.
+        // Started first, so that a step that hangs before the window is up is stopped too. Once
+        // it is up, the 3 minutes count from the last touch or key, so that somebody who is
+        // still going through the list is not cut off.
         Thread {
-            Thread.sleep(180_000)
-            note(if (windowUp) "no answer in 3 minutes" else "the window did not come up in 3 minutes")
+            while (true) {
+                val left = 180_000 - (System.nanoTime() - lastUse) / 1_000_000
+                if (left <= 0) break
+                Thread.sleep(left)
+            }
+            note(if (windowUp) "no touch or key in 3 minutes" else "the window did not come up in 3 minutes")
             finish(if (windowUp) "CANCEL" else "ERROR")
         }.apply { isDaemon = true }.start()
         note("main, clock ${System.currentTimeMillis() % 100_000_000}")
@@ -177,18 +220,23 @@ object Picker {
 
         val pm = sys.packageManager
         val launch = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val all = pm.queryIntentActivities(launch, 0)
+        val found = pm.queryIntentActivities(launch, 0)
             .distinctBy { it.activityInfo.packageName }
             .map { ri -> App(ri.loadLabel(pm).toString(), ri.activityInfo.packageName, ri) }
+        // A package that is ticked but not among the apps (removed since, or written into
+        // dropcache.conf by hand) gets a row as well. Without one it could not be seen or
+        // unticked here, and Start wrote it back every time.
+        val unknown = ticked.filter { pkg -> found.none { it.pkg == pkg } }.map { App(it, it, null) }
+        val all = (found + unknown)
             .sortedWith(compareBy<App> { it.pkg !in ticked }.thenBy { it.label.lowercase() })
-        note("${all.size} apps")
+        note("${found.size} apps" + if (unknown.isEmpty()) "" else ", ${unknown.size} ticked but not among them")
         // The icons take longest to load, so the window does not wait for them: they are loaded
         // here in the list's order and put into the rows as they come.
         val ui = Handler(Looper.getMainLooper())
         val iconViews = HashMap<String, ImageView>()      // touched on the main thread only
         Thread {
             for (app in all) {
-                val icon = try { app.info.loadIcon(pm) } catch (t: Throwable) { null } ?: continue
+                val icon = try { app.info?.loadIcon(pm) } catch (t: Throwable) { null } ?: continue
                 app.icon = icon
                 ui.post { iconViews[app.pkg]?.setImageDrawable(icon) }
             }
@@ -208,7 +256,25 @@ object Picker {
         // The controller: up from the top goes round to the buttons at the bottom, and down from
         // the bottom to the first app. Y flips Basic / Plus, X flips Autostart.
         val dim = object : FrameLayout(ctx) {
+            override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+                lastUse = System.nanoTime()
+                return super.dispatchTouchEvent(e)
+            }
+
+            override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean {
+                lastUse = System.nanoTime()
+                return super.dispatchGenericMotionEvent(e)
+            }
+
             override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+                lastUse = System.nanoTime()
+                if (e.keyCode in ownKeys) {
+                    if (e.action == KeyEvent.ACTION_DOWN) {
+                        if (ownKeysNoted++ < 3) note("key ${e.keyCode} taken here, not handed on to Android")
+                        volumeKey(sys, e.keyCode)
+                    }
+                    return true
+                }
                 val down = e.action == KeyEvent.ACTION_DOWN
                 if (e.keyCode == KeyEvent.KEYCODE_DPAD_UP || e.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
                     val up = e.keyCode == KeyEvent.KEYCODE_DPAD_UP
@@ -347,7 +413,7 @@ object Picker {
                     textSize = 16f
                 })
                 texts.addView(TextView(ctx).apply {
-                    text = app.pkg
+                    text = if (app.info == null) "not among the apps on this handheld" else app.pkg
                     setTextColor(fg2)
                     textSize = 12f
                 })
@@ -460,6 +526,7 @@ object Picker {
             if (root != null && dim.hasWindowFocus()) {
                 note("window type ${types[next - 1]} has focus, staying with it")
                 start.requestFocus()             // A on a controller starts right away
+                lastUse = System.nanoTime()
                 windowUp = true
                 note("waiting for an answer")
                 return@Runnable
@@ -498,6 +565,7 @@ object Picker {
                 trace("show", t)
                 finish("ERROR")
             }
+            lastUse = System.nanoTime()
             windowUp = true
             note("waiting for an answer")
         }

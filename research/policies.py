@@ -122,7 +122,7 @@ class ShellV4:
         segments; the last sim.offline segments are offline. Script writes are applied to the sim.
         Files are only rewritten when the segment layout changes."""
         base = os.path.join(wd, "sys")
-        normal_segs = self.__dict__.setdefault("_normal_segs", set())
+        normal_segs = self._normal_segs
         if getattr(self, "_sys_layout", None) is not None:
             # 8.2 moves online Movable segments to Normal (offline, then online_kernel)
             for k in range(0, 3 - sim.offline):
@@ -139,7 +139,7 @@ class ShellV4:
                     with open(os.path.join(base, f"memory{b}", "state")) as f:
                         state = f.read(15)
                     if state.startswith(("online_movable", "online_kernel")):
-                        self.onlined_by_script = getattr(self, "onlined_by_script", 0) + 1
+                        self.onlined_by_script += 1
                         sim.online_segment("Normal" if state.startswith("online_kernel") else "Movable")
                         if state.startswith("online_kernel"):
                             normal_segs.add(k)
@@ -182,6 +182,8 @@ class ShellV4:
 
     def _run(self, sim, length, wd):
         self._sys_layout = None
+        self._normal_segs = set()         # a policy object may be run for more than one session
+        self.onlined_by_script = 0
         os.makedirs(os.path.join(wd, "proc"))
         path = instrument(self.script, wd, self.overrides)
         env = dict(os.environ, SIMDIR=wd, SIMMEM=os.path.join(wd, "meminfo"),

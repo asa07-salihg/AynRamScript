@@ -107,6 +107,7 @@ class Thor:
         self.workload = workload or []
         # metrics
         self.crash_t = None
+        self.crash_state = None   # what memory looked like when lmkd closed the app
         self.kills = []
         self.min_free = 1e9
         self.max_psi = 0.0
@@ -368,7 +369,7 @@ class Thor:
                 k = dt / dur
                 anon += a * k; gpu += g * k; filemb += f * k; rel += r * k
         # hot set re-reads during gameplay (after story mode starts)
-        if self.t >= 215:
+        if self.t >= 215 and self.hot_set > 0:
             touch = 1.0 * dt
             miss = touch * (1.0 - self.hot_cached / self.hot_set)
             if miss > 0:

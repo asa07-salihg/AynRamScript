@@ -1,7 +1,8 @@
 #!/bin/sh
 # Builds the zip files for a GitHub release into dist/. Each zip unpacks to a folder
 # named AYNRAMSCRIPT, which is the name the launchers expect inside Download.
-# VERSION is only used for the release notes file name.
+# The version, read from the script, only goes into each zip's comment; the file names carry
+# none, because the README links to releases/latest.
 cd "$(dirname "$0")/.." || exit 1
 version=$(sed -n 's/^VERSION=//p' 16gb/AYNRAMSCRIPT/dropcache_body.sh)
 mkdir -p dist

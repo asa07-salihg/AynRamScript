@@ -1,12 +1,14 @@
 """Fit the model to the real 07:41 session log (script v1: every 5 s, drop if MemFree < 2 GB).
 Targets: no drop before t~152 s, the four MemFree plateaus after drops, the big drops, drop count."""
-import itertools, random, statistics as st, sys
+import itertools, os, random, statistics as st, sys
 from model import Thor, make_workload
 from policies import v1_policy
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+
 def load():
     rows = []
-    for l in open("data/real_v1_0741.txt"):
+    for l in open(os.path.join(HERE, "data", "real_v1_0741.txt")):   # found from any folder
         a, b, c = l.split(); h, m, s = map(int, a.split(":"))
         rows.append((h * 3600 + m * 60 + s - (7 * 3600 + 41 * 60 + 3), int(b) / 1024, int(c) / 1024))
     return rows
@@ -39,7 +41,7 @@ def simulate(segs, cache, boot, extra, stream, seed=0, jitter=False, length=900.
     def dc():
         g = orig(); frees.append((sim.t, sim.free_total())); return g
     sim.drop_caches = dc
-    r = v1_policy().run(sim, 900.0)
+    r = v1_policy().run(sim, length)
     return r, frees, sim
 
 if __name__ == "__main__":

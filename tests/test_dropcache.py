@@ -15,6 +15,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -144,6 +145,12 @@ def run(env, length, overrides=None, shell="mksh", actions=None, args=(), conf=N
     env.proc, env.path, env.envv, env.sh = p, path, envv, sh
     stopping = False
     t0 = time.time()
+    # A script that stops answering without a word would leave the loop below waiting for
+    # its next line for ever: after two minutes it is ended instead, and the run fails.
+    hung = []
+    watchdog = threading.Timer(120, lambda: (hung.append(True), p.kill()))
+    watchdog.daemon = True
+    watchdog.start()
 
     def say(text):
         # a copy that was just told to stop may be gone before the answer is written
@@ -189,6 +196,9 @@ def run(env, length, overrides=None, shell="mksh", actions=None, args=(), conf=N
         if time.time() - t0 > 60:
             p.kill()
             raise RuntimeError("test runner timeout")
+    watchdog.cancel()
+    if hung:
+        raise RuntimeError("test runner timeout: the script stopped answering")
     p.wait(timeout=10)
     env.exit = p.returncode
     env.stderr = p.stderr.read()
@@ -597,6 +607,69 @@ def loop_tests(shell):
           e.exit == 0 and not e.lock_left and e.t <= 36 and 60.0 not in late, f"exit={e.exit} t_end={e.t} naps after stop={late}")
     clean(e)
 
+    # T28 a drop that fails is followed by a wait of a minute: that wait is not the handheld
+    # having slept, so plus does not run again
+    e = Env(free=int(0.3 * GB), cache=GB)
+    e.drop_fail = True
+    e.blocks = {352: ("online", "Movable"), 360: ("offline", "Movable Normal")}
+    e = run(e, 200, args=("plus",), shell=shell)
+    check("T28 the wait after a failed drop is not taken for sleep: no 'back after'" + sfx,
+          "back after" not in e.log and e.log.count("drop failed") == 3,
+          f"fails={e.log.count('drop failed')} back={[l for l in e.log.splitlines() if 'back after' in l][:2]}")
+    clean(e)
+
+    # T29 the stall in the first status line after an app start is not the stall of all the
+    # time the app was closed
+    e = Env(free=3 * GB)
+    e.at(100.0, lambda s: setattr(s, "alive", False))
+    def back4(s):
+        s.alive = True; s.pid = "5555"
+    e.at(700.0, back4)
+    e = run(e, 800, shell=shell)
+    lines = e.log.splitlines()
+    at = next((n for n, l in enumerate(lines) if "started (pid 5555)" in l), len(lines))
+    stalls = [int(m.group(1)) for m in (re.search(r" hb .* stall (\d+)ms", l) for l in lines[at:]) if m]
+    check("T29 heartbeat after an app start: the stall counts from that start, not from the last session" + sfx,
+          len(stalls) >= 2 and stalls[0] <= 130 and all(100 <= s <= 140 for s in stalls[1:]), f"stall ms after the restart={stalls}")
+    clean(e)
+
+    # T30 the lock names another copy (two were started at the same moment and both got in):
+    # this one stops at its next check and leaves the lock to the other
+    def taken(s):
+        if s.t >= 10 and not getattr(s, "taken", False):
+            s.taken = True
+            with open(J(s.wd, "dropcache.lock", "pid"), "w") as f:
+                f.write("1\n")
+    e = run(Env(free=3 * GB), 100, shell=shell, actions=taken)
+    check("T30 the lock belongs to another copy: this one stops within a check and leaves the lock" + sfx,
+          e.t <= 16 and e.exit == 0 and e.lock_left and "another copy" in e.log, f"t={e.t} exit={e.exit} lock left={e.lock_left}")
+    clean(e)
+    # T30b the lock folder is gone (an uninstall whose stop did not get through): it stops too
+    def gone(s):
+        if s.t >= 10 and not getattr(s, "gone", False):
+            s.gone = True
+            shutil.rmtree(J(s.wd, "dropcache.lock"))
+    e = run(Env(free=3 * GB), 100, shell=shell, actions=gone)
+    check("T30b the lock folder was removed: the script stops within a check" + sfx,
+          e.t <= 16 and e.exit == 0 and not e.lock_left, f"t={e.t} exit={e.exit} lock left={e.lock_left}")
+    clean(e)
+
+    # T31 another copy is just starting: it has made the lock folder and writes its pid a
+    # moment later. This one waits for that pid instead of taking the lock for a leftover.
+    def starting(wd):
+        os.makedirs(J(wd, "dropcache.lock"))
+        lock_pid = J(wd, "dropcache.lock", "pid")
+        # a process that stays, named like the script; its pid goes into the lock after 0.4 s
+        subprocess.Popen(["sh", "-c", f"sh -c 'sleep 20; :' dropcache_body_standin & p=$!; sleep 0.4; echo $p > '{lock_pid}'"],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    e = run(Env(free=3 * GB), 20, shell=shell, setup=starting)
+    other = read(J(e.wd, "dropcache.lock", "pid")).strip()
+    check("T31 lock folder without a pid yet (a copy that is just starting): waited for, not taken" + sfx,
+          "already running" in e.log and not e.naps and e.exit == 0 and e.lock_left and other.isdigit(),
+          f"naps={len(e.naps)} exit={e.exit} lock left={e.lock_left} log={e.log.strip()[-70:]!r}")
+    subprocess.run(["sh", "-c", f"kill {other or 0} 2>/dev/null; pkill -f dropcache_body_standi[n] 2>/dev/null; true"], timeout=20)
+    clean(e)
+
     # T16 SIGTERM -> exits 0, lock removed
     def term(s):
         if s.t >= 15 and not getattr(s, "termd", False):
@@ -889,6 +962,18 @@ def settings_tests(shell):
           f"polls={ {d for (_, d) in e.naps} }/{ {d for (_, d) in e2.naps} } ignored={e2.log.count('ignored')}")
     clean(e); clean(e2)
 
+    # S7 spaces in front of a key or a comment are fine; an APPS line that names no app is
+    #    skipped like any other bad line, so the apps set before it stay
+    e = run(Env(free=3 * GB), 10, shell=shell, conf=" APPS=com.lead.space\n   # a comment further in\n  FLOOR_NEW_MB=32\n")
+    e2 = run(Env(free=3 * GB), 10, shell=shell, conf="APPS=com.one\nAPPS=,\n")
+    ram = ([l for l in e.log.splitlines() if " ram " in l] or [""])[0]
+    ram2 = ([l for l in e2.log.splitlines() if " ram " in l] or [""])[0]
+    check("S7 config: leading spaces accepted; an APPS line without an app is ignored and the earlier one stays" + sfx,
+          ram.endswith("apps com.lead.space") and "/32768 apps" in ram and "ignored" not in e.log
+          and ram2.endswith("apps com.one") and e2.log.count("ignored") == 1,
+          f"ram={ram[-40:]!r} ignored={e.log.count('ignored')} | ram2={ram2[-30:]!r} ignored={e2.log.count('ignored')}")
+    clean(e); clean(e2)
+
     # S5 the tuning file is missing (only the body was copied): says so and exits, no lock left
     e = run(Env(free=3 * GB), 10, shell=shell, setup=lambda wd: os.remove(J(wd, "dropcache_tuning.sh")))
     check("S5 tuning file missing: one clear log line, exit 1, nothing left running" + sfx,
@@ -1082,8 +1167,10 @@ def control_tests(shell):
           and "APPS=com.droiddeck.launcher,another.package.name" in out
           and "app list written" in d.status() and not r.stderr.strip(),
           f"rc={r.returncode} listed={listed} err={r.stderr.strip()[:60]}")
-    # without 'pm' the app data folders are read
-    os.remove(J(tmpbin, "pm"))
+    # without 'pm' the app data folders are read. A 'pm' that fails stands in for a missing
+    # one, so that the test also holds where a real 'pm' exists (on a device)
+    with open(J(tmpbin, "pm"), "w") as f:
+        f.write('#!/bin/sh\nexit 1\n')
     os.makedirs(J(d.wd, "data_data", "org.example.tool"))
     os.makedirs(J(d.wd, "data_data", "com.android.chrome"))
     r = run_ctl()
@@ -1183,6 +1270,15 @@ def control_tests(shell):
           f"rc={r.returncode} status={d.status().splitlines()[1:2]} log={log[-200:]!r}")
     d.close()
 
+    # C10j only the .sh files were copied: no menu, the script starts anyway, and the log says why
+    d = Device(shell)
+    r = d.ctl("start", "plus")
+    log = d.f("dropcache_log.txt")
+    check("C10j no dropcache_picker.dex in the folder: started without the menu, the log says it is missing" + sfx,
+          r.returncode == 0 and d.pid() and "no menu: dropcache_picker.dex is missing in " in log,
+          f"rc={r.returncode} log={log[-160:]!r}")
+    d.close()
+
     # C10i a window that never answers is stopped after PICKER_WAIT seconds, then it starts anyway
     d = Device(shell, overrides={"PICKER_WAIT": "2"})
     t = time.time()
@@ -1226,6 +1322,7 @@ def control_tests(shell):
     shutil.rmtree(tmpbin, ignore_errors=True)
     control_nowindow(shell, sfx)
     control_notify(shell, sfx)
+    control_edges(shell, sfx)
 
 
 def control_nowindow(shell, sfx):
@@ -1438,7 +1535,140 @@ def control_notify(shell, sfx):
     shutil.rmtree(tmpbin, ignore_errors=True)
 
 
-FIND_CTL = 'sh "$(find /sdcard/ -path \'*/Android\' -prune -o -name dropcache_ctl.sh -print0 2>/dev/null | xargs -0 ls -t | head -n 1)"'
+def control_edges(shell, sfx):
+    """Corner cases of dropcache_ctl.sh: a boot file that cannot be rewritten, settings files
+    with odd lines, a first start by autostart, what uninstall removes, and a tap on the
+    notification when there is no menu to open."""
+    tmpbin = tempfile.mkdtemp(prefix="dded_")
+    with open(J(tmpbin, "app_process"), "w") as f:     # the window: answers what picker_answer says
+        f.write('#!/bin/sh\necho "$*" >> "$SIMDIR/picker_args"\ncat "$SIMDIR/picker_answer"\n')
+    os.chmod(J(tmpbin, "app_process"), 0o755)
+    def start(d, answer, *args):
+        open(J(d.user, "dropcache_picker.dex"), "w").write("dex\n035\n")
+        open(J(d.wd, "picker_answer"), "w").write(answer + "\n")
+        env = dict(d.env, PATH=tmpbin + os.pathsep + d.env["PATH"], SIMNOTE="1")
+        return subprocess.run([d.sh, J(d.user, "dropcache_ctl.sh"), "start", "plus", *args], env=env,
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=90)
+    def wait_for(test, seconds=8):
+        end = time.time() + seconds
+        while time.time() < end:
+            if test():
+                return True
+            time.sleep(0.2)
+        return test()
+    def tap(d):
+        with open(J(d.wd, "note_events"), "a") as f:
+            f.write("12-10 05:19:48.303  2202  2202 I notification_canceled: [0|android|7008|null|1000,1,4289,4289,3447,3,4,NULL]\n")
+    calls = lambda d: d.f("note_calls").split("\n")
+    line = lambda d: d.status().splitlines()[1:2]
+
+    # C17 autostart off when the working copy of the boot file cannot be made: the boot file,
+    # which other tools share, stays as it is, and the status says that nothing changed.
+    # Something in the way of the working copy is cleared away first.
+    two = "sh /data/other_tool.sh &\nsh /data/local/tmp/dropcache_body.sh plus > /dev/null 2>&1 &\n"
+    d = Device(shell, boot=two)
+    os.makedirs(J(d.wd, "dropcache_boot.tmp"))
+    r = d.ctl("autostart", "off")
+    in_the_way = (r.returncode, read(d.boot))
+    d.close()
+    d = Device(shell)
+    other = tempfile.mkdtemp(prefix="ddboot_")
+    d.boot = J(other, "boot_start.sh")
+    d.env["SIMBOOT"] = d.boot
+    open(d.boot, "w").write(two)
+    os.chmod(d.wd, 0o555)
+    r = d.ctl("autostart", "off")
+    os.chmod(d.wd, 0o755)
+    check("C17 autostart off, working copy cannot be written: the shared boot file is left alone, exit 1" + sfx,
+          in_the_way == (0, "sh /data/other_tool.sh &\n") and r.returncode == 1 and read(d.boot) == two
+          and "nothing changed" in d.status(),
+          f"in the way={in_the_way!r} | rc={r.returncode} boot={read(d.boot)!r} status={line(d)}")
+    d.close()
+    shutil.rmtree(other, ignore_errors=True)
+
+    # C18 the status file, the report and the script itself read the same apps out of
+    # dropcache.conf: the last line that is valid, with or without spaces in front
+    d = Device(shell, conf="APPS=com.one\nAPPS=bad name!\n")
+    d.ctl("start", "nowindow")
+    st1, log1 = d.status(), d.f("dropcache_log.txt")
+    d.ctl("report")
+    rep = read(J(d.user, "dropcache_report.txt"))
+    d.close()
+    d = Device(shell, conf=" APPS = x.y , z.w\nWINDOW=off\n")
+    d.ctl("start")
+    check("C18 status, report and script agree on the apps in dropcache.conf" + sfx,
+          "Watching com.one," in st1 and "apps com.one\n" in log1 and "-- com.one\n" in rep and "com.onebad" not in rep
+          and "Watching x.y z.w," in d.status() and "apps x.y z.w\n" in d.f("dropcache_log.txt"),
+          f"status={st1.splitlines()[1:2]} / {line(d)} report apps={re.findall(r'^-- (.*)$', rep, re.M)}")
+    d.close()
+
+    # C19 autostart switched on before the script was ever started: the boot line starts it
+    # with plus, and the menu and the status say plus too
+    d = Device(shell)
+    d.ctl("autostart", "on")
+    subprocess.run([d.sh, d.boot], env=d.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+    wait_for(lambda: d.pid())
+    start(d, "CANCEL")
+    check("C19 first start by autostart: runs with plus, and the menu and the status say plus" + sfx,
+          "plus=1" in last_start(d.f("dropcache_log.txt"))
+          and d.f("picker_args").strip().endswith("Picker com.droiddeck.launcher on plus plus")
+          and f"Still running (pid {d.pid()}), plus." in d.status(),
+          f"log={last_start(d.f('dropcache_log.txt'))[15:45]} menu={d.f('picker_args').strip()[-30:]!r} status={line(d)}")
+    d.close()
+
+    # C20 uninstall also removes what a start that was cut short can leave behind
+    d = Device(shell)
+    d.ctl("start", "nowindow")
+    for name in ("dropcache.newer", "dropcache_picker.dex.new", "dropcache_boot.tmp"):
+        open(J(d.wd, name), "w").write("x\n")
+    r = d.ctl("uninstall")
+    left = sorted(f for f in os.listdir(d.wd) if f.startswith("dropcache"))
+    check("C20 uninstall: files of an interrupted start are removed too" + sfx,
+          r.returncode == 0 and left == [] and "uninstalled" in d.status(), f"left={left} status={line(d)}")
+    d.close()
+
+    # C21 a tap on the notification when the folder the script was started from is gone: there
+    # is no menu to open, so the script puts its notification back itself
+    d = Device(shell)
+    start(d, "APPS a.b")
+    pid1 = d.pid()
+    wait_for(lambda: "post plus" in calls(d))
+    time.sleep(1)
+    os.rename(d.user, d.user + "_moved")
+    tap(d)
+    back = wait_for(lambda: calls(d).count("post plus") >= 2, 10)
+    os.rename(d.user + "_moved", d.user)
+    check("C21 tap with the folder gone: the script keeps running and its notification comes back" + sfx,
+          back and d.pid() == pid1, f"back={back} pid={pid1}->{d.pid()} calls={calls(d)}")
+    d.close()
+
+    # C22 a tap, then Start in the menu, but the folder has become incomplete: the copy that
+    # runs is left alone, the status says why, and the notification comes back
+    d = Device(shell)
+    start(d, "APPS a.b")
+    pid1 = d.pid()
+    wait_for(lambda: "post plus" in calls(d))
+    time.sleep(1)
+    os.remove(J(d.user, "dropcache_tuning.sh"))
+    tap(d)
+    ok = wait_for(lambda: "start failed: could not copy" in d.status() and calls(d).count("post plus") >= 2, 12)
+    check("C22 tap, Start from an incomplete folder: nothing is stopped, the notification comes back" + sfx,
+          ok and d.pid() == pid1, f"ok={ok} pid={pid1}->{d.pid()} status={line(d)} calls={calls(d)}")
+    d.close()
+
+    # C23 the menu was up and then failed (it answers CANCEL and says why): nothing is started,
+    # and what it said goes into the log
+    d = Device(shell)
+    start(d, "# +5 ms crash: java.lang.NullPointerException\n#   at some.Place\nCANCEL")
+    check("C23 menu closed by an error of its own: nothing started, its notes are in the log" + sfx,
+          not d.pid() and "menu closed, nothing changed" in d.status()
+          and "crash: java.lang.NullPointerException" in d.f("dropcache_log.txt"),
+          f"pid={d.pid()} status={line(d)} log={d.f('dropcache_log.txt')[-120:]!r}")
+    d.close()
+    shutil.rmtree(tmpbin, ignore_errors=True)
+
+
+FIND_CTL = 'sh "$(find /sdcard/ -path \'*/Android\' -prune -o -name dropcache_ctl.sh -exec ls -t {} + 2>/dev/null | head -n 1)"'
 
 
 def package_tests():
@@ -1505,6 +1735,21 @@ def package_tests():
         shutil.rmtree(root, ignore_errors=True)
     check("P6 launchers find the newest copy anywhere on the storage outside Android/",
           not wrong, f"wrong={wrong}")
+
+    # P7 no copy of the folder on the storage at all (only the picked file was copied, or the
+    # folder sits on the SD card): the launcher runs nothing. It must not fall back on whatever
+    # file happens to be in the folder it was started from.
+    root = tempfile.mkdtemp(prefix="ddsd_")
+    os.makedirs(J(root, "storage", "Download"))
+    os.makedirs(J(root, "cwd"))
+    open(J(root, "cwd", "a_file"), "w").write('echo "$0 $*" >> "$(dirname "$0")/called"\n')
+    for n in launchers:
+        cmd = [l for l in read(J(base, n)).splitlines() if l and not l.startswith("#")][0]
+        cmd = cmd.replace("/sdcard/", J(root, "storage") + "/").replace(" &", "")
+        subprocess.run(["sh", "-c", f'cd "{J(root, "cwd")}" && {cmd}'], timeout=20)
+    ran = read(J(root, "cwd", "called"))
+    check("P7 launchers with no copy on the storage: nothing is run", not ran, f"ran={ran!r}")
+    shutil.rmtree(root, ignore_errors=True)
     crlf = [f"{p}/{n}" for p in PACKAGES for n in names
             if not n.endswith(".dex") and b"\r" in open(J(PACKAGES[p], n), "rb").read()]
     check("P4 no text file in the packages has Windows line endings", not crlf, f"{crlf}")

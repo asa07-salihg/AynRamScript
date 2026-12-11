@@ -19,7 +19,10 @@ MB = 1024
 
 
 def secs(m):
-    return int(m.group(2)) * 3600 + int(m.group(3)) * 60 + int(m.group(4))
+    """Seconds, with the day in them so that a log that runs past midnight keeps its order
+    (a month is counted as 31 days: only differences within a session are used)."""
+    month, day = m.group(1).split("-")
+    return ((int(month) * 31 + int(day)) * 24 + int(m.group(2))) * 3600 + int(m.group(3)) * 60 + int(m.group(4))
 
 
 def load(path):
@@ -93,13 +96,14 @@ def report(path):
     if err:
         print(f"  'new cache' estimate against what was freed: median error {int(st.median(err))} MB, worst {max(err)} MB")
     psi = [h["psi"] for h in hbs] + [d["psi"] for d in drops]
-    print(f"  pressure: highest psi_full10 {max(psi):.2f}; stall per minute: median {int(st.median(h['stall'] for h in hbs))} ms,"
-          f" max {max(h['stall'] for h in hbs)} ms; minutes with any stall {sum(h['stall'] > 0 for h in hbs)} of {len(hbs)}")
+    stall = (f"stall per minute: median {int(st.median(h['stall'] for h in hbs))} ms, max {max(h['stall'] for h in hbs)} ms;"
+             f" minutes with any stall {sum(h['stall'] > 0 for h in hbs)} of {len(hbs)}") if hbs else "no status lines in this log"
+    print(f"  pressure: highest psi_full10 {max(psi):.2f}; {stall}")
     lows = sorted(d["free0"] // MB for d in drops)[:5]
     print(f"  lowest free memory seen at a drop, MB: {lows}")
     if "--list" in sys.argv:
         for d in drops:
-            print(f"    {d['t'] // 3600:02d}:{d['t'] % 3600 // 60:02d}:{d['t'] % 60:02d} {d['rule']:5s} free {d['free0'] // MB:5d} -> {d['free1'] // MB:5d}"
+            print(f"    {d['t'] // 3600 % 24:02d}:{d['t'] % 3600 // 60:02d}:{d['t'] % 60:02d} {d['rule']:5s} free {d['free0'] // MB:5d} -> {d['free1'] // MB:5d}"
                   f"  cache {d['c0'] // MB:5d} -> {d['c1'] // MB:5d}  freed {d['freed'] // MB:5d}  new {d['new'] // MB:5d}"
                   f"  dt {d['dt'] if d['dt'] is not None else '-':>5}  psi {d['psi']:.2f}{'  again' if d['again'] else ''}")
 

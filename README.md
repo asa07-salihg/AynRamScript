@@ -83,7 +83,7 @@ Everything works the same way: open **Run script as Root**, pick one file from `
 - Both start files open the menu, and so does tapping the notification. **Start** (**Update** while it runs) saves your choice to `dropcache.conf` and starts or restarts the script. **Stop** stops it, and the notification stays so you can start it again. **Cancel** (or B) changes nothing and only notes in `dropcache_status.txt` whether the script is running. The **Basic / Plus** switch sets how it runs. The menu remembers what you picked last time. Nothing gets installed for it and no permission is asked.
 - On a controller, **Start** is already selected when the menu opens, so just press A. The Start button does the same, B cancels, Y switches Basic / Plus and X switches Autostart. Pressing up at the top jumps to the buttons, and down at the bottom jumps back to the first app. The menu follows the system's dark mode.
 - The notification doesn't need an app either. The menu program posts it as Android's own system user, and the script checks Android's event log to tell a tap from a swipe. It uses no CPU while it waits. If you don't want it, put `NOTIFY=off` in `dropcache.conf` (8.8).
-- To skip the menu, put `WINDOW=off` in `dropcache.conf` (8.8). The start files then start right away with the apps and autostart you already saved. An app that starts the script itself can run `dropcache_ctl.sh start plus nowindow`.
+- To skip the menu, put `WINDOW=off` in `dropcache.conf` (8.8). The start files then start right away with the apps and autostart you already saved. An app that starts the script itself can run `dropcache_ctl.sh start plus nowindow`. If that app starts an older copy on purpose, it can put `AYNRAM_NEWEST=1` in front, so the script doesn't switch over to a newer copy it finds on the storage.
 - If the menu can't open on your firmware, the script starts without it and you get `dropcache_apps.txt` with the package names, for setting `APPS` by hand.
 - Autostart follows the way you last started, with or without plus. After a reboot it starts right away, without the menu.
 - The report is written to `dropcache_report.txt`: state, device, settings, why Android last closed the app, and the full log.
@@ -110,13 +110,13 @@ The rest of the time it sleeps and checks every 30 seconds whether one of the ap
 
 ## What has been tested
 
-One device so far: an AYN Thor Max (16 GB, Android 13, firmware `Thor_V1.0.0.377`). About three hours of UNBEATABLE through DroidDeck with plus on (in the Movable zone, as up to 8.1), and Android did not close it once. Without the script the same game kept getting closed on loading screens. Installing, restarting, stopping, the report, autostart across a reboot and the start window (8.5) were checked on that device too.
+I test every version on my own AYN Thor Max (16 GB, Android 13, firmware `Thor_V1.0.0.377`). The longest logged session there was about three hours of UNBEATABLE through DroidDeck with plus on (in the Movable zone, as up to 8.1), and Android did not close it once. Without the script the same game kept getting closed on loading screens. Installing, restarting, stopping, the report, autostart across a reboot, the menu and the notification were checked on that device too.
 
 <p align="center"><img src="research/charts/session_1128_v7.svg" alt="A 108 minute session: memory in use climbs to 14.5 of 16 GB while the script keeps the file cache small, nothing is closed" width="100%"></p>
 
 This is the longest logged session. The game and the system climb to 14.5 of the 16 GB while the script keeps cutting the file cache back, and nothing gets closed. The dashed line is where the same game used to get closed without the script: at about 11 GB in use, as read off the RAM display in AYN's own panel. Every logged session is charted in [research/FINDINGS.md](research/FINDINGS.md).
 
-Besides that, a user has reported a 12 GB model working, with 8.2 and 8.3 as well. On an Odin 3 (16 GB, Android 15) users' reports show the script running and dropping the cache, but Android refuses the start window there, so 8.6 starts without it; that device has no parked RAM, so plus has nothing to switch on. Whether the limits fit the Odin 3 is not known yet. Other AYN models have not been tried. Plus in the Normal zone (new in 8.2) has been checked on the Thor Max, where it switched 3 GB on for the GPU, measured with a synthetic GPU-like load, and played in one short session of UNBEATABLE (about 8 minutes, the first start included). Nothing was closed, and the RAM moved to Normal was in use. Giving it back (new in 8.3) was checked on the Thor Max too: about 30 seconds after DroidDeck was closed, 22 of the 24 blocks went back to Movable. A test script run after a game got the same 22, against 3 without freeing memory first. One user's Thor Max got only 2 of 24 back after heavy Switch emulation; there about 560 MB sat in the GPU's pools and another 340 MB of graphics memory was still held by something. On our Thor Max the pools filled up just as much without any game (635 MB, and 1.1 GB after a few minutes of normal use). One pass of emptying them once left 369 MB behind, and a second pass emptied them, which is why 8.7 repeats it. The graphics memory still in use there, about 260 to 290 MB, was held by the screen services, the launcher and the system UI; that part can't be freed while the screen is on. With plus on and the 3 GB in the Normal zone, the same Thor Max still went to sleep normally with the lid closed (8.7 test, not charging); while it charges, its fan keeps running anyway.
+Many people have downloaded and used it since the first release, and their reports shaped most of the versions. A 12 GB Thor Pro owner tested it with Eden and found the bug that 8.4 fixes, and another user reported a 12 GB model working with 8.2 and 8.3. A Thor Max owner's report after heavy Switch emulation led to the fix in 8.7. The 8 GB package has been downloaded more than a hundred times without a complaint, but nobody has sent a report file from an 8 GB device yet, so its limits are still the scaled-down numbers. On an Odin 3 (16 GB, Android 15) users' reports show the script running and dropping the cache, but Android refuses the start window there, so 8.6 starts without it. That device has no parked RAM, so plus has nothing to switch on. Whether the limits fit the Odin 3 is not known yet. No reports from other AYN models have come in yet. Plus in the Normal zone (new in 8.2) has been checked on the Thor Max, where it switched 3 GB on for the GPU, measured with a synthetic GPU-like load, and played in one short session of UNBEATABLE (about 8 minutes, the first start included). Nothing was closed, and the RAM moved to Normal was in use. Giving it back (new in 8.3) was checked on the Thor Max too. About 30 seconds after DroidDeck was closed, 22 of the 24 blocks went back to Movable. A test script run after a game got the same 22, against 3 without freeing memory first. One user's Thor Max got only 2 of 24 back after heavy Switch emulation. There about 560 MB sat in the GPU's pools and another 340 MB of graphics memory was still held by something. On my Thor Max the pools filled up just as much without any game (635 MB, and 1.1 GB after a few minutes of normal use). One pass of emptying them once left 369 MB behind, and a second pass emptied them, which is why 8.7 repeats it. The graphics memory still in use there, about 260 to 290 MB, was held by the screen services, the launcher and the system UI. That part can't be freed while the screen is on. With plus on and the 3 GB in the Normal zone, the same Thor Max still went to sleep normally with the lid closed (8.7 test, not charging). While it charges, its fan keeps running anyway.
 
 <p align="center"><img src="research/charts/normal_zone_v82.svg" alt="In a game the Normal zone, the RAM the GPU can use, is 13.9 GB with plus instead of 10.9 GB, and more than 10.9 GB of it was in use" width="100%"></p>
 
@@ -137,6 +137,7 @@ Retroid handhelds have the same Run script as Root option (Settings → Handheld
 | `lmkd line ...` | The free-memory level under which the low memory killer may close apps on this device. Measured only. |
 | `<app> started (pid N): onlined N blocks as Normal ..., moved K from Movable to Normal ...` | What plus did, 128 MB per block: parked RAM switched on, and RAM moved from Movable to Normal. The same line starting with `back after N s` is plus running again after sleep. |
 | `closed (notification swiped away)` | The notification was swiped away, so the script closed (8.8). |
+| `another copy holds the lock (pid N), this one stops` | Two copies were started at the same moment. Only the one named in the lock keeps running (8.9). |
 | `<app> closed: put N blocks back in Movable (K refused), graphics pools A -> B MB` | The RAM given back after the app closed, and how much freed GPU memory the kernel held in its pools before and after it was asked to let go. `retry: put N more ...` means refused blocks came back later. |
 | `hb free ... filecache ... psi_full10 ...` | Once a minute: free memory, file cache, memory pressure, and two more measurements. |
 | `drop(cache)`, `drop(low)`, `drop(floor)` | The cache was dropped, by which rule, and what that freed. |
@@ -148,7 +149,7 @@ Retroid handhelds have the same Run script as Root option (Settings → Handheld
 
 `dropcache.conf` in the same folder holds the settings. The menu makes it the first time you press Start; otherwise copy `dropcache.conf.example` to `dropcache.conf`. Remove the `#` in front of the line you want and start again with `dropcache_run_plus.sh` or `dropcache_run_basic.sh`. Delete `dropcache.conf` to go back to the defaults.
 
-- `APPS` lists the apps to watch by package name, separated by commas. The default is DroidDeck (`com.droiddeck.launcher`), the only one tested. Any other app that runs your games goes here the same way; the window writes this line for you.
+- `APPS` lists the apps to watch by package name, separated by commas. The default is DroidDeck (`com.droiddeck.launcher`). Users run it with emulators such as Eden and with other frontends too. Any app that runs your games goes here the same way, and the menu writes this line for you.
 - `AUTOSTART=on` or `off`: start by itself after every reboot. The menu writes this line too.
 - `HIGH_MB`, `CAP_MB`, `LOW_MB`, `LOW_NEW_MB`, `FLOOR_MB`, `FLOOR_NEW_MB` override single limits.
 - `FAST_POLL=1` and `REREAD_MB=128` switch on two optional refinements that have only had one short session on a device.
@@ -176,7 +177,7 @@ The file is read as plain `KEY=VALUE` lines and is never run as a script. A line
 <details>
 <summary><b>Risks and limits</b></summary>
 
-- This is experimental. It has been tested on one device type, with one app (DroidDeck) and one game (UNBEATABLE).
+- This is experimental. My own long tests were on a Thor Max with DroidDeck and UNBEATABLE. Users run it on other Thor models and with other apps, but every device and game can behave a little differently.
 - You may notice small stutters. After a drop the game has to read some files from storage again. A few were felt in one test session.
 - Plus moves RAM between zones with the same kernel operations Qualcomm's driver uses, 128 MB at a time. It caused no problems in testing. How the kernel reacts if the hardware ever fails to switch RAM on is not known.
 - Moving RAM that is in use makes the kernel copy what is in it first. At an app start that took half a second per GB in testing. A block the kernel refuses to move stays where it is.
@@ -196,6 +197,7 @@ The file is read as plain `KEY=VALUE` lines and is never run as a script. A line
 tests/                    behaviour tests for all packages
 research/                 real logs, charts and what they showed, a reading of lmkd's source, a memory model
 tools/                    sync_packages.sh, make_release.sh, build_picker.sh, and picker/ (the source of the menu and the notification)
+.github/                  the release workflow, the notes of every release, and the issue forms
 ```
 
 | File in a package | Role |
@@ -214,7 +216,7 @@ The tests run the real scripts under mksh, the shell Android uses, and play time
 python3 tests/test_dropcache.py
 ```
 
-Edit shared files in `16gb/`, run `sh tools/sync_packages.sh`, then the tests. `sh tools/make_release.sh` builds the four zips. After a change to the menu or the notification, `ANDROID_HOME=/path/to/sdk KOTLIN_HOME=/path/to/kotlinc sh tools/build_picker.sh` builds `dropcache_picker.dex` again; it needs a JDK, the Kotlin compiler, and the Android SDK's build-tools and a platform.
+Edit shared files in `16gb/`, run `sh tools/sync_packages.sh`, then the tests. `sh tools/make_release.sh` builds the four zips. To release, add the notes as `.github/release-notes/<version>.md`, commit, and push a tag with the version (for example `git tag 8.9` and `git push origin 8.9`). The Release workflow then runs the tests, builds the zips and publishes the release with those notes. A later change to a notes file updates the text of that release on GitHub. After a change to the menu or the notification, `ANDROID_HOME=/path/to/sdk KOTLIN_HOME=/path/to/kotlinc sh tools/build_picker.sh` builds `dropcache_picker.dex` again. It needs a JDK, the Kotlin compiler, and the Android SDK's build-tools and a platform.
 
 </details>
 

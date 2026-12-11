@@ -72,5 +72,6 @@ if __name__ == "__main__":
             print(f"{p:12s} {sum(r['crash'] for r in rs):3d}/{len(rs):<2d} {q('drops_h'):8.0f} {q('big'):5.1f} "
                   f"{q('miss_h'):9.0f} {q('checks_h'):9.0f} {q('forks_h'):8.0f} {q('syncs_h'):8.0f} "
                   f"{q('bgkills'):6.2f} {mf[len(mf)//20]:8.0f} {ps[len(ps)*19//20]:8.0f}")
-        bad = [r for r in rows if r["pol"].startswith("v5") and (r["exit"] not in (0, None) or r["lock_left"] or r["stderr"])]
+        # every row that ran a real script (the Python policies have no exit code, lock or stderr)
+        bad = [r for r in rows if r["spike"] == sp and (r["exit"] not in (0, None) or r["lock_left"] or r["stderr"])]
         print("real-script anomalies (exit!=0 / lock left / stderr):", len(bad), bad[:2])

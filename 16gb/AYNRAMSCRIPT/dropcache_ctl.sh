@@ -38,7 +38,8 @@ STATUS=$HERE/dropcache_status.txt
 REPORT=$HERE/dropcache_report.txt
 APPSF=$HERE/dropcache_apps.txt
 PICKER=dropcache_picker.dex       # the app window, a small Kotlin program run with app_process
-PICKER_WAIT=200                   # seconds after which a window that never answers is stopped
+PICKER_WAIT=1800                  # seconds after which a window that hangs is stopped. The window
+                                  # itself closes, as Cancel, 3 minutes after the last touch or key.
 FOLDERF=$DIR/dropcache.folder     # tells the running copy where this folder is
 STANDBYF=$DIR/dropcache.standby   # pid of the standby (see cmd_standby)
 WINDOWF=$DIR/dropcache_window.txt # what the window said the last time, with timings
@@ -122,11 +123,16 @@ install_files() {
   return 0
 }
 
-saved_mode() {
-  mode=plus
-  [ -r "$MODEF" ] && read -r mode < "$MODEF"
-  [ "$mode" = basic ] || mode=plus
+# How the script was last started -> $last_mode (plus or basic). Before the first start that
+# is plus, which is what autostart then starts it with, so the menu and the notification of
+# a copy started that way say the same.
+read_last_mode() {
+  last_mode=plus
+  [ -r "$MODEF" ] && read -r last_mode < "$MODEF"
+  [ "$last_mode" = basic ] || last_mode=plus
 }
+
+saved_mode() { read_last_mode; mode=$last_mode; }
 
 # ---- autostart ----
 # The boot file may be shared with other tools, so only our own line is ever added,
@@ -137,17 +143,22 @@ autostart_state() {
 
 remove_boot_line() {
   [ -f "$BOOTF" ] || return 0
-  grep -v dropcache_body "$BOOTF" > "$DIR/dropcache_boot.tmp" 2>/dev/null
-  if [ $? -gt 1 ]; then                     # grep could not read the file
-    rm -f "$DIR/dropcache_boot.tmp"
+  tmp=$DIR/dropcache_boot.tmp
+  rm -rf "$tmp" 2>/dev/null                 # whatever an earlier run left in the way
+  { grep -v dropcache_body "$BOOTF" > "$tmp"; } 2>/dev/null
+  # grep could not read the boot file, or its working copy could not be written: the boot
+  # file stays exactly as it is. Without the second test a copy that was never written
+  # looked like "ours was the only line", and the whole file went.
+  if [ $? -gt 1 ] || [ ! -f "$tmp" ]; then
+    rm -f "$tmp"
     return 1
   fi
-  if [ -s "$DIR/dropcache_boot.tmp" ]; then
-    cat "$DIR/dropcache_boot.tmp" > "$BOOTF"
+  if [ -s "$tmp" ]; then
+    { cat "$tmp" > "$BOOTF"; } 2>/dev/null || { rm -f "$tmp"; return 1; }
   else
     rm -f "$BOOTF"                          # ours was the only line
   fi
-  rm -f "$DIR/dropcache_boot.tmp"
+  rm -f "$tmp"
   return 0
 }
 
@@ -225,8 +236,8 @@ cmd_start() {
     if [ -n "$why_not" ]; then
       say "$why_not"
     elif running; then
-      last_mode=; [ -r "$MODEF" ] && read -r last_mode < "$MODEF"
-      say "menu closed, nothing changed. Still running (pid $pid), ${last_mode:-plus}. Watching $(echo "$watched" | tr ',' ' '), autostart $(autostart_state)"
+      read_last_mode
+      say "menu closed, nothing changed. Still running (pid $pid), $last_mode. Watching $(echo "$watched" | tr ',' ' '), autostart $(autostart_state)"
     else
       say "menu closed, nothing changed. Not running: press Start to start it."
     fi
@@ -234,6 +245,12 @@ cmd_start() {
     return 0
   fi
   [ $window = 2 ] && list_apps_file quiet
+  # A folder that is not complete cannot start anything. That is said before the copy that
+  # runs is stopped for it, so that copy keeps running.
+  if [ ! -r "$HERE/dropcache_body.sh" ] || [ ! -r "$HERE/dropcache_tuning.sh" ]; then
+    say "start failed: could not copy the script from $HERE to $DIR"
+    return 1
+  fi
   stop_standby
   if ! stop_running; then
     say "start failed: the running copy (pid $old_pid) did not stop. Reboot and try again."
@@ -276,16 +293,18 @@ cmd_start() {
 # A tap on the notification: the window, for the mode the script runs in now.
 cmd_menu() {
   cmd statusbar collapse > /dev/null 2>&1     # the panel slides away before the window comes
-  last_mode=basic; [ -r "$MODEF" ] && read -r last_mode < "$MODEF"
+  read_last_mode
   AYNRAM_NEWEST=1
-  cmd_start "$last_mode" menu
+  # A start that failed leaves whatever ran before running, without its notification (the
+  # tap took it): it is shown again.
+  cmd_start "$last_mode" menu || { note_back; return 1; }
 }
 
 # The tap took the notification away: it is shown again while the script still runs.
 note_back() {
   [ "$(conf_value NOTIFY)" = off ] && return 0
   if running; then
-    last_mode=basic; [ -r "$MODEF" ] && read -r last_mode < "$MODEF"
+    read_last_mode
     note_post "$last_mode"
   elif standby_pid; then
     note_post stopped
@@ -297,7 +316,7 @@ note_post() { t=; command -v timeout > /dev/null 2>&1 && t="timeout 30"; CLASSPA
 # start". This small loop waits on Android's event log for it (no CPU while nobody touches
 # it): a tap opens the window, a swipe ends the standby too. Starting stops the standby.
 note_cancel() { t=; command -v timeout > /dev/null 2>&1 && t="timeout 30"; CLASSPATH="$DIR/$PICKER" $t app_process /system/bin --nice-name=aynramscript_status Status cancel > /dev/null 2>&1; }  # HOOK:note_cancel
-note_events() { logcat -b events -T "$(date '+%m-%d %T.000')" -s notification_canceled 2>/dev/null; }  # HOOK:note_events
+note_events() { exec logcat -b events -T "$(date '+%m-%d %T.000')" -s notification_canceled 2>/dev/null; }  # HOOK:note_events
 detach() { ( exec < /dev/null > /dev/null 2>&1; if command -v setsid > /dev/null 2>&1; then exec setsid "$@"; else exec "$@"; fi ) & }
 
 standby_pid() {
@@ -371,11 +390,8 @@ cmd_stop() {
 }
 
 cmd_report() {
-  apps=com.droiddeck.launcher
-  if [ -r "$CONF" ]; then
-    listed=$(sed -n 's/^ *APPS *= *//p' "$CONF" | tr -d '\r' | tr ',' ' ' | tr -cd 'A-Za-z0-9._ ')
-    [ -n "$listed" ] && apps=$listed
-  fi
+  apps=$(apps_of "$CONF" | tr ',' ' ')        # the apps the installed copy watches
+  [ -n "$apps" ] || apps=com.droiddeck.launcher
   {
     echo "AYNRAMSCRIPT report, $(date '+%Y-%m-%d %H:%M:%S')"
     echo
@@ -467,15 +483,25 @@ newest_copy() {
   return 0
 }
 
-# The value of $1 in the dropcache.conf of this folder (the last line wins), or nothing.
+# The value of $1 (AUTOSTART, WINDOW or NOTIFY) in the dropcache.conf of this folder: on, off
+# or nothing. Read the way the script itself reads that file: a line with anything else as
+# its value does not count, and of the lines that do, the last one wins.
 conf_value() {
-  sed -n "s/^ *$1 *= *//p" "$HERE/dropcache.conf" 2>/dev/null | tail -n 1 | tr -d '\r' | sed 's/#.*//; s/ *$//'
+  sed -n "s/^ *$1 *= *//p" "$HERE/dropcache.conf" 2>/dev/null | tr -d '\r' | sed 's/#.*//; s/ *$//' |
+    grep -x -e on -e off | tail -n 1
 }
 
-# The apps that file lists, or the default. -> $watched (commas)
+# The apps the dropcache.conf $1 lists, again as the script reads them: the last APPS line
+# that holds nothing but package names and names at least one. -> commas, or nothing
+apps_of() {
+  sed -n 's/^ *APPS *= *//p' "$1" 2>/dev/null | tr -d '\r' | sed 's/#.*//' | grep -v '[^A-Za-z0-9._, ]' |
+    tr ' ' ',' | tr -s ',' | sed 's/^,//; s/,$//' | grep . | tail -n 1
+}
+
+# The apps the file in this folder lists, or the default. -> $watched (commas)
 watched_apps() {
-  watched=$(conf_value APPS | tr ' ' ',' | tr -s ',' | sed 's/^,//; s/,$//')
-  case $watched in ''|*[!A-Za-z0-9._,]*) watched=com.droiddeck.launcher ;; esac
+  watched=$(apps_of "$HERE/dropcache.conf")
+  [ -n "$watched" ] || watched=com.droiddeck.launcher
 }
 
 # Sets $1=$2 in the dropcache.conf of this folder. Without that file, it starts from
@@ -508,13 +534,22 @@ show_window() {
     why_not="the menu is already open"
     return 1
   fi
-  [ -r "$HERE/$PICKER" ] && cp "$HERE/$PICKER" "$DIR/$PICKER" 2>/dev/null || return 2
+  if [ ! -r "$HERE/$PICKER" ]; then          # only the .sh files were copied, for example
+    log "no menu: $PICKER is missing in $HERE, starting without it"
+    return 2
+  fi
+  # by way of a second file, so that a notification being posted from the old copy at this
+  # moment never reads a half-written one
+  if ! { cp "$HERE/$PICKER" "$DIR/$PICKER.new" && mv -f "$DIR/$PICKER.new" "$DIR/$PICKER"; } 2>/dev/null; then
+    log "no menu: could not copy $PICKER to $DIR, starting without it"
+    return 2
+  fi
   chmod 644 "$DIR/$PICKER" 2>/dev/null
   watched_apps
   auto=$(conf_value AUTOSTART)
   case $auto in on|off) ;; *) auto=$(autostart_state) ;; esac
   state=                            # the dot in the window: empty = not running
-  if running; then state=basic; [ -r "$MODEF" ] && read -r state < "$MODEF"; fi
+  if running; then read_last_mode; state=$last_mode; fi
   switch=${state:-$mode}            # the Basic / Plus switch: as it runs, else as this file starts
   limit=
   command -v timeout > /dev/null 2>&1 && limit="timeout $PICKER_WAIT"
@@ -530,13 +565,17 @@ show_window() {
   chmod 666 "$WINDOWF" 2>/dev/null                 # so it can be read with adb too
   answer=$(printf '%s\n' "$output" | grep -v '^# ' | tail -n 1)
   case $answer in
-    CANCEL) return 1 ;;
+    CANCEL)
+      # The menu was up and then failed (it says "crash" and answers Cancel): nothing
+      # changes, and the log shows what it said.
+      case $output in *"crash:"*) log "the menu closed with an error, nothing changed. What it said:"; window_notes ;; esac
+      return 1 ;;
     STOP) return 3 ;;
     APPS|"APPS "*) ;;
     *)
       [ -s "$NEWERF" ] && return 2                  # closed because a newer copy takes over
       log "no menu (${answer:-no answer}), starting without it. What the menu said:"
-      printf '%s\n' "$output" | sed -n 's/^# /  /p' | head -n 40 | while IFS= read -r line; do log "$line"; done
+      window_notes
       return 2 ;;
   esac
   output=$(printf '%s\n' "$output" | grep -v '^# ')
@@ -553,6 +592,11 @@ show_window() {
   case $picked_auto in on|off) set_conf AUTOSTART "$picked_auto" ;; esac
   case $picked_mode in plus|basic) mode=$picked_mode ;; esac     # the Basic / Plus switch
   return 0
+}
+
+# What the menu said along the way (in $output), into the log.
+window_notes() {
+  printf '%s\n' "$output" | sed -n 's/^# /  /p' | head -n 40 | while IFS= read -r line; do log "$line"; done
 }
 
 # Writes dropcache_apps.txt: the package names of the installed apps. For handhelds where
@@ -607,7 +651,7 @@ cmd_autostart() {
       if remove_boot_line; then
         say "autostart switched off"
       else
-        say "autostart: cannot read $BOOTF, nothing changed"
+        say "autostart: cannot change $BOOTF, nothing changed"
         return 1
       fi ;;
     *)
@@ -617,12 +661,20 @@ cmd_autostart() {
 
 cmd_uninstall() {
   stop_standby
-  stop_running
-  remove_boot_line
-  rm -rf "$LOCKD"
+  stopped=1; stop_running || stopped=
+  boot_clean=1; remove_boot_line || boot_clean=
+  rm -rf "$LOCKD"                 # a copy that did not stop finds its lock gone and ends itself
   rm -f "$BODY" "$BODY.new" "$DIR/dropcache_tuning.sh" "$DIR/dropcache_tuning.sh.new" \
-        "$CONF" "$MODEF" "$LOG" "$LOG.tmp" "$STOP" "$DIR/$PICKER" "$FOLDERF" "$STANDBYF" "$WINDOWF"
-  say "uninstalled. Nothing of it is left on the system; this folder can be deleted."
+        "$CONF" "$MODEF" "$LOG" "$LOG.tmp" "$STOP" "$DIR/$PICKER" "$DIR/$PICKER.new" "$FOLDERF" \
+        "$STANDBYF" "$WINDOWF" "$NEWERF" "$DIR/dropcache_boot.tmp"
+  if [ -z "$boot_clean" ]; then
+    say "uninstalled, but the autostart line in $BOOTF could not be taken out. Remove that line by hand."
+    return 1
+  elif [ -z "$stopped" ]; then
+    say "uninstalled. The copy that was running (pid $old_pid) did not stop at once; it ends within half a minute, or with a reboot."
+  else
+    say "uninstalled. Nothing of it is left on the system; this folder can be deleted."
+  fi
 }
 
 case $1 in
