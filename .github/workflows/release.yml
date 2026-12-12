@@ -35,7 +35,8 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -y -q mksh
 
       - name: Tests
-        run: python3 tests/test_dropcache.py
+        # -u: each PASS/FAIL line shows in the log as soon as it is printed, not all at the end
+        run: python3 -u tests/test_dropcache.py
 
       - name: Zips
         run: sh tools/make_release.sh
