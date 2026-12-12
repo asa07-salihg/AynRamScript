@@ -498,6 +498,45 @@ def loop_tests(shell):
           and not any(v[3] for v in got.values()),
           f"{got}")
 
+    # T26f stopped before the way back (the app closed at 60 s, the RAM would go back at
+    # 80-100 s, the stop comes at 70 s): the RAM goes back on the way out, freed first
+    e = Env(free=3 * GB)
+    e.blocks = {200: ("online", "Normal")}
+    e.blocks.update({n: ("online", "Movable") for n in range(352, 360)})
+    e.blocks.update({n: ("online", "Normal") for n in range(360, 368)})
+    e.at(60.0, lambda s: setattr(s, "alive", False))
+    e = run(e, 70, args=("plus",), shell=shell)
+    st_ = states(e.wd, [200, 352, 359, *range(360, 368)])
+    lines = e.log.splitlines()
+    gone = [l for l in lines if "stopped: put" in l]
+    calls = read(J(e.wd, "dropall_calls")).split()
+    check("T26f stopped before the way back: the RAM goes back on the way out, freed first" + sfx,
+          gone and "stopped: put 8 blocks back in Movable (0 refused)" in gone[0]
+          and lines.index(gone[0]) > max(i for i, l in enumerate(lines) if l.endswith(" stopped"))
+          and not any(" closed: " in l for l in lines) and calls == ["dropall"]
+          and all(st_[n] == "online_movable" for n in range(360, 368))
+          and st_[200] == st_[352] == st_[359] == "online" and e.exit == 0 and not e.lock_left and not e.stderr.strip(),
+          f"gone={gone} calls={calls} states={st_} exit={e.exit} err={e.stderr.strip()[:80]}")
+    clean(e)
+
+    # T26g stopped while the game is still open: the RAM stays in Normal (the next start gives
+    # it back), nothing is freed, and the log says so; PLUS_RESTORE=0 keeps it without a word
+    got = {}
+    for label, conf in (("default", None), ("PLUS_RESTORE=0", "PLUS_RESTORE=0\n")):
+        e = Env(free=3 * GB)
+        e.blocks = {n: ("online", "Movable") for n in range(352, 360)}
+        e.blocks.update({n: ("online", "Normal") for n in range(360, 364)})
+        e = run(e, 40, args=("plus",), shell=shell, conf=conf)
+        got[label] = (states(e.wd, range(360, 364)), [l for l in e.log.splitlines() if "stopped while" in l or "stopped: put" in l],
+                      os.path.exists(J(e.wd, "dropall_calls")), e.exit, e.stderr.strip())
+        clean(e)
+    check("T26g stopped with the game open: the RAM stays in Normal and the log says why; PLUS_RESTORE=0 stays quiet" + sfx,
+          all(v[0] == {n: "online_kernel" for n in range(360, 364)} or v[0] == {n: "online" for n in range(360, 364)} for v in got.values())
+          and len(got["default"][1]) == 1 and "stopped while com.droiddeck.launcher is open: the RAM stays in Normal until the next start" in got["default"][1][0]
+          and got["PLUS_RESTORE=0"][1] == [] and not got["default"][2] and not got["PLUS_RESTORE=0"][2]
+          and all(v[3] == 0 and not v[4] for v in got.values()),
+          f"{got}")
+
     # T26d the graphics pools: their size goes into the log line; still over 64 MB after the
     # first drop, they are emptied once more; a retry leaves small pools alone
     e = Env(free=3 * GB)
