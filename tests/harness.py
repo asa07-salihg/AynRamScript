@@ -33,6 +33,11 @@ HOOKS = {
     # next to the main loop, so not on the scripted clock: the test plays each step to it, or it runs fast
     "hold_nap": "hold_nap() { if [ -r \"$SIMDIR/hold_steps\" ]; then _hn=$((_hn + 1)); . \"$SIMDIR/hold_steps\"; else sleep 0.02; fi; }",
     "killer_log": "killer_log() { until [ -s \"$SIMDIR/killer\" ]; do sleep 0.01; done; echo '--------- beginning of main'; cat \"$SIMDIR/killer\"; rm -f \"$SIMDIR/killer\"; }",
+    # the helpers: written down with their start, and they do nothing. The test plays each step, or it runs fast
+    "hand": "hand() { echo \"on ${1#$MEMCG}\" >> \"$SIMDIR/hand_calls\"; trap 'exit 0' TERM; while kill -0 $$ 2>/dev/null; do sleep 0.05; done; }",
+    "help_nap": "help_nap() { if [ -r \"$SIMDIR/help_steps\" ]; then _pn=$((_pn + 1)); . \"$SIMDIR/help_steps\"; else sleep 0.02; fi; }",
+    "app_pids": "app_pids() { echo $app_pid; }",
+    "lower_group": "lower_group() { echo \"lower ${1#$MEMCG} $2\" >> \"$SIMDIR/lower_calls\"; }",
     "home_app": "home_app() { echo 777; }",
     "stamp": "stamp() { read -r _t < \"$SIMCLOCK\"; echo \"t=$_t\"; }",
     "findapp": "findapp() { printf 'P\\n'; read -r app_pid; apid=$app_pid; app_name=${APPS%% *}; }",

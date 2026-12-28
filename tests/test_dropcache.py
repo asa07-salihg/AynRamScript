@@ -154,6 +154,7 @@ def run(env, length, overrides=None, shell="mksh", actions=None, args=(), conf=N
         if getattr(env, "swap", None):
             with open(J(wd, "meminfo"), "a") as f:
                 f.write(f"SwapTotal:      {env.swap[0]:>8d} kB\nSwapFree:       {env.swap[1]:>8d} kB\n")
+                f.write(f"AnonPages:      {getattr(env, 'anon', 0):>8d} kB\nShmem:          {1024:>8d} kB\n")
         if getattr(env, "kreclaim", None):
             with open(J(wd, "meminfo"), "a") as f:
                 f.write(f"KReclaimable:   {env.kreclaim[0]:>8d} kB\nSReclaimable:   {env.kreclaim[1]:>8d} kB\n")
@@ -778,6 +779,92 @@ def lru_tests(shell):
     clean(e)
 
 
+def helper_tests(shell):
+    """HELPERS: others free the game's memory while it loads (10.0)."""
+    sfx = f" ({PKG}, {shell})"
+
+    def step(free, conf="", steps=60, own="/", stop=None, per=10):
+        """help_load by itself: free(n) -> free MB at step n, 'per' steps are a second. -> whether the helpers
+        ran at each step, how often one was started, the naps, who was put back, the log, what still runs"""
+        wd = tempfile.mkdtemp(prefix="ddtest_")
+        g = J(wd, "memcg", "aynramscript_game")
+        os.makedirs(J(wd, "proc", "4242")); os.makedirs(g)
+        open(J(wd, "proc", "4242", "cgroup"), "w").write(f"5:cpu:/top\n4:memory:{own}\n")
+        for f in (J(wd, "memcg", "cgroup.procs"), J(g, "memory.force_empty"), J(g, "memory.move_charge_at_immigrate"), J(g, "cgroup.procs")):
+            open(f, "w").close()
+        path = instrument(PACKAGES[PKG], wd)
+        text = read(path)
+        assert text.count('main "$@"; exit $?') == 1
+        wait = f'until [ -f "$SIMDIR/seen" ] && [ $(wc -l < "$SIMDIR/seen") -ge {stop} ]; do sleep 0.02; done; help_off' if stop else 'wait "$help_pid"; help_off'
+        text = text.replace('main "$@"; exit $?', 'log_bytes=0; . "$TUNEF"; read_config; app_pid=4242; help_pid=; help_on; [ -n "$help_pid" ] || exit 0; ' + wait + "; exit 0")
+        open(path, "w", newline="\n").write(text)
+        for n in range(steps + 1):
+            open(J(wd, f"m{n}"), "w").write(f"MemTotal: 16000000 kB\nMemFree: {free(n) * 1024} kB\nMemAvailable: {(free(n) + 500) * 1024} kB\n")
+            open(J(wd, f"c{n}"), "w").write(f"{100 + n // per}\n")
+        shutil.copy(J(wd, "m0"), J(wd, "meminfo")); shutil.copy(J(wd, "c0"), J(wd, "clock"))
+        open(J(wd, "dropcache.conf"), "w").write(conf)
+        open(J(wd, "help_steps"), "w").write('echo "${hands:+on}." >> "$SIMDIR/seen"; echo "$1" >> "$SIMDIR/naps"; echo "$(cat "$group/cgroup.procs")." >> "$SIMDIR/in"\n'
+            f'[ $_pn -lt {steps} ] || rm -rf "$SIMDIR/proc/4242"\ncp "$SIMDIR/m$_pn" "$MEMINFO"; cp "$SIMDIR/c$_pn" "$SIMCLOCK"\n')
+        p = subprocess.run([as_sh(shell), path], capture_output=True, text=True, timeout=60, env=sim_env(wd, shell))
+        time.sleep(0.3)
+        step.members = [x.rstrip(".") for x in read(J(wd, "in")).split()] if os.path.exists(J(wd, "in")) else []
+        left = subprocess.run(["pgrep", "-f", path], capture_output=True, text=True).stdout.split()
+        get = lambda *f: read(J(wd, *f)) if os.path.exists(J(wd, *f)) else ""
+        out = [x == "on." for x in get("seen").split()], get("hand_calls").splitlines(), get("naps").split(), get("memcg", "cgroup.procs").split(), get("dropcache_log.txt"), left, p.stderr
+        shutil.rmtree(wd)
+        return out
+
+    fall = [5000, 3000] + [1300] + [900] * 7 + [900, 900, 250, 400, 500]                       # the game takes its RAM
+    seen, calls, naps, back, log_, left, err = step(lambda n: fall[n] if n < 15 else 400)
+    check("HE1 free RAM falls under 1400 MB: three helpers at once and for 8 looks, off over 450 MB, on again under 300" + sfx,
+          seen[:15] == [False] * 2 + [True] * 8 + [False] * 2 + [True] * 2 + [False] and calls == ["on /aynramscript_game"] * 6 and not err.strip(), f"{seen[:12]} {len(calls)} {err[:80]}")
+    check("HE1b the game is in its group from the start" + sfx, step.members[:2] == ["4242", "4242"], f"{step.members[:4]}")
+    check("HE2 a look every tenth of a second, every half while a lot is free" + sfx, naps[:1] == ["0.5"] and set(naps[1:]) == {"0.1"}, f"{naps[:4]}")
+    check("HE3 at the end none is left, and the app is where it was" + sfx, not left and back == ["4242"] and log_.count("helpers: made room 2 times") == 1, f"{left} {back} {log_!r}")
+    seen, calls, naps, back, log_, left, err = step(lambda n: 1000 if n < 60 else 200 if n < 70 else 120 if n < 80 else 200 if n < 90 else 400, steps=100)
+    check("HE4 after the first seconds only under 150 MB, and off over 250" + sfx, all(seen[:8]) and not any(seen[8:70]) and all(seen[70:90]) and not any(seen[90:]), f"{seen}")
+    seen, calls, naps, back, log_, left, err = step(lambda n: 1000 if n == 0 else 100, steps=260, per=2)
+    check("HE5 after 90 seconds they are done, with the app still open" + sfx, len(seen) == 180 and all(seen) and not left, f"{len(seen)} {left}")
+    seen, calls, naps, back, log_, left, err = step(lambda n: 3000)
+    check("HE6 free RAM never gets short: none is started" + sfx, len(seen) == 60 and not any(seen) and not calls and "helpers" not in log_, f"{calls} {log_!r}")
+    seen, calls, naps, back, log_, left, err = step(lambda n: 100, conf="HELPERS=off\n")
+    check("HE7 HELPERS=off: nothing" + sfx, not seen and not calls and not back, f"{seen} {back}")
+    seen, calls, naps, back, log_, left, err = step(lambda n: 100, own="/apps/uid_1/pid_2")
+    check("HE8 Android gave the app a group of its own: left alone" + sfx, not seen and not calls, f"{seen}")
+    seen, calls, naps, back, log_, left, err = step(lambda n: 200, stop=5, steps=100)
+    check("HE9 stopped in the middle: helpers gone, the app is where it was" + sfx, any(seen) and not left and back == ["4242"], f"{seen[:6]} {left} {back}")
+
+
+def late_tests(shell):
+    """LATE_PACK: what else runs is packed once the game has loaded (off, only for tests so far)."""
+    sfx = f" ({PKG}, {shell})"
+    names = {"4242": ("com.droiddeck.launcher", "/aynramscript_game"), "4243": ("C:\\\\windows\\\\explorer.exe", "/aynramscript_game"), "700": ("system_server", "/"),
+             "701": ("com.android.systemui", "/"), "702": ("/system/bin/audioserver", "/"), "703": ("/system/bin/surfaceflinger", "/"), "704": ("com.own.group", "/apps/x"), "705": ("", "/")}
+    def play(member="4242\n", late="on", t=200, close=None, use="900000000", rss="400000000"):
+        def setup(wd):
+            for g in ("aynramscript", "aynramscript_game"): os.makedirs(J(wd, "memcg", g))
+            open(J(wd, "memcg", "cgroup.procs"), "w").close(); open(J(wd, "memcg", "aynramscript_game", "cgroup.procs"), "w").write(member)
+            for f, v in (("memory.move_charge_at_immigrate", ""), ("memory.oom_control", ""), ("memory.swappiness", ""), ("cgroup.procs", ""), ("memory.stat", f"cache 1\nrss {rss}\n"), ("memory.usage_in_bytes", use + "\n")):
+                open(J(wd, "memcg", "aynramscript", f), "w").write(v)
+            for q, (n, g) in names.items():
+                os.makedirs(J(wd, "proc", q), exist_ok=True); open(J(wd, "proc", q, "cmdline"), "w").write(n + ("\0" if n else ""))
+                open(J(wd, "proc", q, "cgroup"), "w").write(f"5:cpu:/x\n4:memory:{g}\n")
+        e = Env(free=2 * GB, cache=1 * GB); e.keep_procdir = True
+        if t > 150: e.at(150, lambda s_: time.sleep(2))      # the packing runs next to the main loop, in real time
+        if close: e.at(close, lambda s_: setattr(s_, "alive", False))
+        run(e, t, shell=shell, setup=setup, conf="EARLY_ROOM=off\nHELPERS=off\n", overrides=None if late == "on" else {"LATE_PACK": late}); time.sleep(0.5)
+        e.low = [c.split() for c in read(J(e.wd, "lower_calls")).splitlines()]
+        return e
+    e = play()
+    check("L1b the group's swappiness is not left at 200" + sfx, read(J(e.wd, "memcg", "aynramscript", "memory.swappiness")).strip() == "100", read(J(e.wd, "memcg", "aynramscript", "memory.swappiness")))
+    check("L1 two minutes after the app opened, in steps of 16 MB, 65 % of what they hold" + sfx,
+          len(e.low) == 17 and e.low[0] == ["lower", "/aynramscript", "884000000"] and "packed later: 272 MB" in e.log and not e.stderr.strip(), f"{len(e.low)} {e.low[:2]} {e.stderr[:80]} {e.log[-200:]!r}")
+    clean(e)
+    e = play(late="off"); check("L2 off: nothing" + sfx, not e.low, f"{e.low[:2]}"); clean(e)
+    e = play(member=""); check("L3 RAM never got short, the game has no group: nothing" + sfx, not e.low, f"{e.low[:2]}"); clean(e)
+    e = play(t=100); check("L4 not before that" + sfx, not e.low, f"{e.low[:2]}"); clean(e)
+
+
 def hold_tests(shell):
     """HOLD_CACHE: the kernel keeps the file cache for some seconds when little RAM is available (9.5)."""
     sfx = f" ({PKG}, {shell})"
@@ -802,12 +889,15 @@ def hold_tests(shell):
             open(J(wd, "swappiness"), "w").write(was + "\n")
         if lmkd:
             open(J(wd, "lmkd"), "w").write(lmkd)
+        game = J(wd, "memcg", "aynramscript_game", "memory.swappiness")      # the group of the game (HELPERS)
+        os.makedirs(os.path.dirname(game)); open(game, "w").write("100\n")
         open(J(wd, "dropcache.conf"), "w").write(conf)
-        open(J(wd, "hold_steps"), "w").write('cat "$SIMDIR/swappiness" >> "$SIMDIR/seen"; echo "$1" >> "$SIMDIR/naps"\n'
+        open(J(wd, "hold_steps"), "w").write('cat "$SIMDIR/swappiness" >> "$SIMDIR/seen"; cat "$MEMCG/aynramscript_game/memory.swappiness" >> "$SIMDIR/seen_game"; echo "$1" >> "$SIMDIR/naps"\n'
             f'[ $_hn -lt {steps} ] || rm -rf "$SIMDIR/proc/4242"\ncp "$SIMDIR/m$_hn" "$MEMINFO"; cp "$SIMDIR/p$_hn" "$PSIF"\n'
             + (f'[ $_hn != {asked} ] || {{ echo "kill_one_process(777): taskname=com.android.launcher3,MemAvailable=76800" > "$SIMDIR/k"; mv "$SIMDIR/k" "$SIMDIR/killer"; until [ -s "$ASKEDF" ]; do sleep 0.01; done; }}\n' if asked else "")
             + (f'[ $_hn != {moved} ] || echo 0 > "$SIMDIR/proc/777/oom_score_adj"\n' if moved else ""))
         p = subprocess.run([as_sh(shell), path], capture_output=True, text=True, timeout=60, env=sim_env(wd, shell))
+        step.game = (read(J(wd, "seen_game")).split() if os.path.exists(J(wd, "seen_game")) else []) + [read(game).strip()]
         out = read(J(wd, "seen")).split(), read(J(wd, "dropcache_log.txt")), os.path.exists(J(wd, "dropcache_swappiness")) or os.path.exists(J(wd, "dropcache_asked")), read(J(wd, "naps")).split(), read(J(wd, "swappiness")).strip(), p.stderr
         shutil.rmtree(wd)
         return out
@@ -816,6 +906,7 @@ def hold_tests(shell):
     check("H1 little RAM is available: held from then on, and put back at the end" + sfx,
           seen[:10] == ["100"] * 10 and seen[10:] == ["200"] * 70 and end == "100" and not left
           and set(naps) == {"0.5"} and log_.count("file cache held: available 256000kB") == 1 and not err.strip(), f"{seen} {end} {log_!r} {err[:80]}")
+    check("H1b the group of the game follows, and is put back too" + sfx, step.game[:-1] == seen and step.game[-1] == "100", f"{step.game[8:13]} {step.game[-1]}")
     seen, log_, left, naps, end, err = step(lambda n: (250, n * 100))
     check("H2 while everything stalls (the game loads): not held" + sfx, set(seen) == {"100"} and "held" not in log_ and not left, f"{seen}")
     seen, log_, left, naps, end, err = step(lambda n: (250, 0 if n < 10 else min(n - 9, 10) * 700))
@@ -908,9 +999,39 @@ def zram_tests(shell):
 
     e = play(1500, 200)
     z = lambda n: read(J(e.wd, "zblock", "zram1", n)).strip()
-    check("Z2 more than half full: one more, as big, same algorithm, filled after Android's own, once" + sfx,
-          e.calls[:1] == [on] and sum(c.startswith("on") for c in e.calls) == 1 and z("disksize") == "4194304K" and z("comp_algorithm") == "lzo-rle"
-          and "second zram on: 4096 MB (lzo-rle), 1500 of 4095 MB were left" in e.log and not e.stderr.strip(), f"{e.calls} {z('disksize')} {e.stderr[:80]}")
+    check("Z2 more than half full: one more, 256 MB, same algorithm, filled after Android's own, once" + sfx,
+          e.calls[:1] == [on] and sum(c.startswith("on") for c in e.calls) == 1 and z("disksize") == "262144K" and z("comp_algorithm") == "lzo-rle"
+          and "second zram on: 256 MB (lzo-rle), 1500 of 4095 MB were left" in e.log and not e.stderr.strip(), f"{e.calls} {z('disksize')} {e.stderr[:80]}")
+    clean(e)
+
+    def grows(wd):
+        kernel(wd)
+        for n in range(2, 9):
+            os.makedirs(J(wd, "zblock", f"zram{n}")); open(J(wd, "zdev", f"zram{n}"), "w").close()
+    def filling(packable, t=60, close=None, stop=99):
+        """every 6 s 200 MB more go into swap, 'packable' is what could still be packed at that time"""
+        e = Env(free=2 * GB, cache=1 * GB); e.swap = (4194300, 1500 * 1024); e.anon = packable(0) * 1024
+        def more(n):
+            def fn(s_):
+                calls = read(J(e.wd, "swap_calls")).splitlines() if os.path.exists(J(e.wd, "swap_calls")) else []
+                have = 1 + sum(c.startswith("on") for c in calls); there = have - 1 - sum(c.startswith("off") for c in calls)
+                open(J(e.wd, "zctl", "hot_add"), "w").write(f"{have}\n")
+                total = 4096 + 256 * there; e.swap = (total * 1024, max(0, total - 2596 - 200 * min(n, stop)) * 1024); e.anon = packable(n) * 1024
+            return fn
+        for k in range(1, 240): e.at(k, more(k // 6))
+        if close: e.at(close, lambda s_: setattr(s_, "alive", False))
+        run(e, t, shell=shell, setup=grows); e.calls = read(J(e.wd, "swap_calls")).replace(e.wd, "").splitlines()
+        return e
+    e = filling(lambda n: 3000, t=240, close=200)
+    ons = [c for c in e.calls if c.startswith("on")]
+    check("Z2b much can still be packed: it grows in steps, each filled after the one before, 2 GB in all, and all go away" + sfx,
+          ons == [f"on /zdev/zram{n} {32758 - n}" for n in range(1, 9)] and e.calls[8:] == [f"off /zdev/zram{n}" for n in range(1, 9)] and "256 MB more, step 8" in e.log
+          and e.log.count("second zram off") == 1 and not os.path.exists(J(e.wd, "dropcache_zram")) and not e.stderr.strip(), f"{e.calls} {e.stderr[:80]}")
+    clean(e)
+    e = filling(lambda n: 3000 if n < 4 else 500, t=120, stop=4)
+    offs = [c for c in e.calls if c.startswith("off")]; ons = [c for c in e.calls if c.startswith("on")]
+    check("Z2c little is left that could be packed: the empty steps go away again from the last on, the first stays" + sfx,
+          1 < len(ons) < 8 and offs and offs[0].endswith(f"zram{len(ons)}") and "off /zdev/zram1" not in e.calls and "the last step taken away" in e.log and not e.stderr.strip(), f"{e.calls} {e.stderr[:80]}")
     clean(e)
 
     e = play(1500, 200, close=60)
@@ -1739,16 +1860,16 @@ def control_tests(shell):
     open(J(d.wd, "lru_gen"), "w").write("0x0000\n")
     r = start(d, "EXPERIMENTAL EARLY_ROOM=on MORE_ZRAM=off MGLRU=off\nAPPS a.b")
     check("C10x Experimental: the menu gets the settings as they are, MGLRU only with a kernel that leaves it off; nothing changed, nothing written" + sfx,
-          without == "EARLY_ROOM=on MORE_ZRAM=off" and shown(d) == "EARLY_ROOM=on MORE_ZRAM=off MGLRU=off"
+          without == "EARLY_ROOM=on HELPERS=on MORE_ZRAM=off" and shown(d) == "EARLY_ROOM=on HELPERS=on MORE_ZRAM=off MGLRU=off"
           and uconf(d) == "MORE_ZRAM=off\n#EARLY_ROOM=off\nAPPS=a.b\n", f"{without!r} {shown(d)!r} conf={uconf(d)!r}")
-    r = start(d, "EXPERIMENTAL EARLY_ROOM=off MORE_ZRAM=on MGLRU=on\nAPPS a.b")
+    r = start(d, "EXPERIMENTAL EARLY_ROOM=off HELPERS=off MORE_ZRAM=on MGLRU=on\nAPPS a.b")
     changed = uconf(d)
     r = start(d, "CANCEL")
     check("C10y Experimental: changes go into dropcache.conf, a default takes the line out, and the menu shows them the next time" + sfx,
-          changed == "EARLY_ROOM=off\nAPPS=a.b\nMGLRU=on\n" and d.f("dropcache.conf") == changed
-          and shown(d) == "EARLY_ROOM=off MORE_ZRAM=on MGLRU=on" and "ignored" not in d.f("dropcache_log.txt"), f"conf={changed!r} {shown(d)!r}")
+          changed == "EARLY_ROOM=off\nAPPS=a.b\nHELPERS=off\nMGLRU=on\n" and d.f("dropcache.conf") == changed
+          and shown(d) == "EARLY_ROOM=off HELPERS=off MORE_ZRAM=on MGLRU=on" and "ignored" not in d.f("dropcache_log.txt"), f"conf={changed!r} {shown(d)!r}")
     marker = J(d.wd, "marker")
-    r = start(d, f"EXPERIMENTAL EARLY_ROOM=;touch {marker} LOW_MB=1 MGLRU=maybe * MGLRU=off\nAPPS a.b")
+    r = start(d, f"EXPERIMENTAL EARLY_ROOM=;touch {marker} LOW_MB=1 MGLRU=maybe * HELPERS=on MGLRU=off\nAPPS a.b")
     check("C10z Experimental: only the known settings and on or off are taken" + sfx,
           uconf(d) == "EARLY_ROOM=off\nAPPS=a.b\n" and not os.path.exists(marker), f"conf={uconf(d)!r}")
     open(J(d.wd, "lmkd"), "w").write("x com.android.launcher3 x")
@@ -1756,8 +1877,8 @@ def control_tests(shell):
     first, off = shown(d), uconf(d)
     r = start(d, "EXPERIMENTAL EARLY_ROOM=on MORE_ZRAM=on HOLD_CACHE=on MGLRU=off\nAPPS a.b")
     check("C10w Experimental: holding the file cache is shown where the low memory killer has that rule" + sfx,
-          first == "EARLY_ROOM=off MORE_ZRAM=on HOLD_CACHE=on MGLRU=off" and sorted(off.split()) == ["APPS=a.b", "HOLD_CACHE=off"]
-          and shown(d) == "EARLY_ROOM=on MORE_ZRAM=on HOLD_CACHE=off MGLRU=off" and uconf(d) == "APPS=a.b\n", f"{first!r} {off!r} {shown(d)!r} {uconf(d)!r}")
+          first == "EARLY_ROOM=off HELPERS=on MORE_ZRAM=on HOLD_CACHE=on MGLRU=off" and sorted(off.split()) == ["APPS=a.b", "HOLD_CACHE=off"]
+          and shown(d) == "EARLY_ROOM=on HELPERS=on MORE_ZRAM=on HOLD_CACHE=off MGLRU=off" and uconf(d) == "APPS=a.b\n", f"{first!r} {off!r} {shown(d)!r} {uconf(d)!r}")
     d.close()
 
     d = Device(shell)
@@ -2875,10 +2996,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--shell", action="append", help="shell to test with (default: mksh)")
     ap.add_argument("--package", action="append", choices=sorted(PACKAGES), help="default: all")
-    ap.add_argument("--only", choices=("loop", "pace", "limits", "lmkd", "settings", "pools", "zram", "lru", "hold", "room", "control", "packages"), help="one group of tests")
+    ap.add_argument("--only", choices=("loop", "pace", "limits", "lmkd", "settings", "pools", "zram", "lru", "hold", "helpers", "late", "room", "control", "packages"), help="one group of tests")
     a = ap.parse_args()
     groups = {"loop": loop_tests, "pace": pace_tests, "limits": limits_tests, "lmkd": lmkd_tests,
-              "settings": settings_tests, "pools": pool_tests, "zram": zram_tests, "lru": lru_tests, "hold": hold_tests, "room": room_tests, "control": lambda sh: (control_tests(sh), update_tests(sh), install_tests(sh))}
+              "settings": settings_tests, "pools": pool_tests, "zram": zram_tests, "lru": lru_tests, "hold": hold_tests, "helpers": helper_tests, "late": late_tests, "room": room_tests, "control": lambda sh: (control_tests(sh), update_tests(sh), install_tests(sh))}
     # the loop and pace tests are written in the 16 GB numbers, which is what the 16gb and
     # auto packages use on the simulated 16 GB device; limits_tests covers every package
     sixteen_only = ("loop", "pace", "lmkd")

@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 388" role="img" aria-label="Stall and room of every run of UNBEATABLE, without the script, with 9.5 and with 10.0.">
+<metadata>Author: asa07-salihg</metadata>
+<style>
+  text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .bg { fill: #ffffff; stroke: rgba(11,11,11,0.10); }
+  .ink { fill: #191919; }
+  .ink2 { fill: #666666; }
+  .grid { stroke: #e7e7e7; }
+  .axis { stroke: #c2c2c2; }
+  .tick { stroke: #666666; }
+  .use { stroke: #257de0; }
+  .usefill { fill: #257de0; }
+  .cache { stroke: #f47230; }
+  .cachefill { fill: #f47230; }
+  .ring { stroke: #ffffff; }
+  .quiet { fill: #c2c2c2; }
+  .halo { stroke: #ffffff; stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #191919; stroke: rgba(255,255,255,0.10); }
+    .ink { fill: #efefef; }
+    .ink2 { fill: #9c9c9c; }
+    .grid { stroke: #303030; }
+    .axis { stroke: #474747; }
+    .tick { stroke: #9c9c9c; }
+    .use { stroke: #338ced; }
+    .usefill { fill: #338ced; }
+    .cache { stroke: #e76624; }
+    .cachefill { fill: #e76624; }
+    .ring { stroke: #191919; }
+    .quiet { fill: #5c5c5c; }
+    .halo { stroke: #191919; }
+  }
+</style>
+<rect class="bg" x="0.5" y="0.5" width="999" height="387" rx="10"/>
+<text class="ink" x="32.0" y="42.0" font-size="19" text-anchor="start" font-weight="600">UNBEATABLE on 12 GB</text>
+<text class="ink" x="112.0" y="147.0" font-size="14" text-anchor="end">No script</text>
+<text class="ink" x="112.0" y="207.0" font-size="14" text-anchor="end">9.5</text>
+<text class="ink" x="112.0" y="267.0" font-size="14" text-anchor="end" font-weight="600">10.0</text>
+<text class="ink" x="136.0" y="94.0" font-size="13" text-anchor="start">Stall, less is better</text>
+<line class="grid" x1="136.0" x2="136.0" y1="120" y2="306" stroke-width="1"/>
+<text class="ink2" x="136.0" y="326.0" font-size="13" text-anchor="middle">0</text>
+<line class="grid" x1="224.5" x2="224.5" y1="120" y2="306" stroke-width="1"/>
+<text class="ink2" x="224.5" y="326.0" font-size="13" text-anchor="middle">1</text>
+<line class="grid" x1="313.0" x2="313.0" y1="120" y2="306" stroke-width="1"/>
+<text class="ink2" x="313.0" y="326.0" font-size="13" text-anchor="middle">2</text>
+<line class="grid" x1="401.5" x2="401.5" y1="120" y2="306" stroke-width="1"/>
+<text class="ink2" x="401.5" y="326.0" font-size="13" text-anchor="middle">3</text>
+<line class="grid" x1="490.0" x2="490.0" y1="120" y2="306" stroke-width="1"/>
+<text class="ink2" x="490.0" y="326.0" font-size="13" text-anchor="middle">4 s</text>
+<line class="tick" x1="356.7" x2="356.7" y1="124.0" y2="160.0" stroke-width="2"/>
+<circle class="quiet ring" cx="312.1" cy="142.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="342.2" cy="142.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="356.4" cy="142.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="373.2" cy="142.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="374.1" cy="133.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="382.0" cy="142.0" r="6" stroke-width="1.5"/>
+<line class="tick" x1="264.0" x2="264.0" y1="184.0" y2="220.0" stroke-width="2"/>
+<circle class="quiet ring" cx="247.5" cy="202.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="252.8" cy="193.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="259.0" cy="202.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="259.9" cy="211.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="263.4" cy="193.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="266.1" cy="202.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="266.1" cy="202.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="267.9" cy="202.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="268.8" cy="211.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="268.8" cy="202.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="269.6" cy="202.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="278.5" cy="202.0" r="6" stroke-width="1.5"/>
+<line class="tick" x1="194.8" x2="194.8" y1="244.0" y2="280.0" stroke-width="2"/>
+<circle class="usefill ring" cx="190.9" cy="262.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="192.6" cy="253.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="192.6" cy="271.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="194.4" cy="262.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="196.2" cy="262.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="196.2" cy="262.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="196.2" cy="262.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="197.1" cy="262.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="197.1" cy="262.0" r="6" stroke-width="1.5"/>
+<text class="ink halo" x="356.7" y="119.0" font-size="12" text-anchor="middle" font-weight="600">2.5 s</text>
+<text class="ink halo" x="264.0" y="179.0" font-size="12" text-anchor="middle" font-weight="600">1.4 s</text>
+<text class="ink halo" x="194.8" y="239.0" font-size="12" text-anchor="middle" font-weight="600">0.7 s</text>
+<text class="ink" x="600.0" y="94.0" font-size="13" text-anchor="start">RAM that could still be taken away, more is better</text>
+<line class="grid" x1="600.0" x2="600.0" y1="120" y2="306" stroke-width="1"/>
+<text class="ink2" x="600.0" y="326.0" font-size="13" text-anchor="middle">3000</text>
+<line class="grid" x1="682.5" x2="682.5" y1="120" y2="306" stroke-width="1"/>
+<text class="ink2" x="682.5" y="326.0" font-size="13" text-anchor="middle">3500</text>
+<line class="grid" x1="765.0" x2="765.0" y1="120" y2="306" stroke-width="1"/>
+<text class="ink2" x="765.0" y="326.0" font-size="13" text-anchor="middle">4000</text>
+<line class="grid" x1="847.5" x2="847.5" y1="120" y2="306" stroke-width="1"/>
+<text class="ink2" x="847.5" y="326.0" font-size="13" text-anchor="middle">4500</text>
+<line class="grid" x1="930.0" x2="930.0" y1="120" y2="306" stroke-width="1"/>
+<text class="ink2" x="930.0" y="326.0" font-size="13" text-anchor="middle">5000 MB</text>
+<line class="tick" x1="804.6" x2="804.6" y1="124.0" y2="160.0" stroke-width="2"/>
+<circle class="quiet ring" cx="791.4" cy="142.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="796.7" cy="133.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="807.2" cy="142.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="807.2" cy="133.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="807.2" cy="151.0" r="6" stroke-width="1.5"/>
+<circle class="quiet ring" cx="817.8" cy="142.0" r="6" stroke-width="1.5"/>
+<line class="tick" x1="836.7" x2="836.7" y1="184.0" y2="220.0" stroke-width="2"/>
+<circle class="quiet ring" cx="796.7" cy="202.0" r="6" stroke-width="1.5"/>
+<circle class="cachefill ring" cx="828.4" cy="202.0" r="6" stroke-width="1.5"/>
+<circle class="cachefill ring" cx="828.4" cy="193.0" r="6" stroke-width="1.5"/>
+<circle class="cachefill ring" cx="833.6" cy="211.0" r="6" stroke-width="1.5"/>
+<circle class="cachefill ring" cx="833.6" cy="202.0" r="6" stroke-width="1.5"/>
+<circle class="cachefill ring" cx="833.6" cy="202.0" r="6" stroke-width="1.5"/>
+<circle class="cachefill ring" cx="833.6" cy="202.0" r="6" stroke-width="1.5"/>
+<circle class="cachefill ring" cx="838.9" cy="193.0" r="6" stroke-width="1.5"/>
+<circle class="cachefill ring" cx="849.5" cy="202.0" r="6" stroke-width="1.5"/>
+<circle class="cachefill ring" cx="849.5" cy="193.0" r="6" stroke-width="1.5"/>
+<circle class="cachefill ring" cx="849.5" cy="211.0" r="6" stroke-width="1.5"/>
+<circle class="cachefill ring" cx="865.3" cy="202.0" r="6" stroke-width="1.5"/>
+<line class="tick" x1="827.2" x2="827.2" y1="244.0" y2="280.0" stroke-width="2"/>
+<circle class="usefill ring" cx="791.4" cy="262.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="823.1" cy="262.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="823.1" cy="253.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="828.4" cy="271.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="828.4" cy="262.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="833.6" cy="253.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="838.9" cy="262.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="838.9" cy="271.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="838.9" cy="262.0" r="6" stroke-width="1.5"/>
+<text class="ink halo" x="804.6" y="119.0" font-size="12" text-anchor="middle" font-weight="600">4240 MB</text>
+<text class="ink halo" x="836.7" y="179.0" font-size="12" text-anchor="middle" font-weight="600">4435 MB</text>
+<text class="ink halo" x="827.2" y="239.0" font-size="12" text-anchor="middle" font-weight="600">4377 MB</text>
+<circle class="cachefill ring" cx="38" cy="366" r="6" stroke-width="1.5"/>
+<text class="ink2" x="50.0" y="371.0" font-size="13" text-anchor="start">everything stood still for 15 seconds or more while RAM was taken away</text>
+</svg>

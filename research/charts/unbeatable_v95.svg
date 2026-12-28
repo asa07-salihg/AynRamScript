@@ -34,7 +34,7 @@
 <rect class="bg" x="0.5" y="0.5" width="999" height="267" rx="10"/>
 <text class="ink" x="32.0" y="42.0" font-size="19" text-anchor="start" font-weight="600">UNBEATABLE on 12 GB</text>
 <text class="ink" x="112.0" y="135.0" font-size="14" text-anchor="end">No script</text>
-<text class="ink" x="112.0" y="185.0" font-size="14" text-anchor="end" font-weight="600">9.5 (default)</text>
+<text class="ink" x="112.0" y="185.0" font-size="14" text-anchor="end" font-weight="600">9.5</text>
 <text class="ink" x="136.0" y="90.0" font-size="13" text-anchor="start">Stall, less is better</text>
 <line class="grid" x1="136.0" x2="136.0" y1="108" y2="214" stroke-width="1"/>
 <text class="ink2" x="136.0" y="234.0" font-size="13" text-anchor="middle">0</text>

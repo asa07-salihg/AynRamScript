@@ -29,9 +29,9 @@
 #                  5 the decision   6 acting   7 only one copy   8 the notification
 #                  9 room for the game before it asks   10 more compressed swap
 #                  11 the kernel's newer page reclaim   12 holding the file cache
-#                  13 the main loop
+#                  13 helpers while the game loads   14 the main loop
 
-VERSION=9.5
+VERSION=10.0
 umask 022                         # the log has to be readable over adb
 
 # ---- 1. Paths -------------------------------------------------------------------------
@@ -121,10 +121,45 @@ ASK_SECS=600
 
 # Android keeps what is not in use compressed in RAM (zram). On these handhelds that space is
 # 4 GB, and once it is full Android closes the game, even if the rest could still be compressed.
-# So when it is half full, this script adds a second one of the same size: on or off
-# (MORE_ZRAM in dropcache.conf). It is only filled once Android's own is full, it is RAM as
-# well and never touches the storage, and it goes away again after the game.
+# So when it is half full, this script adds more: on or off (MORE_ZRAM in dropcache.conf). It starts
+# with ZRAM_STEP_MB. When less is free in all of them than half of what could still be compressed
+# (AnonPages and Shmem), and that is ZRAM_WORTH_MB at least, one more step is added, up to
+# ZRAM_MOST_MB. When more is free than all that could still be compressed, the last step goes away
+# again if nothing is in it. So it does get full in time when RAM really runs out. One that never
+# gets full only looks like room: Android closes nothing, and everything stands still for many
+# seconds (9.5 did that). It is only filled once Android's own is full, it is RAM as well and never
+# touches the storage, and it goes away again after the game.
 MORE_ZRAM=on
+ZRAM_STEP_MB=256
+ZRAM_WORTH_MB=1000
+ZRAM_MOST_MB=2048
+
+# While a game loads it asks for RAM faster than the kernel's one thread for that can free it, and
+# then the game's own threads have to free some themselves and wait for it. That is the stall. So
+# once free RAM falls under HELP_KB after the app opened, HELP_HANDS helpers have the kernel compress
+# what the game has not used, each on a core of its own, and the game goes on meanwhile. The first
+# time they run for HELP_FIRST looks, a bit under a second. In the first HELP_BURST seconds they start
+# again under HELP_LOW_KB and stop over HELP_HIGH_KB, after that, until HELP_SECS, under
+# HELP_LATE_LOW_KB and over HELP_LATE_HIGH_KB. More than that costs room later. The game gets a memory
+# group for it, without any limit. on or off, together with LATE_PACK (HELPERS in dropcache.conf).
+HELPERS=on
+HELP_KB=1433600
+HELP_HANDS=3
+HELP_FIRST=8
+HELP_BURST=5
+HELP_LOW_KB=307200
+HELP_HIGH_KB=460800
+HELP_SECS=90
+HELP_LATE_LOW_KB=153600
+HELP_LATE_HIGH_KB=256000
+
+# LATE_SECS after the app opened, what everything but the game has not used for longest is
+# compressed as well, LATE_PART percent of it, in steps of LATE_STEP MB with a pause in between. Only
+# if the game has its group from HELPERS.
+LATE_PACK=on
+LATE_SECS=120
+LATE_PART=65
+LATE_STEP=16
 
 # Multi-gen LRU, a newer way for the kernel to find memory that is not in use. The kernel of the
 # Thor and Odin 2 has it but leaves it off. on = switched on while a watched app is open (MGLRU in
@@ -168,7 +203,11 @@ note_shown() { cmd notification list 2>/dev/null | grep -q "|android|$NOTE_ID|";
 detach() { ( exec < /dev/null > /dev/null 2>&1; if command -v setsid > /dev/null 2>&1; then exec setsid "$@"; else exec "$@"; fi ) & }   # on its own, outliving this script
 note_events() { exec logcat -b events -T "$(date '+%m-%d %T.000')" -s notification_canceled 2>/dev/null; }  # HOOK:note_events
 empty_group() { ${timeout_cmd:+$timeout_cmd 4} sh -c "echo 0 > '$1/memory.force_empty'" 2>/dev/null; }  # HOOK:empty_group
+hand() { while [ -d "$1" ] && kill -0 $$ && echo 0 > "$1/memory.force_empty"; do :; done 2>/dev/null; }  # HOOK:hand
+help_nap() { sleep "$1"; }                                    # HOOK:help_nap
+app_pids() { uid=$(stat -c %u "$PROCD/$app_pid"); ps -A -o UID,PID | sed -n "s/^ *$uid  *//p"; }  # HOOK:app_pids
 killer_log() { exec logcat -b main -T "$(date '+%m-%d %T.000')" --pid="$(pidof lmkd)" -m 1 -e 'taskname=com\.android\.launcher3' -v raw 2>/dev/null; }  # HOOK:killer_log
+lower_group() { ${timeout_cmd:+$timeout_cmd 3} sh -c "echo $2 > '$1/memory.limit_in_bytes'; e=\$?; echo -1 > '$1/memory.limit_in_bytes'; exit \$e" 2>/dev/null; }  # HOOK:lower_group
 home_app() { pidof com.android.launcher3 2>/dev/null; }       # HOOK:home_app
 hold_nap() { sleep "$1"; }                                    # HOOK:hold_nap
 swap_on() { mkswap "$1" > /dev/null 2>&1 && swapon ${2:+-p "$2"} "$1" 2>/dev/null; }  # HOOK:swap_on
@@ -381,6 +420,7 @@ read_config() {
       EARLY_ROOM)   case $value in on|off) EARLY_ROOM=$value ;; *) ok=0 ;; esac ;;
       MORE_ZRAM)    case $value in on|off) MORE_ZRAM=$value ;; *) ok=0 ;; esac ;;
       HOLD_CACHE)   case $value in on|off) HOLD_CACHE=$value ;; *) ok=0 ;; esac ;;
+      HELPERS)      case $value in on|off) HELPERS=$value ;; *) ok=0 ;; esac ;;
       MGLRU)        case $value in on|off) MGLRU=$value ;; *) ok=0 ;; esac ;;
       NOTIFY)       case $value in on|off) NOTIFY=$value ;; *) ok=0 ;; esac ;;
       WINDOW)       case $value in on|off) ;; *) ok=0 ;; esac ;;     # used by dropcache_ctl.sh
@@ -726,8 +766,8 @@ cleanup() {
   trap : INT TERM HUP
   [ -n "$off_block" ] && { echo "$off_back" > "$MEMSYS/memory$off_block/state"; } 2>/dev/null
   off_block=
-  leave_group
-  if [ -n "$zram_id" ] && own_lock; then findapp; [ -n "$app_pid" ] || zram_away; fi
+  help_off; late_off; leave_group
+  if [ -n "$zram_ids" ] && own_lock; then findapp; [ -n "$app_pid" ] || zram_away; fi
   lru_back
   hold_off
   restore_on_exit
@@ -837,9 +877,18 @@ compress_background() {
 }
 
 leave_group() {
-  [ -d "$MEMCG/aynramscript" ] || return 0
-  while read -r pid; do echo "$pid" > "$MEMCG/cgroup.procs"; done < "$MEMCG/aynramscript/cgroup.procs" 2>/dev/null
-  rmdir "$MEMCG/aynramscript" 2>/dev/null
+  gone=$MEMCG/${1:-aynramscript}
+  [ -d "$gone" ] || return 0
+  # What was counted for the group stays with it, and its swappiness too, even when the group is gone.
+  # With 200 the kernel would never take its file cache back
+  { echo 100 > "$gone/memory.swappiness"; } 2>/dev/null
+  tries=0                           # the kernel keeps it while a process of it is still on its way out
+  while [ -d "$gone" ] && [ $tries -lt 5 ]; do
+    [ $tries = 0 ] || hold_nap 0.2
+    { while read -r pid; do echo "$pid" > "$MEMCG/cgroup.procs"; done < "$gone/cgroup.procs"; } 2>/dev/null
+    rmdir "$gone" 2>/dev/null
+    tries=$((tries + 1))
+  done
 }
 
 early_room() {
@@ -863,67 +912,91 @@ read_swaps() {
   while read -r dev kind size used prio; do
     case $dev in "$ZDEV"/zram*) ;; *) continue ;; esac
     z_count=$((z_count + 1))
-    if [ "$dev" = "$ZDEV/zram$zram_id" ]; then z_used_kb=$used
-    elif [ -z "$z_name" ]; then z_name=${dev##*/}; z_prio=$prio; fi
+    case " $zram_ids " in
+      *" ${dev#"$ZDEV/zram"} "*) z_used_kb=$((${z_used_kb:-0} + used)) ;;
+      *) [ -n "$z_name" ] || { z_name=${dev##*/}; z_prio=$prio; } ;;
+    esac
   done < "$SWAPSF"
 }
 
-# A zram left by a copy that was stopped with a game open: it is taken over. After a reboot it
-# is gone, and the number in the file means nothing.
+# Those left by a copy that was stopped with a game open: they are taken over. After a reboot
+# they are gone, and the numbers in the file mean nothing.
 find_zram() {
-  zram_id=; boot_id=
+  zram_ids=; boot_id=
   [ -r "$BOOTIDF" ] && read -r boot_id < "$BOOTIDF"
   [ -r "$ZRAMF" ] || return 0
-  was_boot=; was_id=
-  read -r was_boot was_id < "$ZRAMF"
-  case $was_id in ''|0|*[!0-9]*) was_id= ;; esac
-  if [ -n "$was_id" ] && [ "$was_boot" = "$boot_id" ] && [ -e "$ZBLOCK/zram$was_id" ]; then
-    zram_id=$was_id
-  else
-    rm -f "$ZRAMF"
-  fi
+  was_boot=; was_ids=
+  read -r was_boot was_ids < "$ZRAMF"
+  [ "$was_boot" = "$boot_id" ] && for id in $was_ids; do
+    case $id in 0|*[!0-9]*) continue ;; esac
+    [ -e "$ZBLOCK/zram$id" ] && zram_ids="${zram_ids:+$zram_ids }$id"
+  done
+  [ -n "$zram_ids" ] || rm -f "$ZRAMF"
 }
 
 more_zram() {
-  [ "$MORE_ZRAM" = on ] && [ -z "$zram_id" ] || return 0
-  [ "$swap_kb" -gt 0 ] && [ $((swap_free_kb * 2)) -lt "$swap_kb" ] || return 0
-  MORE_ZRAM=off                         # whatever happens now, it is tried once per app start
-  read_swaps
-  [ $z_count = 1 ] || return 0          # Android has no zram, or more than one already
-  [ -r "$ZCTL/hot_add" ] && size=$(cat "$ZBLOCK/$z_name/size" 2>/dev/null) || size=
-  case $size in ''|0|*[!0-9]*) log "second zram: this kernel can't make one"; return 0 ;; esac
-  new=$(cat "$ZCTL/hot_add" 2>/dev/null)
-  case $new in ''|0|*[!0-9]*) log "second zram: the kernel refused"; return 0 ;; esac
-  zram_id=$new; echo "$boot_id $zram_id" > "$ZRAMF"
-  algo=$(cat "$ZBLOCK/$z_name/comp_algorithm" 2>/dev/null); algo=${algo#*"["}; algo=${algo%%"]"*}
-  { echo "$algo" > "$ZBLOCK/zram$zram_id/comp_algorithm"; echo "$((size / 2))K" > "$ZBLOCK/zram$zram_id/disksize"; } 2>/dev/null
-  tries=0                               # Android makes the file in /dev a moment later
-  while [ ! -e "$ZDEV/zram$zram_id" ] && [ $tries -lt 10 ]; do nap 0.2; tries=$((tries + 1)); done
-  # A lower priority than Android's own: the kernel fills that one first. Without a number the
-  # kernel gives one below all others by itself.
-  prio=; case $z_prio in ''|*[!0-9]*|0|1) ;; *) prio=$((z_prio - 1)) ;; esac
-  if swap_on "$ZDEV/zram$zram_id" "$prio"; then
-    log "second zram on: $((size / 2048)) MB ($algo), $((swap_free_kb / 1024)) of $((swap_kb / 1024)) MB were left in Android's own"
+  [ "$MORE_ZRAM" = on ] && [ "$swap_kb" -gt 0 ] || return 0
+  if [ -z "$zram_ids" ]; then
+    [ $((swap_free_kb * 2)) -lt "$swap_kb" ] || return 0
   else
-    log "second zram: Android did not accept it"
-    remove_zram
+    pack_kb=0; while read -r key value _; do case $key in AnonPages:|Shmem:) pack_kb=$((pack_kb + value)) ;; esac; done < "$MEMINFO"
+    set -- $zram_ids
+    if [ $# -gt 1 ] && [ $swap_free_kb -gt $pack_kb ]; then less_zram; return 0; fi
+    [ $((swap_free_kb * 2)) -lt $pack_kb ] && [ $pack_kb -ge $((ZRAM_WORTH_MB * 1024)) ] && [ $# -lt $((ZRAM_MOST_MB / ZRAM_STEP_MB)) ] || return 0
   fi
+  read_swaps; steps_on=$#; [ -n "$zram_ids" ] || steps_on=0
+  # Android has no zram, or more than one already: not again until the app starts anew
+  [ $z_count = $((steps_on + 1)) ] || { MORE_ZRAM=off; return 0; }
+  [ -r "$ZCTL/hot_add" ] && size=$(cat "$ZBLOCK/$z_name/size" 2>/dev/null) || size=
+  case $size in ''|0|*[!0-9]*) MORE_ZRAM=off; log "second zram: this kernel can't make one"; return 0 ;; esac
+  new=$(cat "$ZCTL/hot_add" 2>/dev/null)
+  case $new in ''|0|*[!0-9]*) MORE_ZRAM=off; log "second zram: the kernel refused"; return 0 ;; esac
+  zram_ids="${zram_ids:+$zram_ids }$new"; echo "$boot_id $zram_ids" > "$ZRAMF"
+  algo=$(cat "$ZBLOCK/$z_name/comp_algorithm" 2>/dev/null); algo=${algo#*"["}; algo=${algo%%"]"*}
+  [ $((ZRAM_STEP_MB * 2048)) -ge "$size" ] || size=$((ZRAM_STEP_MB * 2048))        # in blocks of 512 bytes
+  { echo "$algo" > "$ZBLOCK/zram$new/comp_algorithm"; echo "$((size / 2))K" > "$ZBLOCK/zram$new/disksize"; } 2>/dev/null
+  tries=0                               # Android makes the file in /dev a moment later
+  while [ ! -e "$ZDEV/zram$new" ] && [ $tries -lt 10 ]; do nap 0.2; tries=$((tries + 1)); done
+  # A lower priority than Android's own and the step before: the kernel fills those first. Without
+  # a number the kernel gives one below all others by itself.
+  prio=; case $z_prio in ''|*[!0-9]*) ;; *) [ $z_prio -le $((steps_on + 1)) ] || prio=$((z_prio - 1 - steps_on)) ;; esac
+  if swap_on "$ZDEV/zram$new" "$prio"; then
+    if [ $steps_on = 0 ]; then
+      log "second zram on: $((size / 2048)) MB ($algo), $((swap_free_kb / 1024)) of $((swap_kb / 1024)) MB were left in Android's own"
+    else
+      log "second zram: $((size / 2048)) MB more, step $((steps_on + 1)), $((swap_free_kb / 1024)) MB were left, $((pack_kb / 1024)) MB could still be packed"
+    fi
+  else
+    MORE_ZRAM=off; log "second zram: Android did not accept it"
+    remove_zram "$new"
+  fi
+}
+
+# The last step goes away if nothing is in it
+less_zram() {
+  last=${zram_ids##* }; in_last=
+  while read -r dev kind size used prio; do [ "$dev" != "$ZDEV/zram$last" ] || in_last=$used; done < "$SWAPSF"
+  [ "$in_last" = 0 ] && swap_off "$ZDEV/zram$last" || return 0
+  remove_zram "$last"
+  log "second zram: the last step taken away, $((swap_free_kb / 1024)) MB were free, $((pack_kb / 1024)) MB could still be packed"
 }
 
 remove_zram() {
-  { echo 1 > "$ZBLOCK/zram$zram_id/reset"; echo "$zram_id" > "$ZCTL/hot_remove"; } 2>/dev/null
-  zram_id=; rm -f "$ZRAMF"
+  { echo 1 > "$ZBLOCK/zram$1/reset"; echo "$1" > "$ZCTL/hot_remove"; } 2>/dev/null
+  left=; for id in $zram_ids; do [ "$id" = "$1" ] || left="${left:+$left }$id"; done
+  zram_ids=$left
+  if [ -n "$zram_ids" ]; then echo "$boot_id $zram_ids" > "$ZRAMF"; else rm -f "$ZRAMF"; fi
 }
 
-# What is still in it goes back to RAM unpacked, so it only goes away with room for that.
+# What is still in them goes back to RAM unpacked, so they only go away with room for that.
 zram_away() {
-  [ -n "$zram_id" ] || return 0
+  [ -n "$zram_ids" ] || return 0
   read_swaps; read_memory
-  if [ -n "$z_used_kb" ]; then
-    [ $((z_used_kb + LOW_KB)) -lt "${avail_kb:-0}" ] || return 1
-    swap_off "$ZDEV/zram$zram_id" || return 1
-  fi
-  remove_zram
+  [ -z "$z_used_kb" ] || [ $((z_used_kb + LOW_KB)) -lt "${avail_kb:-0}" ] || return 1
+  for gone_id in $zram_ids; do
+    if grep -q "^$ZDEV/zram$gone_id[^0-9]" "$SWAPSF"; then swap_off "$ZDEV/zram$gone_id" || return 1; fi
+    remove_zram "$gone_id"
+  done
   log "second zram off"
 }
 
@@ -1031,12 +1104,14 @@ hold() {
     echo "$(stamp) file cache: this kernel can't hold it" >> "$LOG"
     return 1
   fi
+  { echo 200 > "$MEMCG/aynramscript_game/memory.swappiness"; } 2>/dev/null      # a group has a number of its own (HELPERS)
   held=$((held + 1)); steps=0; psi_start=$psi_total
   [ $held -gt 1 ] || echo "$(stamp) file cache held: available ${avail_kb}kB free ${free_kb}kB" >> "$LOG"
 }
 let_go() {
   [ -n "$was" ] || return 0
   [ "$(cat "$SWAPPYF" 2>/dev/null)" = 200 ] && { echo "$was" > "$SWAPPYF"; } 2>/dev/null
+  { echo "$was" > "$MEMCG/aynramscript_game/memory.swappiness"; } 2>/dev/null
   was=; rm -f "$HOLDF"
 }
 
@@ -1053,7 +1128,102 @@ find_hold() {
   rm -f "$HOLDF"
 }
 
-# ---- 13. The main loop ----------------------------------------------------------------
+# ---- 13. Helpers while the game loads (HELPERS) --------------------------------------------
+# Runs next to the main loop, because a game can take 2.4 GB in a bit more than a second.
+help_on() {
+  [ "$HELPERS" = on ] && [ -z "$help_pid" ] && [ -w "$MEMCG/cgroup.procs" ] || return 0
+  help_load < /dev/null > /dev/null 2>&1 &
+  help_pid=$!
+}
+help_off() {
+  [ -n "$help_pid" ] || return 0
+  kill "$help_pid" 2>/dev/null; wait "$help_pid" 2>/dev/null
+  help_pid=; leave_group aynramscript_game
+}
+
+help_load() {
+  hands=; times=0; began=; looked=
+  trap - EXIT; trap 'hands_off; help_said; exit 0' INT TERM HUP
+  where=; while IFS=: read -r _ kind path; do [ "$kind" = memory ] && where=$path; done < "$PROCD/$app_pid/cgroup"
+  group=$MEMCG/aynramscript_game
+  [ "$where" = / ] && { [ -d "$group" ] || mkdir "$group"; } && [ -w "$group/memory.force_empty" ] &&
+    echo 0 > "$group/memory.move_charge_at_immigrate" || return
+  while [ -d "$PROCD/$app_pid" ] && [ ! -f "$STOP" ] && kill -0 $$; do
+    now=${SECONDS:-$(date +%s)}                                 # HOOK:now
+    if [ -z "$looked" ] || [ $((now - looked)) -ge 3 ]; then     # DroidDeck runs a game in more than one process
+      looked=$now
+      for pid in $(app_pids); do echo "$pid" > "$group/cgroup.procs"; done
+    fi
+    free_kb=
+    while read -r key value _; do
+      case $key in MemFree:) free_kb=$value; break ;; esac
+    done < "$MEMINFO"
+    case $free_kb in ''|*[!0-9]*) break ;; esac
+    if [ -z "$began" ]; then
+      [ $free_kb -ge $HELP_KB ] || { began=$now; first=$HELP_FIRST; hands_on; }
+    elif [ $first -gt 1 ]; then first=$((first - 1))
+    elif [ $((now - began)) -lt $HELP_BURST ]; then
+      if [ $free_kb -lt $HELP_LOW_KB ]; then hands_on; elif [ $free_kb -gt $HELP_HIGH_KB ]; then hands_off; fi
+    elif [ $((now - began)) -lt $HELP_SECS ]; then
+      if [ $free_kb -lt $HELP_LATE_LOW_KB ]; then hands_on; elif [ $free_kb -gt $HELP_LATE_HIGH_KB ]; then hands_off; fi
+    else
+      break
+    fi
+    if [ $free_kb -gt 4194304 ]; then help_nap 0.5; else help_nap 0.1; fi
+  done
+  hands_off                         # the group stays until the app closes, see hold
+  help_said
+}
+help_said() {
+  [ $times = 0 ] || echo "$(stamp) helpers: made room $times times while the game loaded" >> "$LOG"
+}
+hands_on() {
+  [ -z "$hands" ] || return 0
+  n=0; while [ $n -lt $HELP_HANDS ]; do hand "$group" & hands="$hands $!"; n=$((n + 1)); done
+  times=$((times + 1))
+}
+hands_off() {
+  [ -n "$hands" ] || return 0
+  kill -9 $hands; wait $hands
+  hands=
+}
+
+# LATE_PACK, runs next to the main loop. The apps in the background are in it already (EARLY_ROOM),
+# this is the rest: Android itself. The sound, the screen and the controls are left out.
+late_pack() {
+  trap - EXIT; trap 'leave_group; exit 0' INT TERM HUP
+  group=$MEMCG/aynramscript; in_it=
+  { read -r in_it < "$MEMCG/aynramscript_game/cgroup.procs"; } 2>/dev/null; [ -n "$in_it" ] || return      # RAM never got short
+  [ -d "$group" ] || mkdir "$group" || return
+  echo 3 > "$group/memory.move_charge_at_immigrate" && echo 1 > "$group/memory.oom_control" &&
+    echo 200 > "$group/memory.swappiness" || { leave_group; return; }
+  for p in "$PROCD"/[0-9]*; do
+    name=; read -r name < "$p/cmdline"                              # empty for the kernel's own threads
+    case $name in ''|"${app_name%%:*}"*|sh*|*/sh*|*dropcache*|*audio*|*surfaceflinger*|*composer*|*zygote*|\
+                  *init*|*lmkd*|*servicemanager*|*adbd*|*bluetooth*|*input*|*mapping*) continue ;; esac
+    where=; while IFS=: read -r _ kind path; do [ "$kind" = memory ] && where=$path; done < "$p/cgroup"
+    [ "$where" = / ] && echo "${p##*/}" > "$group/cgroup.procs"      # the game has a group of its own by now
+    hold_nap 0.01
+  done
+  own=; while read -r k v; do [ "$k" = rss ] && own=$v; done < "$group/memory.stat"
+  use=; read -r use < "$group/memory.usage_in_bytes"
+  own=${own%??????}; use=${use%??????}                            # MB. The shell can't count that far in bytes
+  case $own$use in ''|*[!0-9]*) leave_group; return ;; esac
+  goal=$((use - own * LATE_PART / 100)); before=$use
+  while [ $use -gt $goal ] && [ ! -f "$STOP" ] && kill -0 $$; do
+    use=$((use - LATE_STEP)); lower_group "$group" "${use}000000" || break
+    hold_nap 0.1
+  done
+  leave_group
+  echo "$(stamp) packed later: $((before - use)) MB of what else runs" >> "$LOG"
+}
+late_off() {
+  [ -n "$late_pid" ] || return 0
+  kill "$late_pid" 2>/dev/null; wait "$late_pid" 2>/dev/null
+  late_pid=
+}
+
+# ---- 14. The main loop ----------------------------------------------------------------
 main() {
   if [ ! -r "$TUNEF" ]; then
     echo "$(stamp) cannot start: $TUNEF is missing. Copy the whole AYNRAMSCRIPT folder again." >> "$LOG"
@@ -1078,7 +1248,8 @@ main() {
   case $lmkd_boost in ''|*[!0-9]*) lmkd_boost=1 ;; esac      # lmkd's own default
   log_lmkd_line
   find_zram; use_zram=$MORE_ZRAM
-  find_hold
+  leave_group; leave_group aynramscript_game      # left by a copy that was killed in the middle of it
+  find_hold; help_pid=; late_pid=; late_at=
   last_pools=-100000; lru_was=
   timeout_cmd=
   command -v timeout > /dev/null 2>&1 && timeout_cmd=timeout
@@ -1128,8 +1299,8 @@ main() {
       if [ -n "$seen_pid" ]; then                   # the app was just closed
         restore_in=2; restore_why="$seen_name closed"
         lru_back
-        hold_off
-      elif [ -n "$zram_id" ]; then      # one check later, so that the app's own memory is gone
+        hold_off; help_off; late_off; late_at=
+      elif [ -n "$zram_ids" ]; then      # one check later, so that the app's own memory is gone
         zram_away
       fi
       seen_pid=; last_pass=0
@@ -1159,7 +1330,8 @@ main() {
       lru_on
       hold_off; hold_on
       ask_until=
-      early_room
+      help_off; late_off; early_room; help_on
+      late_at=; [ "$LATE_PACK" = on ] && late_at=new
     fi
 
     wait=$POLL
@@ -1172,6 +1344,11 @@ main() {
         plus_now "back after $((now - last_pass)) s"
       fi
       more_zram
+      [ "$late_at" != new ] || late_at=$((now + LATE_SECS))
+      if [ -n "$late_at" ] && [ $now -ge $late_at ]; then
+        late_at=; late_pack < /dev/null > /dev/null 2>&1 &
+        late_pid=$!
+      fi
       decide
       heartbeat
       if [ -n "$why" ]; then

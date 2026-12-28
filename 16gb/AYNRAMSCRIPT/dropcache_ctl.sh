@@ -898,7 +898,7 @@ set_conf() {
 # killer has the rule that it is for (dropcache_body.sh, 12).
 experimental() {
   options=
-  for key in EARLY_ROOM MORE_ZRAM HOLD_CACHE MGLRU; do
+  for key in EARLY_ROOM HELPERS MORE_ZRAM HOLD_CACHE MGLRU; do
     [ $key != HOLD_CACHE ] || grep -q com.android.launcher3 "$LMKDF" 2>/dev/null || continue
     value=$(conf_value $key)
     if [ $key = MGLRU ]; then
@@ -989,8 +989,8 @@ show_window() {
   for pair in $(printf '%s\n' "$output" | sed -n 's/^EXPERIMENTAL //p' | tail -n 1); do
     case " $options " in *" $pair "*) continue ;; esac           # as it was
     case $pair in
-      EARLY_ROOM=on|MORE_ZRAM=on|HOLD_CACHE=on|MGLRU=off) set_conf "${pair%=*}" "" ;;       # the default: no line
-      EARLY_ROOM=off|MORE_ZRAM=off|HOLD_CACHE=off|MGLRU=on) set_conf "${pair%=*}" "${pair#*=}" ;;
+      EARLY_ROOM=on|HELPERS=on|MORE_ZRAM=on|HOLD_CACHE=on|MGLRU=off) set_conf "${pair%=*}" "" ;;       # the default: no line
+      EARLY_ROOM=off|HELPERS=off|MORE_ZRAM=off|HOLD_CACHE=off|MGLRU=on) set_conf "${pair%=*}" "${pair#*=}" ;;
     esac
   done
   return 0

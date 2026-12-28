@@ -234,7 +234,7 @@
 <text class="ink" x="222.0" y="303.0" font-size="14" text-anchor="end">cache held 15 s at a time</text>
 <text class="ink" x="222.0" y="349.0" font-size="14" text-anchor="end">the same with MGLRU=on</text>
 <text class="ink" x="222.0" y="395.0" font-size="14" text-anchor="end">held until the turn, first tries</text>
-<text class="ink" x="222.0" y="441.0" font-size="14" text-anchor="end" font-weight="600">9.5 (default)</text>
+<text class="ink" x="222.0" y="441.0" font-size="14" text-anchor="end" font-weight="600">9.5</text>
 <text class="ink" x="222.0" y="487.0" font-size="14" text-anchor="end">the same with MGLRU=on</text>
 <text class="ink" x="222.0" y="533.0" font-size="14" text-anchor="end">other settings</text>
 </svg>

@@ -1,0 +1,27 @@
+Both games on a Thor Max with all of its 16 GB, plus mode, 28 December 2026. How it was measured is in FINDINGS.md, sections 13 and 14.
+
+total   stall, PSI "full" in seconds, from the start of the game to the end of the minute with nobody touching anything, or of the fourth round
+avail   MB available on average in that minute, or during the rounds
+closed  processes Android closed in all of that time
+fps     Breath of the Wild in that minute, Eden shows each of its 30 frames twice. UNBEATABLE during the rounds, nobody plays there
+
+After that 5 GB of RAM were taken away in Breath of the Wild and the game stayed open every time. N_1 and NU_1 were made with an earlier version of 10.0,
+the others with the released files.
+
+Breath of the Wild, 9.5
+run       start      total  avail  closed    fps
+NV_1      12:17:07    0.10   6631       0   55.2
+NV_2      12:28:22    0.09   6483       0   54.6
+
+Breath of the Wild, 10.0
+run       start      total  avail  closed    fps
+N_1       01:27:15    0.10   6587       0   56.0
+N_2       12:11:30    0.09   6844       0   54.0
+N_3       12:22:44    0.11   6812       0   55.1
+N_4       12:33:56    0.12   7136       0   55.0
+
+UNBEATABLE, 10.0
+run       start      total  avail  closed    fps
+NU_1      01:32:51    0.33   5249       0   33.6
+NU_2      12:39:33    0.33   5359       0   34.8
+NU_3      12:46:41    0.38   5296       0   33.8

@@ -57,7 +57,7 @@
 <circle class="quiet ring" cx="295.0" cy="377.3" r="8" stroke-width="2"/>
 <text class="ink halo" x="309.0" y="382.3" font-size="13" text-anchor="start">9.4</text>
 <circle class="usefill ring" cx="205.0" cy="215.4" r="8" stroke-width="2"/>
-<text class="ink halo" x="219.0" y="220.4" font-size="13" text-anchor="start" font-weight="600">9.5 (default)</text>
+<text class="ink halo" x="219.0" y="220.4" font-size="13" text-anchor="start" font-weight="600">9.5</text>
 <circle class="quiet ring" cx="153.8" cy="208.3" r="8" stroke-width="2"/>
 <text class="ink halo" x="147.8" y="193.3" font-size="13" text-anchor="start">9.5 with MGLRU=on</text>
 <circle class="tick" fill="none" cx="420.2" cy="335.0" r="6" stroke-width="2"/>

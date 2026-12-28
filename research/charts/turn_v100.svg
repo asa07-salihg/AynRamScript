@@ -1,0 +1,218 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 954" role="img" aria-label="MB available at the launcher&#x27;s turn in 140 runs. Every run with 200 MB or less was closed early, all others were not.">
+<metadata>Author: asa07-salihg</metadata>
+<style>
+  text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .bg { fill: #ffffff; stroke: rgba(11,11,11,0.10); }
+  .ink { fill: #191919; }
+  .ink2 { fill: #666666; }
+  .grid { stroke: #e7e7e7; }
+  .axis { stroke: #c2c2c2; }
+  .tick { stroke: #666666; }
+  .use { stroke: #257de0; }
+  .usefill { fill: #257de0; }
+  .cache { stroke: #f47230; }
+  .cachefill { fill: #f47230; }
+  .ring { stroke: #ffffff; }
+  .quiet { fill: #c2c2c2; }
+  .halo { stroke: #ffffff; stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #191919; stroke: rgba(255,255,255,0.10); }
+    .ink { fill: #efefef; }
+    .ink2 { fill: #9c9c9c; }
+    .grid { stroke: #303030; }
+    .axis { stroke: #474747; }
+    .tick { stroke: #9c9c9c; }
+    .use { stroke: #338ced; }
+    .usefill { fill: #338ced; }
+    .cache { stroke: #e76624; }
+    .cachefill { fill: #e76624; }
+    .ring { stroke: #191919; }
+    .quiet { fill: #5c5c5c; }
+    .halo { stroke: #191919; }
+  }
+</style>
+<rect class="bg" x="0.5" y="0.5" width="999" height="953" rx="10"/>
+<text class="ink" x="32.0" y="42.0" font-size="19" text-anchor="start" font-weight="600">RAM available when the low memory killer gets to the home screen</text>
+<rect class="cachefill" opacity="0.12" x="316" y="92" width="140.9" height="788"/>
+<line class="grid" x1="316.0" x2="316.0" y1="92" y2="880" stroke-width="1"/>
+<text class="ink2" x="316.0" y="900.0" font-size="13" text-anchor="middle">100</text>
+<line class="grid" x1="386.4" x2="386.4" y1="92" y2="880" stroke-width="1"/>
+<text class="ink2" x="386.4" y="900.0" font-size="13" text-anchor="middle">150</text>
+<line class="grid" x1="456.9" x2="456.9" y1="92" y2="880" stroke-width="1"/>
+<text class="ink2" x="456.9" y="900.0" font-size="13" text-anchor="middle">200</text>
+<line class="grid" x1="527.3" x2="527.3" y1="92" y2="880" stroke-width="1"/>
+<text class="ink2" x="527.3" y="900.0" font-size="13" text-anchor="middle">250</text>
+<line class="grid" x1="597.8" x2="597.8" y1="92" y2="880" stroke-width="1"/>
+<text class="ink2" x="597.8" y="900.0" font-size="13" text-anchor="middle">300</text>
+<line class="grid" x1="668.2" x2="668.2" y1="92" y2="880" stroke-width="1"/>
+<text class="ink2" x="668.2" y="900.0" font-size="13" text-anchor="middle">350</text>
+<line class="grid" x1="738.7" x2="738.7" y1="92" y2="880" stroke-width="1"/>
+<text class="ink2" x="738.7" y="900.0" font-size="13" text-anchor="middle">400</text>
+<line class="grid" x1="809.1" x2="809.1" y1="92" y2="880" stroke-width="1"/>
+<text class="ink2" x="809.1" y="900.0" font-size="13" text-anchor="middle">450</text>
+<line class="grid" x1="879.6" x2="879.6" y1="92" y2="880" stroke-width="1"/>
+<text class="ink2" x="879.6" y="900.0" font-size="13" text-anchor="middle">500</text>
+<line class="grid" x1="950.0" x2="950.0" y1="92" y2="880" stroke-width="1"/>
+<text class="ink2" x="950.0" y="900.0" font-size="13" text-anchor="middle">550 MB</text>
+<circle class="cachefill ring" cx="447.0" cy="114.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="575.2" cy="114.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="602.0" cy="114.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="665.4" cy="114.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="676.7" cy="114.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="693.6" cy="114.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="711.9" cy="114.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="717.5" cy="105.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="734.4" cy="114.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="735.8" cy="105.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="745.7" cy="114.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="757.0" cy="114.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="773.9" cy="114.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="780.9" cy="105.0" r="6" stroke-width="1.5"/>
+<circle class="cachefill ring" cx="321.6" cy="160.0" r="6" stroke-width="1.5"/>
+<circle class="cachefill ring" cx="382.2" cy="160.0" r="6" stroke-width="1.5"/>
+<circle class="cachefill ring" cx="428.7" cy="160.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="566.8" cy="160.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="566.8" cy="151.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="671.0" cy="160.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="811.9" cy="160.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="838.7" cy="160.0" r="6" stroke-width="1.5"/>
+<circle class="cachefill ring" cx="390.7" cy="206.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="493.5" cy="206.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="506.2" cy="206.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="531.6" cy="206.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="565.4" cy="206.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="571.0" cy="197.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="573.8" cy="206.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="576.6" cy="215.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="576.6" cy="188.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="579.5" cy="197.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="580.9" cy="224.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="587.9" cy="206.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="589.3" cy="197.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="589.3" cy="215.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="597.8" cy="206.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="606.2" cy="206.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="617.5" cy="206.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="617.5" cy="197.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="633.0" cy="206.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="634.4" cy="197.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="634.4" cy="215.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="648.5" cy="206.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="661.2" cy="206.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="664.0" cy="197.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="668.2" cy="215.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="678.1" cy="206.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="679.5" cy="197.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="679.5" cy="215.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="682.3" cy="188.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="689.4" cy="206.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="696.4" cy="197.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="697.8" cy="206.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="731.6" cy="206.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="800.7" cy="206.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="926.0" cy="206.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="535.8" cy="252.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="569.6" cy="252.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="728.8" cy="298.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="751.3" cy="298.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="540.0" cy="344.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="640.0" cy="344.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="641.5" cy="335.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="648.5" cy="344.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="664.0" cy="344.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="693.6" cy="344.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="700.6" cy="335.0" r="6" stroke-width="1.5"/>
+<circle class="cachefill ring" cx="449.8" cy="390.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="561.1" cy="390.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="562.6" cy="381.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="603.4" cy="390.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="635.8" cy="390.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="700.6" cy="390.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="666.8" cy="436.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="768.3" cy="436.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="789.4" cy="436.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="504.8" cy="482.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="597.8" cy="482.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="624.5" cy="482.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="516.1" cy="528.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="541.4" cy="528.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="541.4" cy="519.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="548.5" cy="537.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="607.6" cy="528.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="744.3" cy="528.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="485.1" cy="574.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="486.5" cy="565.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="490.7" cy="583.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="533.0" cy="574.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="665.4" cy="574.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="716.1" cy="574.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="548.5" cy="620.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="573.8" cy="620.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="592.1" cy="620.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="613.3" cy="620.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="640.0" cy="620.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="810.5" cy="620.0" r="6" stroke-width="1.5"/>
+<circle class="cachefill ring" cx="407.6" cy="666.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="682.3" cy="666.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="690.8" cy="666.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="713.3" cy="666.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="754.2" cy="666.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="868.3" cy="666.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="551.3" cy="712.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="562.6" cy="712.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="700.6" cy="712.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="721.8" cy="712.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="745.7" cy="712.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="755.6" cy="712.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="545.6" cy="758.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="548.5" cy="749.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="558.3" cy="758.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="623.1" cy="758.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="633.0" cy="758.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="640.0" cy="749.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="662.6" cy="758.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="696.4" cy="758.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="764.0" cy="758.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="771.1" cy="749.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="783.8" cy="758.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="906.3" cy="758.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="541.4" cy="804.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="626.0" cy="804.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="740.1" cy="804.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="766.8" cy="804.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="769.7" cy="795.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="771.1" cy="813.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="623.1" cy="850.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="687.9" cy="850.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="710.5" cy="850.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="711.9" cy="841.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="716.1" cy="859.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="730.2" cy="850.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="738.7" cy="850.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="751.3" cy="850.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="761.2" cy="850.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="765.4" cy="841.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="783.8" cy="850.0" r="6" stroke-width="1.5"/>
+<circle class="usefill ring" cx="889.4" cy="850.0" r="6" stroke-width="1.5"/>
+<line class="cache" x1="456.9" x2="456.9" y1="92" y2="880" stroke-width="2" stroke-dasharray="6 5"/>
+<text class="ink" x="448.9" y="84.0" font-size="13" text-anchor="end">game closed early</text>
+<text class="ink" x="464.9" y="84.0" font-size="13" text-anchor="start">game stays open, further right is safer</text>
+<text class="ink2" x="950.0" y="924.0" font-size="13" text-anchor="end">RAM available at that moment, more is better</text>
+<text class="ink" x="302.0" y="119.0" font-size="14" text-anchor="end">No script</text>
+<text class="ink" x="302.0" y="165.0" font-size="14" text-anchor="end">9.4</text>
+<text class="ink" x="302.0" y="211.0" font-size="14" text-anchor="end">9.5</text>
+<text class="ink" x="302.0" y="257.0" font-size="14" text-anchor="end">9.5 with MGLRU=on</text>
+<text class="ink" x="302.0" y="303.0" font-size="14" text-anchor="end">Android compressed before the game asks</text>
+<text class="ink" x="302.0" y="349.0" font-size="14" text-anchor="end">the same with MGLRU=on while it loads</text>
+<text class="ink" x="302.0" y="395.0" font-size="14" text-anchor="end">the same with MGLRU=on</text>
+<text class="ink" x="302.0" y="441.0" font-size="14" text-anchor="end">other settings, one run each</text>
+<text class="ink" x="302.0" y="487.0" font-size="14" text-anchor="end">9.5 with helpers</text>
+<text class="ink" x="302.0" y="533.0" font-size="14" text-anchor="end">the same, Android compressed before</text>
+<text class="ink" x="302.0" y="579.0" font-size="14" text-anchor="end">helpers as a part of the script</text>
+<text class="ink" x="302.0" y="625.0" font-size="14" text-anchor="end">helpers stop earlier</text>
+<text class="ink" x="302.0" y="671.0" font-size="14" text-anchor="end">game joins its group late</text>
+<text class="ink" x="302.0" y="717.0" font-size="14" text-anchor="end">the same with two helpers</text>
+<text class="ink" x="302.0" y="763.0" font-size="14" text-anchor="end">Android compressed later as well</text>
+<text class="ink" x="302.0" y="809.0" font-size="14" text-anchor="end">10.0 before its last correction</text>
+<text class="ink" x="302.0" y="855.0" font-size="14" text-anchor="end" font-weight="600">10.0</text>
+</svg>

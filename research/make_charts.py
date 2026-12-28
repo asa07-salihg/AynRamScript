@@ -68,6 +68,7 @@ STYLE = """
   .cachefill { fill: #f47230; }
   .ring { stroke: #ffffff; }
   .quiet { fill: #c2c2c2; }
+  .hollow { fill: none; stroke: #9a9a9a; }
   .halo { stroke: #ffffff; stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; }
   @media (prefers-color-scheme: dark) {
     .bg { fill: #191919; stroke: rgba(255,255,255,0.10); }
@@ -82,6 +83,7 @@ STYLE = """
     .cachefill { fill: #e76624; }
     .ring { stroke: #191919; }
     .quiet { fill: #5c5c5c; }
+    .hollow { fill: none; stroke: #7d7d7d; }
     .halo { stroke: #191919; }
   }
 """
@@ -119,11 +121,12 @@ CREATOR = '<metadata>Author: asa07-salihg</metadata>'
 
 
 def svg_page(width, height, label, body):
+    style = STYLE if 'class="hollow"' in body else "\n".join(l for l in STYLE.split("\n") if ".hollow" not in l)
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" role="img" aria-label="%s">\n'
             '%s\n'
             '<style>%s</style>\n'
             '<rect class="bg" x="0.5" y="0.5" width="%d" height="%d" rx="10"/>\n%s</svg>\n'
-            % (width, height, html.escape(label, quote=True), CREATOR, STYLE, width - 1, height - 1, body))
+            % (width, height, html.escape(label, quote=True), CREATOR, style, width - 1, height - 1, body))
 
 
 def text(x, y, content, cls="ink2", size=13, anchor="start", weight=None):
@@ -435,22 +438,31 @@ def restore_chart(log):
     return svg_page(width, height, label, out)
 
 
-# ---- The runs of section 13 (9.5) ------------------------------------------------------------
+# ---- The runs of sections 13 (9.5) and 14 (10.0) ------------------------------------------------------------
 # One dot is one run, read from the tables in data/. A row names its runs, so that a chart shows
 # exactly the ones the text talks about.
 BOTW = ("botw_8gb_1223.txt", "botw_8gb_1224.txt", "botw_8gb_1225.txt")
 UNBEATABLE = ("unbeatable_12gb.txt",)
 RUNS_95 = "XP_5 XP_6 XP_7 XP_8 XP_9 XP_10 XP_11 XP_12 XP_13"
-SAME_NIGHT = [("No script", "N_17 N_18 N_19 N_20 N_21 N_22 N_23r N_24"), ("9.4", "P94_10 P94_11 P94_12 P94_13 P94_14 P94_15 P94_16 P94_17"), ("9.5 (default)", RUNS_95)]
-UNBEATABLE_ROWS = [("No script", "V0_1 V0_2 V0_3 V0_4 V0_6 V0_7 V0_8"), ("9.5 (default)", "VP_2 VP_3 VP_5 VP_6 VP_7 VP_8 VP_9")]
+SAME_NIGHT = [("No script", "N_17 N_18 N_19 N_20 N_21 N_22 N_23r N_24"), ("9.4", "P94_10 P94_11 P94_12 P94_13 P94_14 P94_15 P94_16 P94_17"), ("9.5", RUNS_95)]
+UNBEATABLE_ROWS = [("No script", "V0_1 V0_2 V0_3 V0_4 V0_6 V0_7 V0_8"), ("9.5", "VP_2 VP_3 VP_5 VP_6 VP_7 VP_8 VP_9")]
 TURN_ROWS = [
     ("No script", "N N100"), ("9.4", "P94"), ("9.5 before HOLD_CACHE", "D R K98 F100 H101"),
     ("the same with MGLRU=on", "M AGE Klru G101"), ("cache held 15 s at a time", "G T"),
-    ("the same with MGLRU=on", "TM"), ("held until the turn, first tries", "X XW"), ("9.5 (default)", "XP"), ("the same with MGLRU=on", "MW Y W"),
+    ("the same with MGLRU=on", "TM"), ("held until the turn, first tries", "X XW"), ("9.5", "XP"), ("the same with MGLRU=on", "MW Y W"),
     ("other settings", "A00 A01 A10 B C CK E J K MO PP Q S XO")]
 MOMENT = "botw_moment_1225.txt"
+BOTW_10, UNBEATABLE_10 = ("botw_8gb_1225.txt", "botw_8gb_1228.txt"), ("unbeatable_12gb_1228.txt",)
+# 10.0. A row names its runs, or the letters all of them begin with
+ROWS_10 = [("No script", "N BN"), ("9.4", "P94"), ("9.5", RUNS_95 + " XV"), ("10.0", "W6 BR")]
+UNBEATABLE_ROWS_10 = [("No script", "VN"), ("9.5", "VA"), ("10.0", "VI VR")]
+WITHOUT_HELPERS = [("9.5 with MGLRU=on", "XG"), ("Android compressed before the game asks", "XC"), ("the same with MGLRU=on while it loads", "XL"),
+                   ("the same with MGLRU=on", "XM"), ("other settings, one run each", "XP_1 XK XF")]
+WITH_HELPERS = [("9.5 with helpers", "XA"), ("the same, Android compressed before", "XH"), ("helpers as a part of the script", "WA"), ("helpers stop earlier", "WB"),
+                ("game joins its group late", "WC"), ("the same with two helpers", "W2"), ("Android compressed later as well", "WL WZ"), ("10.0 before its last correction", "W5")]
+TRIED_10 = ROWS_10[:3] + WITHOUT_HELPERS + WITH_HELPERS + ROWS_10[3:]
 TRIED = [       # name, runs, where the label goes (dx, dy, anchor)
-    ("No script", "N_17 N_18 N_19 N_20 N_21 N_22 N_23r N_24", (14, 5, "start")), ("9.4", "P94_10 P94_11 P94_12 P94_13 P94_14 P94_15 P94_16 P94_17", (14, 5, "start")), ("9.5 (default)", RUNS_95, (14, 5, "start")),
+    ("No script", "N_17 N_18 N_19 N_20 N_21 N_22 N_23r N_24", (14, 5, "start")), ("9.4", "P94_10 P94_11 P94_12 P94_13 P94_14 P94_15 P94_16 P94_17", (14, 5, "start")), ("9.5", RUNS_95, (14, 5, "start")),
     ("9.5 with MGLRU=on", "MW_1 MW_2 MW_3", (-6, -15, "start")),
     ("zram with lz4", "Ulz4_1", (-12, 5, "end")), ("zram with zstd", "Uzstd_1", (0, -14, "middle")), ("8 GB of zram", "Ulzo8_1", (13, 5, "start")),
     ("8 GB of zram with zstd", "Uzstd8_1", (0, -14, "middle")), ("swap file on the storage", "Khyb_1", (-12, 5, "end")), ("swappiness 200", "S_1 S_1r", (0, -15, "middle"))]
@@ -475,7 +487,18 @@ def run_table(names):
     return runs
 
 
-def strip(rows, key, left, right, top, gap, lo, hi, step, unit, early=None, strong="9.5 (default)"):
+def picked(runs, names):
+    """The runs of a row: by name, or all that begin with those letters"""
+    names = names.split()
+    return [r for n, r in runs.items() if n in names or n.split("_")[0] in names]
+
+
+def fair(runs):
+    """The runs with a second load before the RAM was taken away. It costs some of the room, so only they are compared for it"""
+    return [r for r in runs if r.get("second") is not None]
+
+
+def strip(rows, key, left, right, top, gap, lo, hi, step, unit, early=None, strong=("9.5",), dodge=False, split=False):
     """Rows of dots on one scale. rows: (name, [run, ...]). The line is the average."""
     def px(v):
         return left + (v - lo) / float(hi - lo) * (right - left)
@@ -488,65 +511,74 @@ def strip(rows, key, left, right, top, gap, lo, hi, step, unit, early=None, stro
         v += step
     for i, (name, runs) in enumerate(rows):
         y = top + gap * i + 8
-        cls = "usefill" if name == strong or early is not None else "quiet"
-        values = [r[key] for r in runs]
+        cls = "usefill" if name in strong or early is not None else "quiet"
+        values = [r[key] for r in (split and fair(runs) or runs)]
         if early is None:
             mean = sum(values) / len(values)
-            out += '<line class="tick" x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f" stroke-width="2"/>\n' % (px(mean), px(mean), y - 13, y + 13)
+            out += '<line class="tick" x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f" stroke-width="2"/>\n' % (px(mean), px(mean), y - (18 if dodge else 13), y + (18 if dodge else 13))
         placed = []
         for r in sorted(runs, key=lambda r: r[key]):
-            c, x = "cachefill" if early is not None and r["adj"] == 50 else cls, px(r[key])
-            dy = next(d for d in (0, -9, 9, -18, 18, 27) if early is None or all(abs(x - a) > 8 or d != b for a, b in placed))
+            c, x = "cachefill" if early is not None and r["adj"] == 50 or key == "taken" and r.get("stood") else cls, px(r[key])
+            dy = next((d for d in ((0, -9, 9) if dodge else (0, -9, 9, -18, 18, 27)) if early is None and not dodge or all(abs(x - a) > 8 or d != b for a, b in placed)), 0)
             placed.append((x, dy))
-            out += '<circle class="%s ring" cx="%.1f" cy="%.1f" r="6" stroke-width="1.5"/>\n' % (c, x, y + dy)
+            c = "hollow" if split and r.get("second") is None and not r.get("stood") else c + " ring"
+            out += '<circle class="%s" cx="%.1f" cy="%.1f" r="%s" stroke-width="1.5"/>\n' % (c, x, y + dy, 5 if c == "hollow" else 6)
     return out, px
 
 
-def runs_chart(rows, tables, title, scales, label):
+def runs_chart(rows, tables, title, scales, label, strong=("9.5",), names=112, note=None, dodge=True):
     """Two panels, stall and the RAM that could still be taken away, a dot for each run."""
     runs = run_table(tables)
-    rows = [(n, [runs[r] for r in l.split()]) for n, l in rows]
-    gap, top = 50, 122
-    width, height = 1000, top + gap * len(rows) + 46
+    rows = [(n, picked(runs, l)) for n, l in rows]
+    rows = [(n, l) for n, l in rows if l]
+    split = any(fair(l) for _, l in rows)
+    notes = [("cachefill ring", note)] * bool(note) + [("hollow", "without a second load before the RAM was taken away, that leaves more room")] * split
+    gap, top, lift = (60, 134, 15) if dodge else (50, 122, 9)
+    width, height = 1000, top + gap * len(rows) + 46 + 26 * len(notes) + 2 * bool(notes)
     out = text(32, 42, title, "ink", 19, weight=600)
     for (name, l) in rows:
-        out += text(112, top + gap * [n for n, _ in rows].index(name) + 13, name, "ink", 14, "end", 600 if name.endswith("(default)") else None)
-    for key, head, left, right, scale in (("total", "Stall, less is better", 136, 490, scales[0]), ("taken", "RAM that could still be taken away, more is better", 600, 930, scales[1])):
-        out += text(left, top - 32, head, "ink", 13)
-        o, px = strip(rows, key, left, right, top, gap, *scale)
+        out += text(names, top + gap * [n for n, _ in rows].index(name) + 13, name, "ink", 14, "end", 600 if name in strong else None)
+    for key, head, left, right, scale in (("total", "Stall, less is better", names + 24, 490 + (names - 112) // 2, scales[0]), ("taken", "RAM that could still be taken away, more is better", 600 + (names - 112) // 3, 930, scales[1])):
+        out += text(left, top - (40 if dodge else 32), head, "ink", 13)
+        o, px = strip(rows, key, left, right, top, gap, *scale, strong=strong, dodge=dodge, split=split and key == "taken")
         out += o
         for i, (name, l) in enumerate(rows):
-            mean = sum(r[key] for r in l) / len(l)
-            out += label_on(px(mean), top + gap * i - 9, ("%.1f s" if key == "total" else "%.0f MB") % mean, "ink", 12, "middle", 600)
+            some = split and key == "taken" and fair(l) or l
+            mean = sum(r[key] for r in some) / len(some)
+            out += label_on(px(mean), top + gap * i - lift, ("%.1f s" if key == "total" else "%.0f MB") % mean, "ink", 12, "middle", 600)
+    for i, (cls, words) in enumerate(notes):
+        y = height - 22 - 26 * (len(notes) - 1 - i)
+        out += '<circle class="%s" cx="38" cy="%d" r="%d" stroke-width="1.5"/>\n' % (cls, y, 5 if cls == "hollow" else 6) + text(50, y + 5, words, "ink2", 13)
     return svg_page(width, height, label, out)
 
 
-def turn_chart():
+def turn_chart(tables=BOTW, groups=TURN_ROWS, strong=("9.5",), left=236, hi=550):
     """What was available when the low memory killer got to the home screen, run by run."""
-    runs = run_table(BOTW)
+    runs = run_table(tables)
     rows = []
-    for name, groups in TURN_ROWS:
-        hits = [r for n, r in runs.items() if n.rsplit("_", 1)[0] in groups.split() and r["turn"] and n != "G_1"]
-        rows.append((name, hits))
-    gap, top, left, right = 46, 106, 236, 950
+    for name, letters in groups:
+        hits = [r for r in picked({n: r for n, r in runs.items() if n != "G_1"}, letters) if r["turn"]]
+        if hits:
+            rows.append((name, hits))
+    gap, top, right = 46, 106, 950
     width, height = 1000, top + gap * len(rows) + 66
     n = sum(len(l) for _, l in rows)
     out = text(32, 42, "RAM available when the low memory killer gets to the home screen", "ink", 19, weight=600)
-    o, px = strip(rows, "turn", left, right, top, gap, 100, 550, 50, " MB", early=True)
+    o, px = strip(rows, "turn", left, right, top, gap, 100, hi, 50, " MB", early=True)
     out += '<rect class="cachefill" opacity="0.12" x="%d" y="%d" width="%.1f" height="%d"/>\n' % (left, top - 14, px(200) - left, gap * len(rows) + 6)
     out += o
     out += '<line class="cache" x1="%.1f" x2="%.1f" y1="%d" y2="%d" stroke-width="2" stroke-dasharray="6 5"/>\n' % (px(200), px(200), top - 14, top + gap * len(rows) - 8)
     out += text(px(200) - 8, top - 22, "game closed early", "ink", 13, "end") + text(px(200) + 8, top - 22, "game stays open, further right is safer", "ink", 13)
     out += text(right, top + gap * len(rows) + 36, "RAM available at that moment, more is better", "ink2", 13, "end")
     for i, (name, l) in enumerate(rows):
-        out += text(left - 14, top + gap * i + 13, name, "ink", 14, "end", 600 if name.endswith("(default)") else None)
+        out += text(left - 14, top + gap * i + 13, name, "ink", 14, "end", 600 if name in strong else None)
     return svg_page(width, height, "MB available at the launcher's turn in %d runs. Every run with 200 MB or less was closed early, all others were not." % n, out)
 
 
-def moment_chart():
+def moment_chart(source=MOMENT, middle="9.4", new="9.5"):
     """Free memory and stall of three runs, second by second."""
     series, name = [], None
-    for row in open(os.path.join(HERE, "data", MOMENT)):
+    for row in open(os.path.join(HERE, "data", source)):
         head = re.match(r"(.+) \((\S+)\)$", row.strip())
         point = re.match(r"\s*(\d+) free\s+(\d+) cache\s+(\d+) stall\s+(\d+)", row)
         if point:
@@ -555,14 +587,14 @@ def moment_chart():
             series.append((head.group(1), []))
     end, left, right = 100, 70, 850
     width, height = 1000, 536
-    look = {"No script": ("tick", "ink2"), "9.4": ("cache", "ink"), "9.5": ("use", "ink")}
+    look = {"No script": ("tick", "ink2"), middle: ("cache", "ink"), new: ("use", "ink")}
     out = text(32, 42, "The moment the game asks for 4 GB", "ink", 19, weight=600)
 
     def px(t):
         return left + t / float(end) * (right - left)
-    for col, top, bottom, hi, step, unit, head, nudge in (
-            (1, 92, 262, 5000, 1000, "GB", "Free memory", {"No script": 0, "9.4": -16, "9.5": 0}),
-            (3, 320, 480, 5000, 1000, "s", "Everything stood still, added up", {})):
+    for col, top, bottom, hi, step, unit, head in (
+            (1, 92, 262, 5000, 1000, "GB", "Free memory"),
+            (3, 320, 480, 5000, 1000, "s", "Everything stood still, added up")):
         def py(v, top=top, bottom=bottom, hi=hi):
             return bottom - v / float(hi) * (bottom - top)
         out += text(left, top - 16, head, "ink", 13)
@@ -586,13 +618,53 @@ def moment_chart():
     x = 560
     for name, _ in series:
         out += '<line class="%s" x1="%d" x2="%d" y1="72" y2="72" stroke-width="2" stroke-linecap="round"/>\n' % (look[name][0], x, x + 24)
-        out += text(x + 32, 76.5, name + (" (default)" if name == "9.5" else ""), "ink", 13)
+        out += text(x + 32, 76.5, name, "ink", 13)
         x += 56 + int(len(name) * 7.4)
-    return svg_page(width, height, "Free memory and stall while Breath of the Wild starts, without the script, with 9.4 and with 9.5.", out)
+    return svg_page(width, height, "Free memory and stall while Breath of the Wild starts, without the script, with %s and with %s." % (middle, new), out)
 
 
 def gain_chart():
-    """The averages as bars, for the README: what 9.5 is good for."""
+    """The averages as bars, for the README: what 10.0 is good for."""
+    games = [("Breath of the Wild on 8 GB", run_table(BOTW_10), ROWS_10), ("UNBEATABLE on 12 GB", run_table(UNBEATABLE_10), UNBEATABLE_ROWS_10)]
+    width, left, bar, gap = 1000, 128, 24, 34
+    cols = (("total", "Time everything stood still, less is better", left, 260.0, 4.5), ("taken", "Extra RAM before the game was closed, more is better", 580, 220.0, 4800.0))
+    out = text(32, 42, "What the script changes in two heavy games", "ink", 19, weight=600)
+    for key, head, x0, span, top in cols:
+        out += text(x0, 78, head, "ink", 13)
+    y = 112
+    for game, runs, rows in games:
+        out += text(32, y, game, "ink", 14, weight=600)
+        y += 16
+        first = {}
+        for name, l in rows:
+            strong = name == "10.0"
+            out += text(left - 14, y + 17, name, "ink", 14, "end", 600 if strong else None)
+            for key, head, x0, span, top in cols:
+                rs = picked(runs, l)
+                if key == "taken" and sum(r.get("stood") or 0 for r in rs) * 2 > len(rs):       # Android did not get to close it
+                    out += text(x0, y + 17, "everything stood still for 15 s or more", "ink2", 13)
+                    continue
+                if key == "taken" and runs is games[0][1]:
+                    rs = fair(rs)
+                    if not rs:
+                        out += text(x0, y + 17, "measured in another way", "ink2", 13)
+                        continue
+                mean = sum(r[key] for r in rs) / len(rs)
+                w = mean / top * span
+                out += '<path class="%s" d="M%d %d h%.1f a4 4 0 0 1 4 4 v%d a4 4 0 0 1 -4 4 h-%.1f z"/>\n' % ("usefill" if strong else "quiet", x0, y, w - 4, bar - 8, w - 4)
+                out += text(x0 + w + 10, y + 17, "%.1f s" % mean if key == "total" else "%.1f GB" % (mean / 1024.0), "ink", 14, weight=600)
+                first.setdefault(key, mean)
+                if name != rows[0][0]:
+                    more = 10 * round((mean - first[key]) / 10.0)
+                    more = "%.0f %% less" % (100 - 100 * mean / first[key]) if key == "total" else "%d MB %s" % (abs(more), "more" if more > 0 else "less")
+                    out += text(x0 + w + 10 + (46 if key == "total" else 62), y + 17, more, "usefill" if strong else "ink2", 14, weight=600 if strong else None)
+            y += gap
+        y += 26
+    return svg_page(width, y - 16, "Averages of all runs. With 10.0 everything stood still for much less time than without the script and with 9.5.", out)
+
+
+def gain_chart_95():
+    """The same for 9.5, the release notes of 9.5 show it."""
     botw, unb = run_table(BOTW), run_table(UNBEATABLE)
     games = [("Breath of the Wild on 8 GB", botw, SAME_NIGHT), ("UNBEATABLE on 12 GB", unb, UNBEATABLE_ROWS)]
     width, left, bar, gap = 1000, 128, 24, 34
@@ -606,9 +678,8 @@ def gain_chart():
         y += 16
         first = {}
         for name, l in rows:
-            strong = name.endswith("(default)")
-            label = "9.5" if strong else name
-            out += text(left - 14, y + 17, label, "ink", 14, "end", 600 if strong else None)
+            strong = name == "9.5"
+            out += text(left - 14, y + 17, name, "ink", 14, "end", 600 if strong else None)
             for key, head, x0, span, top in cols:
                 values = [runs[r][key] for r in l.split()]
                 mean = sum(values) / len(values)
@@ -651,8 +722,8 @@ def tried_chart():
         if len(rs) == 1:
             out += '<circle class="tick" fill="none" cx="%.1f" cy="%.1f" r="6" stroke-width="2"/>\n' % (x, y)
         else:
-            out += '<circle class="%s ring" cx="%.1f" cy="%.1f" r="8" stroke-width="2"/>\n' % ("usefill" if name == "9.5 (default)" else "quiet", x, y)
-        out += label_on(x + dx, y + dy, name, "ink", 13, anchor, 600 if name == "9.5 (default)" else None)
+            out += '<circle class="%s ring" cx="%.1f" cy="%.1f" r="8" stroke-width="2"/>\n' % ("usefill" if name == "9.5" else "quiet", x, y)
+        out += label_on(x + dx, y + dy, name, "ink", 13, anchor, 600 if name == "9.5" else None)
     return svg_page(width, height, "Stall and room of every setting that was tried in Breath of the Wild.", out)
 
 
@@ -666,14 +737,28 @@ def main():
     charts.append(("restore_v83", restore_chart(os.path.join(HERE, "data", RESTORE_LOG))))
     charts.append(("runs_v95", runs_chart(SAME_NIGHT, BOTW, "Breath of the Wild on 8 GB",
                                           ((0, 5, 1, " s"), (1500, 3500, 500, " MB")),
-                                          "Stall and room of every run, without the script, with 9.4 and with 9.5.")))
-    charts.append(("gain_v95", gain_chart()))
+                                          "Stall and room of every run, without the script, with 9.4 and with 9.5.", dodge=False)))
+    charts.append(("gain_v95", gain_chart_95()))
+    charts.append(("gain_v100", gain_chart()))
+    charts.append(("runs_v100", runs_chart(ROWS_10, BOTW_10, "Breath of the Wild on 8 GB",
+                                           ((0, 5, 1, " s"), (1500, 3500, 500, " MB")),
+                                           "Stall and room of every run, without the script, with 9.5 and with 10.0.", ("10.0",))))
+    charts.append(("unbeatable_v100", runs_chart(UNBEATABLE_ROWS_10, UNBEATABLE_10, "UNBEATABLE on 12 GB",
+                                                 ((0, 4, 1, " s"), (3000, 5000, 500, " MB")),
+                                                 "Stall and room of every run of UNBEATABLE, without the script, with 9.5 and with 10.0.", ("10.0",),
+                                                 note="everything stood still for 15 seconds or more while RAM was taken away")))
+    charts.append(("moment_v100", moment_chart("botw_moment_1228.txt", "9.5", "10.0")))
+    charts.append(("turn_v100", turn_chart(BOTW_10, TRIED_10, ("10.0",), 316)))
+    charts.append(("tried_v100", runs_chart(TRIED_10, BOTW_10, "What was tried for 10.0 on 8 GB",
+                                            ((0, 5, 1, " s"), (1500, 3500, 500, " MB")),
+                                            "Stall and room of every setting that was tried for 10.0 in Breath of the Wild.", ("10.0",), 300,
+                                            "everything stood still for 15 seconds or more while RAM was taken away")))
     charts.append(("moment_v95", moment_chart()))
     charts.append(("turn_v95", turn_chart()))
     charts.append(("tried_v95", tried_chart()))
     charts.append(("unbeatable_v95", runs_chart(UNBEATABLE_ROWS, UNBEATABLE, "UNBEATABLE on 12 GB",
                                                 ((0, 4, 1, " s"), (2500, 4500, 500, " MB")),
-                                                "Stall and room of every run of UNBEATABLE, without the script and with 9.5.")))
+                                                "Stall and room of every run of UNBEATABLE, without the script and with 9.5.", dodge=False)))
     for name, svg in charts:
         with open(os.path.join(OUT, name + ".svg"), "w", newline="\n") as f:
             f.write(svg)

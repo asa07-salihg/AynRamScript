@@ -1,0 +1,94 @@
+UNBEATABLE through DroidDeck 0.9.0 on a Thor Max with 4032 MB of its RAM taken away, as much as a 12 GB model has less,
+27 December 2026 from 12:28 on and 28 December until 10:26. How it was measured is in FINDINGS.md, sections 13 and 14. Stall is PSI "full" in seconds.
+
+total   from the start of the game to the end of the fourth round of the first song
+taken   MB taken away after that until Android closed the game, or until the test stopped
+stood   1 if everything stood still for 15 seconds or more while RAM was taken away. Up to VB_6 that went on until Android closed the
+        game, VA_4 and VA_5 for 86 and 91 seconds, VB_6 for 120. Since then a small program of the test gives the RAM back after 15 seconds
+turn    MB that were available when AYN's low memory killer got to the home screen of the lower screen
+avail   MB available on average during the four rounds
+closed  processes Android closed from the start of the game to the end of the fourth round
+
+At the end of VA_5, with 9.5, Android itself restarted (system_server did not answer for 77 seconds). The kernel kept running.
+VR_1 to VR_4 are the released files of 10.0. VI_1 to VI_5 were made with the script right before that. After them I only changed the menu,
+the texts and the version, and took out two switches for tests that were off.
+Left out: VA_1, VA_1r, VA_3 and VB_1 the first time (these two names were used again), VB_3 and VB_3r. Another game, page or window came up. VD_1, I stopped it.
+
+No script
+run       start      total   taken  stood   turn  avail  closed
+VN_1      15:56:46    1.99    4320      0    348   2327       2
+VN_2      16:13:49    2.33    4256      0    294   2387       2
+VN_3      16:39:13    2.49    4256      0    351   2387       1
+VN_4      09:38:23    2.78    4160      0    291   2348       4
+VN_5      09:54:20    2.69    4256      0    280   2308       2
+VN_6      10:10:20    2.68    4192      0    423   2291       2
+
+9.5
+run       start      total   taken  stood   turn  avail  closed
+VA_3      12:28:08    1.47    4192      0    288   1843       0
+VA_4      12:53:33    1.50    4448      1    363   2011       0
+VA_5      13:03:34    1.50    4512      1    443   2072       0
+VA_6      13:36:25    1.39    4608      1    447   2183       1
+VA_7      13:46:11    1.26    4512      1    436   2072       0
+VA_8      14:16:02    1.40    4512      1    309   2136       1
+VA_9      19:31:18    1.51    4416      1    307   2057       0
+VA_10     19:56:58    1.32    4384      1    444   2082       0
+VA_11     04:16:09    1.44    4416      1    428   2089       0
+VA_12     04:41:28    1.61    4384      1    452   2192       3
+VA_13     06:43:06    1.49    4416      1    332   2062       0
+VA_14     07:08:08    1.47    4416      1    424   2088       2
+
+10.0
+run       start      total   taken  stood   turn  avail  closed
+VI_1      06:34:31    0.68    4384      0    290   2349       0
+VI_2      06:51:24    0.68    4448      0    437   2294       0
+VI_3      06:59:59    0.69    4352      0    350   2094       0
+VI_4      07:17:30    0.68    4160      0    443   2296       1
+VI_5      07:26:00    0.66    4448      0    421   2242       1
+VR_1      09:29:45    0.62    4448      0    371   2268       0
+VR_2      09:46:10    0.69    4384      0    420   2217       0
+VR_3      10:02:10    0.64    4416      0    299   2203       0
+VR_4      10:18:08    0.64    4352      0    378   2144       0
+
+10.0 before its last correction. Memory of Android that was compressed later kept a setting that protects the file cache
+run       start      total   taken  stood   turn  avail  closed
+VH_1      04:07:44    0.76    3872      1      -   2288       0
+VH_2      04:24:51    0.68    3520      1      -   2327       0
+VH_3      04:33:10    0.62    3776      1      -   2310       0
+VH_4      04:50:10    0.75    3648      1      -   2268       0
+VH_5      04:58:26    0.73    4320      1    417   2336       0
+
+No helpers. Android itself compressed before the game asks, MGLRU=on while it loads. VB_4 to VB_6 with a smaller second zram
+run       start      total   taken  stood   turn  avail  closed
+VB_1      12:36:36    1.44    4096      0    440   2070       1
+VB_2      12:45:01    1.17    4288      0    303   2057       3
+VB_4      13:28:00    1.52    4032      0    269   2200       4
+VB_5      13:55:47    1.14    4320      1    378   1974       0
+VB_6      14:05:22    1.11    4608      1    339   2193       3
+
+The same with helpers and a second zram of about 800 MB
+run       start      total   taken  stood   turn  avail  closed
+VC_1      16:05:00    1.06    4608      1    335   2077       3
+VC_2      16:22:02    1.00    4416      0    345   2192       3
+VC_3      16:30:38    0.93    4448      0    315   2045       1
+
+Helpers as a part of the script, second zram sized by how well the memory packs
+run       start      total   taken  stood   turn  avail  closed
+VE_1      19:23:01    0.58    4064      0    380   1977       0
+VE_2      19:39:47    0.70    4576      1    418   2138       0
+VE_3      19:48:33    0.69    4128      0    400   1993       0
+VE_4      20:05:22    0.78    4480      0    447   2124       0
+
+The same, but the game joins its group only when less than 2 GB are free, second zram in steps
+run       start      total   taken  stood   turn  avail  closed
+VF_1      21:52:29    0.98    4032      0    461   2015       2
+VF_2      22:00:53    2.22    4480      0    461   2089       0
+VF_3      22:17:04    0.98    3776      0    398   2060       1
+VF_4      22:24:53    1.82    4352      0    384   2060       0
+VF_5      22:41:08    0.92    4416      0    407   1998       1
+
+The same without a second zram
+run       start      total   taken  stood   turn  avail  closed
+VG_1      22:09:14    1.06    3808      0    446   2168       2
+VG_2      22:33:07    1.13    4064      0    303   2116       2
+VG_3      22:49:18    1.30    4064      0    459   2109       3

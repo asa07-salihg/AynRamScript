@@ -80,8 +80,10 @@ object Picker {
     private val options = listOf(
         Option("EARLY_ROOM", "Make room when the game opens",
             "Compresses background apps and clears the file cache before the game asks for its memory. The handheld stands still less while it loads. Android may close some of those apps."),
+        Option("HELPERS", "Help while the game loads",
+            "A big game asks for RAM faster than Android can free it. The script helps from other CPU cores, so the game waits less. Later it also compresses what Android itself has not used."),
         Option("MORE_ZRAM", "More compressed memory",
-            "Adds a second space for compressed memory once the first one is half full, so the game has more room. It is in RAM and goes away after the game."),
+            "Adds more space for compressed memory when Android's own is half full, a little at a time, so the game has more room. It is in RAM and goes away after the game."),
         Option("HOLD_CACHE", "Hold the file cache",
             "When RAM is nearly used up, Android sometimes closes the game too early. This keeps the file cache until that moment has passed. In my tests it happened less often this way."),
         Option("MGLRU", "Multi-gen LRU",

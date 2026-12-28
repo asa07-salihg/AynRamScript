@@ -54,9 +54,15 @@
 # It does this when less than 6 GB is available. Take the # away to switch it off:
 #EARLY_ROOM=off
 
+# While a big game loads it asks for RAM faster than Android can free it, and then everything stands
+# still. The script frees some of it on other CPU cores, so that the game waits less. Two minutes
+# later it also compresses what Android itself has not used for longest. It closes nothing for that.
+# Take the # away to switch it off:
+#HELPERS=off
+
 # Android compresses memory that is not in use, but the space for that is limited, and once it
-# is full it closes the game. When it is half full, the script adds the same space once more, in
-# RAM and not on the storage, and takes it away after the game. Take the # away to switch it off:
+# is full it closes the game. When it is half full, the script adds more, 256 MB at a time, in RAM
+# and not on the storage, and takes it away after the game. Take the # away to switch it off:
 #MORE_ZRAM=off
 
 # When RAM is nearly used up, AYN's low memory killer on the Thor sometimes closes the home screen
